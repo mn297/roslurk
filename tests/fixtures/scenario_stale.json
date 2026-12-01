@@ -1,0 +1,10 @@
+{
+  "loop_seconds": null,
+  "frames": [
+    { "at": 0, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": {}, "subs": { "/chatter": "std_msgs/msg/String" } }
+    ] }
+  ],
+  "ended": { "1001": 2.5 }
+}

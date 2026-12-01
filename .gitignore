@@ -1,0 +1,17 @@
+# Third-party reference clones, each with its own .git: read them, copy no code (ADR-004).
+third_party/
+
+# Each agent worktree is a whole copy of the repo.
+.claude/worktrees/
+
+# This capture of a live system holds the machine's hostname and process list.
+/dds.json
+
+.pixi/
+node_modules/
+dist/
+__pycache__/
+web/test-results/
+web/playwright-report/
+*.egg-info/
+build/

@@ -1,0 +1,393 @@
+:root {
+  --bg: #f7f8fa;
+  --box: #ffffff;
+  --box-border: #c5cbd3;
+  --group: rgba(70, 110, 190, 0.06);
+  --text: #1c2128;
+  --text-muted: #57606a;
+  --edge: #9aa3ae;
+  --accent: #2f6fed;
+  --process: #fff7e0;
+  --state-live: #2da44e;
+  --state-connecting: #d4a72c;
+  --state-lost: #cf222e;
+  /* Ten process colours in a fixed order, checked for colour-blind separation on --bg. */
+  --k0: #2a78d6; --k1: #eb6834; --k2: #1baf7a; --k3: #eda100; --k4: #e87ba4;
+  --k5: #008300; --k6: #6250d6; --k7: #e34948; --k8: #0f8fa0; --k9: #9a5b2e;
+  --hl: #ffe58f; /* the ground of a lit row */
+  /* The doctor's severity colours: matplotlib's tab10 red, then Okabe-Ito orange and sky blue. */
+  --doctor-error: #d62728; --doctor-warning: #e69f00; --doctor-info: #56b4e9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --box: #1f2329;
+    --box-border: #3a414b;
+    --group: rgba(120, 160, 240, 0.08);
+    --text: #e6e9ee;
+    --text-muted: #9aa3ae;
+    --edge: #5b6470;
+    --accent: #6ea0ff;
+    --process: #3a3320;
+    --state-live: #3fb950;
+    --state-connecting: #d29922;
+    --state-lost: #f85149;
+    --k0: #3987e5; --k1: #d95926; --k2: #199e70; --k3: #c98500; --k4: #d55181;
+    --k5: #0ca30c; --k6: #9085e9; --k7: #e66767; --k8: #1aa3b5; --k9: #b5763f;
+    --hl: #5c4b00;
+    /* Each light-scheme doctor colour with 20% white mixed in (sRGB). */
+    --doctor-error: #de5253; --doctor-warning: #ebb233; --doctor-info: #78c3ed;
+  }
+}
+
+html, body, #root, .app { margin: 0; width: 100%; height: 100%; }
+body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--bg); }
+.app { display: flex; flex-direction: column; }
+.roslurk-bar {
+  display: flex; align-items: center; gap: 16px; flex: none;
+  height: 32px; padding: 0 12px; border-bottom: 1px solid var(--box-border); background: var(--box);
+}
+.roslurk-source { font-family: ui-monospace, monospace; }
+.roslurk-state::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.roslurk-state-live::before { background: var(--state-live); }
+.roslurk-state-connecting::before { background: var(--state-connecting); }
+.roslurk-state-disconnected::before, .roslurk-state-refused::before { background: var(--state-lost); }
+.roslurk-state { white-space: nowrap; }
+/* No part of the bar wraps. The selection takes the room the other parts leave; in a bar too narrow for those, the counts are cut short. */
+.roslurk-counts { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
+.roslurk-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+.roslurk-search {
+  width: 180px; padding: 2px 8px; border: 1px solid var(--box-border); border-radius: 4px;
+  background: var(--bg); color: var(--text); font: inherit;
+}
+.roslurk-search:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.roslurk-selection { display: flex; gap: 8px; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.roslurk-selection + .roslurk-tools { margin-left: 0; } /* an auto margin would take the room before the selection grows into it */
+.roslurk-detail { color: var(--text-muted); font-family: ui-monospace, monospace; }
+.roslurk-button {
+  padding: 2px 10px; border: 1px solid var(--box-border); border-radius: 4px;
+  background: var(--bg); color: var(--text); font: inherit; cursor: pointer;
+}
+.roslurk-button:hover { border-color: var(--accent); }
+.roslurk-button[aria-expanded='true'], .roslurk-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.roslurk-body { display: flex; flex: 1; min-height: 0; }
+.roslurk-main { flex: 1; min-width: 0; min-height: 0; position: relative; }
+/* The canvas over the topic table: the table keeps 35% of the height, at least 120 px, and the canvas the rest. */
+.roslurk-stage { display: flex; flex-direction: column; height: 100%; }
+.roslurk-canvas { flex: 1; min-height: 0; position: relative; }
+.roslurk-table {
+  flex: none; height: 35%; min-height: 120px; overflow: auto; scroll-padding-top: 22px;
+  border-top: 1px solid var(--box-border); background: var(--box);
+}
+.roslurk-trow { display: grid; grid-template-columns: var(--columns); font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; }
+.roslurk-trow > * { min-width: 0; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.roslurk-thead { position: sticky; top: 0; z-index: 1; background: var(--box); box-shadow: inset 0 -1px 0 var(--box-border); }
+.roslurk-thead [role='columnheader'] { height: 22px; line-height: 22px; font: 600 11px system-ui, sans-serif; color: var(--text-muted); }
+.roslurk-thead .roslurk-sortable { cursor: pointer; }
+.roslurk-thead .roslurk-sortable:hover { color: var(--accent); }
+.roslurk-thead [aria-sort] { color: var(--text); }
+.roslurk-thead [aria-sort='ascending']::after { content: ' \2191'; }
+.roslurk-thead [aria-sort='descending']::after { content: ' \2193'; }
+/* Chrome lays out and paints only the rows in view; each row out of view counts as 20 px high. */
+.roslurk-tbody .roslurk-trow {
+  height: 20px; line-height: 20px; box-shadow: inset 0 -1px 0 var(--group); cursor: pointer;
+  content-visibility: auto; contain-intrinsic-size: auto 20px;
+}
+.roslurk-tbody [data-column='type'], .roslurk-tbody [data-column='writers'], .roslurk-tbody [data-column='readers'] { color: var(--text-muted); }
+.roslurk-table .roslurk-mark { position: static; display: inline-block; margin: 0 6px 0 0; vertical-align: middle; }
+.roslurk-table .roslurk-tag { margin: 0 4px 0 0; }
+.roslurk-tbody .roslurk-trow:hover { background: var(--group); }
+.roslurk-tbody .roslurk-trow.roslurk-lit { background: var(--hl); }
+.roslurk-tbody .roslurk-trow.roslurk-selected { box-shadow: inset 3px 0 0 var(--accent), inset 0 -1px 0 var(--group); }
+
+/* The side column holds the settings panel and the legend; the canvas keeps the rest of the width. */
+.roslurk-side {
+  flex: none; width: 260px; overflow-y: auto; box-sizing: border-box; background: var(--box);
+}
+.roslurk-panel { padding: 8px 12px 12px; }
+.roslurk-panel + .roslurk-panel { border-top: 1px solid var(--box-border); }
+.roslurk-panel-head { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+.roslurk-group { margin: 10px 0 0; padding: 0; border: 0; min-width: 0; }
+.roslurk-group legend { padding: 0; margin-bottom: 4px; font-weight: 700; color: var(--text-muted); }
+.roslurk-field { margin: 2px 0 6px; }
+.roslurk-field-name { display: block; margin: 2px 0; }
+.roslurk-field .roslurk-choice { margin-left: 8px; }
+.roslurk-choice { display: flex; align-items: flex-start; gap: 6px; margin: 3px 0; cursor: pointer; }
+.roslurk-choice input { flex: none; margin: 1px 0 0; accent-color: var(--accent); }
+.roslurk-choice.roslurk-later { color: var(--text-muted); cursor: default; }
+.roslurk-legend { list-style: none; margin: 6px 0 0; padding: 0; }
+.roslurk-legend li { display: flex; align-items: center; gap: 8px; margin: 4px 0; line-height: 16px; }
+.roslurk-legend-mark { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; }
+.roslurk-legend li[data-mark^='rate-'] .roslurk-legend-mark { width: auto; min-width: 30px; white-space: nowrap; }
+.roslurk-legend .roslurk-mark { position: static; display: inline-block; margin: 0; }
+.roslurk-legend .roslurk-tag { margin: 0; }
+.roslurk-legend code { font: 11px ui-monospace, monospace; }
+.roslurk-swatch { width: 12px; height: 12px; border-radius: 2px; }
+.roslurk-legend-arrow { fill: var(--edge); }
+.roslurk-legend-frame { width: 22px; height: 12px; box-sizing: border-box; border: 1px solid var(--box-border); border-radius: 3px; background: var(--group); }
+.roslurk-legend-box {
+  width: 22px; height: 14px; box-sizing: border-box; border-radius: 3px; outline: 1px solid var(--box-border); outline-offset: -1px;
+  box-shadow: inset 3px 0 0 var(--box-border); background: var(--box);
+  font: 600 10px ui-monospace, monospace; line-height: 14px; text-align: center; color: var(--text-muted);
+}
+.roslurk-legend-quiet { width: 22px; height: 12px; box-sizing: border-box; border: 1px dashed var(--box-border); border-radius: 3px; }
+.roslurk-legend-doctor { width: 3px; height: 14px; background: var(--doctor); }
+/* The doctor's list: one entry per finding, its detail on a second line, the ignore button at the right of the first. */
+.roslurk-doctor-bar { color: var(--text-muted); white-space: nowrap; }
+.roslurk-doctor-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.roslurk-doctor-entry { position: relative; margin: 0 0 6px; }
+.roslurk-doctor-entry > .roslurk-entry { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 2px 4px; }
+/* The first line leaves 52 px at its right for the ignore button; the detail below takes the full width. */
+.roslurk-doctor-line { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; min-height: 18px; padding-right: 52px; }
+.roslurk-doctor-line > span { white-space: nowrap; }
+.roslurk-doctor-line code { font: 600 11px ui-monospace, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+.roslurk-doctor-severity { font-weight: 600; color: var(--doctor); }
+.roslurk-doctor-detail {
+  display: block; margin: 1px 0 0; color: var(--text-muted); font: 11px ui-monospace, 'DejaVu Sans Mono', monospace;
+  overflow-wrap: anywhere;
+}
+.roslurk-doctor-ignore { position: absolute; top: 1px; right: 0; padding: 0 6px; font-size: 11px; }
+/* The inspect panel: a head line, then one block per fact, its name in a narrow column on the left. */
+.roslurk-inspect { font-size: 12px; }
+.roslurk-inspect code { font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+.roslurk-inspect-head { margin: 4px 0 8px; font-size: 13px; overflow-wrap: anywhere; }
+.roslurk-inspect-head code { font-size: 12px; font-weight: 600; }
+.roslurk-fact { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin: 6px 0; }
+.roslurk-fact-key { color: var(--text-muted); line-height: 16px; }
+.roslurk-fact-value { min-width: 0; line-height: 16px; }
+.roslurk-fact-item { display: block; margin: 0 0 4px; }
+.roslurk-message-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.roslurk-message-head .roslurk-button { margin-left: auto; }
+.roslurk-message-head [data-testid='check'] { min-width: 0; overflow-wrap: anywhere; }
+.roslurk-message-body {
+  margin: 6px 0 0; max-height: 420px; overflow: auto; white-space: pre; font: 11px/15px ui-monospace, 'DejaVu Sans Mono', monospace;
+}
+.roslurk-entry {
+  width: 100%; padding: 1px 4px; margin-left: -4px; border: 0; border-radius: 3px; box-sizing: content-box;
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.roslurk-entry:hover { background: var(--group); }
+.roslurk-entry:hover code { color: var(--accent); }
+.roslurk-entry.roslurk-lit { background: var(--hl); }
+.roslurk-warn { color: var(--state-lost); }
+.roslurk-nowrap { white-space: nowrap; }
+.roslurk-empty { margin: 0; padding: 48px 24px; text-align: center; font-size: 14px; color: var(--text-muted); }
+
+.roslurk-toggle {
+  flex: none; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px;
+  background: transparent; color: var(--text-muted); font: 600 11px ui-monospace, monospace; line-height: 16px; cursor: pointer;
+}
+.roslurk-toggle:hover { background: var(--group); color: var(--accent); }
+.roslurk-muted { color: var(--text-muted); }
+
+/* Cards, boxes and quiet lists share 11 px monospace text; the layout sizes them at 6.82 px per character. */
+.roslurk-card, .roslurk-box, .roslurk-quiet, .roslurk-frame-header {
+  box-sizing: border-box; width: 100%; height: 100%; position: relative;
+  font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; color: var(--text); white-space: nowrap;
+}
+/* Outlines and inset shadows draw the edges without moving the rows that the lines end on. */
+.roslurk-card, .roslurk-box {
+  background: var(--box); border-radius: 4px;
+  outline: 1px solid var(--box-border); outline-offset: -1px;
+  box-shadow: inset 3px 0 0 var(--tint, var(--box-border));
+}
+.roslurk-card.roslurk-selected, .roslurk-box.roslurk-selected,
+.roslurk-card.roslurk-lit, .roslurk-box.roslurk-lit { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* With selectColour, the selected card takes its own colour, so it stands apart from the lit cards around it. */
+.roslurk-select-colour .roslurk-card.roslurk-selected, .roslurk-select-colour .roslurk-box.roslurk-selected {
+  outline-color: var(--tint, var(--accent));
+  box-shadow: inset 3px 0 0 var(--tint, var(--box-border)), 0 0 0 3px color-mix(in srgb, var(--tint, var(--accent)) 35%, transparent);
+}
+.roslurk-card-head { display: flex; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; padding: 0 10px 0 13px; }
+.roslurk-card-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-card-sub { height: 15px; line-height: 13px; padding: 0 10px 0 13px; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; padding: 0 15px; }
+.roslurk-row-out { justify-content: flex-end; }
+.roslurk-row[data-state='linked'], .roslurk-row[data-state='bus'], .roslurk-row[data-state='loose'] { cursor: pointer; }
+.roslurk-row.roslurk-lit { background: var(--hl); }
+.roslurk-row-name { overflow: hidden; text-overflow: ellipsis; }
+.roslurk-row-type { margin-left: 10px; color: var(--text-muted); }
+.roslurk-row-rate {
+  display: inline-block; flex: none; margin-left: 8px; overflow: hidden; white-space: nowrap; text-align: right;
+  color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.roslurk-row-rate[data-rate='counting'] { color: var(--text); }
+.roslurk-row-rate[data-rate='over_budget'], .roslurk-row-rate[data-rate='unmatched'] { color: var(--state-lost); }
+.roslurk-subscribed { color: var(--accent); white-space: nowrap; }
+.roslurk-tag {
+  margin-left: 6px; padding: 0 2px; border: 1px solid var(--box-border); border-radius: 3px;
+  font-size: 9px; line-height: 11px; color: var(--text-muted);
+}
+.roslurk-mark { position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--tint, var(--edge)); }
+.roslurk-row-in .roslurk-mark { left: 4px; }
+.roslurk-row-out .roslurk-mark { right: 4px; }
+.roslurk-mark-linked { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.roslurk-mark-loose { box-sizing: border-box; border-radius: 50%; background: transparent; border: 1.5px solid var(--tint, var(--edge)); }
+.roslurk-mark-bus { width: 6px; height: 6px; margin-top: -3px; }
+/* A doctor mark: a 3 px bar over the left edge of a row or a card title, so it takes no width and moves no row. */
+[data-doctor='error'], [data-severity='error'] { --doctor: var(--doctor-error); }
+[data-doctor='warning'], [data-severity='warning'] { --doctor: var(--doctor-warning); }
+[data-doctor='info'], [data-severity='info'] { --doctor: var(--doctor-info); }
+.roslurk-card-head[data-doctor] { position: relative; }
+.roslurk-row[data-doctor]::before, .roslurk-card-head[data-doctor]::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--doctor); pointer-events: none;
+}
+
+.roslurk-frame {
+  box-sizing: border-box; width: 100%; height: 100%; border-radius: 6px;
+  border: 1px solid var(--box-border); background: var(--group);
+}
+.roslurk-frame.roslurk-tinted { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 6%, transparent); }
+.roslurk-frame-header { display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 26px; }
+.roslurk-frame-label { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-box-head { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 7px; }
+.roslurk-box-line { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-box-foot { margin-top: 8px; padding: 0 12px; }
+.roslurk-quiet {
+  padding: 6px 12px; border: 1px dashed var(--box-border); border-radius: 4px; color: var(--text-muted);
+}
+
+.roslurk-line { stroke: var(--edge); stroke-width: 1.2; }
+.roslurk-line-dashed { stroke-dasharray: 5 3; }
+.roslurk-line-hit { stroke: transparent; stroke-width: 10; cursor: pointer; }
+.roslurk-line-group.roslurk-lit .roslurk-line { stroke-width: 3; }
+.roslurk-line-plate { fill: var(--bg); pointer-events: none; }
+.roslurk-line-name { font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; fill: var(--text-muted); pointer-events: none; }
+.roslurk-defs { position: absolute; width: 0; height: 0; }
+/* The mini-map: cards and boxes filled in their colour, frames as outlines; a lit card keeps a 2 px outline at any scale. */
+.roslurk-minimap {
+  border: 1px solid var(--box-border); border-radius: 4px; overflow: hidden;
+  --xy-minimap-background-color: var(--box);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.roslurk-mini-card, .roslurk-mini-box { fill: var(--tint, var(--box-border)); }
+.roslurk-mini-frame { fill: color-mix(in srgb, var(--tint, var(--box-border)) 8%, transparent); stroke: var(--tint, var(--box-border)); stroke-width: 1; }
+.roslurk-mini-quiet { fill: none; stroke: var(--box-border); stroke-width: 1; stroke-dasharray: 3 2; }
+.roslurk-mini.roslurk-lit, .roslurk-mini.roslurk-selected { fill: var(--hl); stroke: var(--accent); stroke-width: 2; }
+.faded { opacity: 0.12; }
+.faded .faded { opacity: 1; } /* A faded row on a faded card keeps the card's 0.12, not 0.12 squared. */
+.react-flow__handle { opacity: 0; pointer-events: none; }
+.react-flow__attribution { background: transparent; }
+.react-flow__attribution a { color: var(--text-muted); }
+
+/* The page's frame: the systems list on the left, then the graph page with its side column on the right. */
+.roslurk-page { display: flex; width: 100%; height: 100%; }
+.roslurk-page > .app { flex: 1 1 0; width: auto; min-width: 0; }
+/* A drag handle on a side panel's inner edge; its 1 px line is the panel's border. */
+.roslurk-resize {
+  flex: none; width: 6px; cursor: col-resize; touch-action: none; box-sizing: border-box;
+  background: linear-gradient(to right, transparent 2px, var(--box-border) 2px, var(--box-border) 3px, transparent 3px);
+}
+.roslurk-resize:hover, .roslurk-resize:focus-visible {
+  outline: none; background: linear-gradient(to right, transparent 1px, var(--accent) 1px, var(--accent) 4px, transparent 4px);
+}
+
+/* The systems list and the refused notice. */
+.roslurk-muted { color: var(--text-muted); }
+.roslurk-systems { flex: none; box-sizing: border-box; height: 100%; padding: 0 12px 16px; overflow: auto; font-size: 12px; background: var(--box); }
+.roslurk-systems p { margin: 6px 0; }
+.roslurk-systems-head { display: flex; align-items: center; gap: 12px; height: 32px; margin-bottom: 4px; font-size: 13px; }
+.roslurk-scan-bar { width: 160px; height: 6px; border-radius: 3px; background: var(--box-border); overflow: hidden; }
+.roslurk-scan-bar > span { display: block; height: 100%; width: 0; background: var(--accent); animation: roslurk-fill linear forwards; }
+@keyframes roslurk-fill { to { width: 100%; } }
+.roslurk-scan-failed { color: var(--state-lost); white-space: pre-wrap; }
+.roslurk-scan-age { padding-left: 8px; border-left: 3px solid var(--state-connecting); }
+.roslurk-systems-table { width: 100%; border-collapse: collapse; margin: 8px 0; background: var(--bg); border: 1px solid var(--box-border); }
+.roslurk-systems-table th, .roslurk-systems-table td {
+  padding: 4px 8px; border-bottom: 1px solid var(--box-border); text-align: left; vertical-align: top;
+}
+.roslurk-systems-table td:first-child { white-space: nowrap; }
+.roslurk-systems-table th { color: var(--text-muted); font-weight: 600; }
+.roslurk-systems-table a { color: var(--accent); font-family: ui-monospace, monospace; }
+.roslurk-systems-table td.roslurk-number { text-align: right; }
+/* Labels wrap, so an open process list fits the panel's width instead of pushing the last columns out. */
+.roslurk-systems-table details ul { margin: 4px 0 0; padding: 0; list-style: none; text-align: left; font-family: ui-monospace, monospace; }
+/* A label breaks only at a space; its second line is indented, so two labels do not read as one. */
+.roslurk-systems-table details li { padding-left: 1em; text-indent: -1em; }
+.roslurk-systems-table details li + li { margin-top: 2px; }
+.roslurk-systems-table summary { cursor: pointer; }
+.roslurk-tag {
+  margin-left: 8px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); font-size: 11px;
+}
+.roslurk-scan-lines p { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.roslurk-address-form {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 10px;
+  border: 1px solid var(--box-border); border-radius: 6px; background: var(--bg);
+}
+.roslurk-domain input { width: 70px; margin-left: 6px; padding: 2px 6px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--box-border); border-radius: 4px; }
+.roslurk-picks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.roslurk-picks label { white-space: nowrap; }
+.roslurk-form-address { font-family: ui-monospace, monospace; }
+.roslurk-env {
+  margin: 0; padding: 8px; min-height: 2.6em; white-space: pre-wrap; word-break: break-all;
+  font-size: 11px; background: var(--box); border: 1px solid var(--box-border); border-radius: 4px;
+}
+.roslurk-env-bad { color: var(--state-lost); }
+.roslurk-form-buttons { display: flex; gap: 8px; }
+.roslurk-button:disabled { opacity: 0.5; cursor: default; }
+.roslurk-refused { padding: 48px 24px; text-align: center; font-size: 14px; }
+.roslurk-refused a { color: var(--accent); }
+.roslurk-picker { position: relative; display: inline-flex; align-items: center; }
+.roslurk-picker-button {
+  padding: 2px 8px; border: 1px solid var(--box-border); border-radius: 4px; cursor: pointer;
+  background: var(--bg); color: var(--text); font: 12px ui-monospace, monospace;
+}
+.roslurk-picker-button::after { content: '▾'; margin-left: 6px; color: var(--text-muted); }
+.roslurk-picker-button:hover, .roslurk-picker-button[aria-expanded='true'] { border-color: var(--accent); }
+.roslurk-picker > .roslurk-muted { margin-left: 8px; }
+.roslurk-picker-pop {
+  position: absolute; top: calc(100% + 2px); left: 0; z-index: 50; display: flex; flex-direction: column; min-width: 280px;
+  background: var(--box); border: 1px solid var(--box-border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.roslurk-picker-field {
+  margin: 6px; padding: 3px 6px; border: 1px solid var(--box-border); border-radius: 4px;
+  background: var(--bg); color: var(--text); font: 12px ui-monospace, monospace;
+}
+.roslurk-picker-field:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.roslurk-picker-list {
+  max-height: 60vh; overflow: auto; margin: 0; padding: 0 0 4px; list-style: none; white-space: nowrap;
+  font-family: ui-monospace, monospace;
+}
+.roslurk-picker-list li { padding: 3px 10px; cursor: pointer; }
+.roslurk-picker-list li[aria-selected='true'] { font-weight: 600; }
+.roslurk-picker-list li:hover, .roslurk-picker-list li.roslurk-picker-active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.roslurk-picker-list li[role='presentation'] { cursor: default; background: none; }
+.roslurk-type-tree { font-size: 12px; line-height: 1.5; }
+.roslurk-type-tree code { font-family: ui-monospace, monospace; }
+.roslurk-type-name { color: var(--text-muted); font-family: ui-monospace, monospace; }
+.roslurk-type-fold > summary { cursor: pointer; }
+.roslurk-type-line { padding-left: 14px; }
+.roslurk-type-children { margin-left: 16px; border-left: 1px solid var(--box-border); padding-left: 2px; }
+
+/* The timeline strip: 28 px under or over the canvas, a mark per change and per stale note on a time axis. */
+.roslurk-strip {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px;
+  border-top: 1px solid var(--box-border); background: var(--box); font-size: 11px;
+}
+.roslurk-strip-top { border-top: none; border-bottom: 1px solid var(--box-border); }
+.roslurk-strip .roslurk-button { padding: 1px 6px; }
+.roslurk-strip .roslurk-button:disabled { opacity: 0.4; cursor: default; }
+.roslurk-strip-time { color: var(--text-muted); font-family: ui-monospace, monospace; white-space: nowrap; }
+.roslurk-strip-axis { position: relative; flex: 1; height: 18px; margin: 0 6px; border-bottom: 1px solid var(--edge); }
+.roslurk-strip-mark {
+  position: absolute; bottom: 0; width: 7px; height: 14px; margin-left: -3px; padding: 0; border: none; border-radius: 2px;
+  background: var(--accent); cursor: pointer;
+}
+.roslurk-strip-mark:hover { outline: 2px solid var(--text); }
+/* A stale note is a hollow mark in the colour of a lost connection. */
+.roslurk-strip-stale { background: transparent; border: 2px solid var(--state-lost); height: 10px; }
+.roslurk-strip-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
+/* A past view: an amber dot in the status bar, and with `pastTint` an amber wash over the canvas that takes no click. */
+.roslurk-past { color: var(--text); font-weight: 600; white-space: nowrap; }
+.roslurk-past::before { background: var(--state-connecting); }
+.roslurk-notice { color: var(--state-lost); white-space: nowrap; }
+.roslurk-past-tint::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: color-mix(in srgb, var(--state-connecting) 7%, transparent);
+}
+/* `pastNext`: a dashed outline round each card the next change touches. */
+.roslurk-card[data-past-next] { outline: 2px dashed var(--state-connecting); outline-offset: 2px; }
+/* The stale look: a red dashed border, and the words in place of the process line. */
+.roslurk-card[data-stale] { border-style: dashed; border-color: var(--state-lost); }
+.roslurk-stale-words { color: var(--state-lost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-stale-over { position: absolute; right: 6px; background: var(--box); padding-left: 4px; }

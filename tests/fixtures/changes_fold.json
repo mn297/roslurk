@@ -1,0 +1,306 @@
+{
+ "cases": [
+  {
+   "name": "two nodes come with their links, a topic comes, a staying node reads, a topic gets a type",
+   "changes": [
+    {
+     "op": "added",
+     "kind": "node",
+     "name": "/_ros2cli_1",
+     "role": null,
+     "node": null,
+     "before": [],
+     "after": [
+      "ffffffffffffffffffffff_ros2cli_1"
+     ],
+     "key": "node:/_ros2cli_1"
+    },
+    {
+     "op": "added",
+     "kind": "node",
+     "name": "/x",
+     "role": null,
+     "node": null,
+     "before": [],
+     "after": [
+      "fffffffffffffffffffffffffffffffx"
+     ],
+     "key": "node:/x"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/rosout",
+     "role": null,
+     "node": null,
+     "before": [],
+     "after": [
+      "L"
+     ],
+     "key": "topic:/rosout"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/rosout",
+     "role": "publisher",
+     "node": "/x",
+     "before": [],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/rosout:publisher:/x"
+    },
+    {
+     "op": "changed",
+     "kind": "topic",
+     "name": "/t",
+     "role": null,
+     "node": null,
+     "before": [
+      "T"
+     ],
+     "after": [
+      "T",
+      "U"
+     ],
+     "key": "topic:/t"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/x",
+     "before": [],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/x"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/t",
+     "role": "subscriber",
+     "node": "/_ros2cli_1",
+     "before": [],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:subscriber:/_ros2cli_1"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/t",
+     "role": "subscriber",
+     "node": "/y",
+     "before": [],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:subscriber:/y"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/u",
+     "role": null,
+     "node": null,
+     "before": [],
+     "after": [
+      "T"
+     ],
+     "key": "topic:/u"
+    }
+   ],
+   "folded": [
+    "topic:/rosout",
+    "topic:/rosout:publisher:/x",
+    "topic:/t:publisher:/x",
+    "topic:/t:subscriber:/_ros2cli_1",
+    "topic:/u"
+   ]
+  },
+  {
+   "name": "a node with a new process, and a topic that came",
+   "changes": [
+    {
+     "op": "changed",
+     "kind": "node",
+     "name": "/y",
+     "role": null,
+     "node": null,
+     "before": [
+      "11111111111111111111111111111111"
+     ],
+     "after": [
+      "22222222222222222222222222222222"
+     ],
+     "key": "node:/y"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/t",
+     "role": null,
+     "node": null,
+     "before": [],
+     "after": [
+      "T"
+     ],
+     "key": "topic:/t"
+    },
+    {
+     "op": "added",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/y",
+     "before": [],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/y"
+    }
+   ],
+   "folded": [
+    "topic:/t"
+   ]
+  },
+  {
+   "name": "a second process doubles a link alike",
+   "changes": [
+    {
+     "op": "changed",
+     "kind": "node",
+     "name": "/y",
+     "role": null,
+     "node": null,
+     "before": [
+      "11111111111111111111111111111111"
+     ],
+     "after": [
+      "11111111111111111111111111111111",
+      "22222222222222222222222222222222"
+     ],
+     "key": "node:/y"
+    },
+    {
+     "op": "changed",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/y",
+     "before": [
+      "T reliable volatile"
+     ],
+     "after": [
+      "T reliable volatile",
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/y"
+    }
+   ],
+   "folded": [
+    "topic:/t:publisher:/y"
+   ]
+  },
+  {
+   "name": "the second process goes",
+   "changes": [
+    {
+     "op": "changed",
+     "kind": "node",
+     "name": "/y",
+     "role": null,
+     "node": null,
+     "before": [
+      "11111111111111111111111111111111",
+      "22222222222222222222222222222222"
+     ],
+     "after": [
+      "11111111111111111111111111111111"
+     ],
+     "key": "node:/y"
+    },
+    {
+     "op": "changed",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/y",
+     "before": [
+      "T reliable volatile",
+      "T reliable volatile"
+     ],
+     "after": [
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/y"
+    }
+   ],
+   "folded": [
+    "topic:/t:publisher:/y"
+   ]
+  },
+  {
+   "name": "a second process with another reliability",
+   "changes": [
+    {
+     "op": "changed",
+     "kind": "node",
+     "name": "/y",
+     "role": null,
+     "node": null,
+     "before": [
+      "11111111111111111111111111111111"
+     ],
+     "after": [
+      "11111111111111111111111111111111",
+      "22222222222222222222222222222222"
+     ],
+     "key": "node:/y"
+    },
+    {
+     "op": "changed",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/y",
+     "before": [
+      "T reliable volatile"
+     ],
+     "after": [
+      "T best_effort volatile",
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/y"
+    }
+   ],
+   "folded": []
+  },
+  {
+   "name": "a doubled link with no node line",
+   "changes": [
+    {
+     "op": "changed",
+     "kind": "topic",
+     "name": "/t",
+     "role": "publisher",
+     "node": "/y",
+     "before": [
+      "T reliable volatile"
+     ],
+     "after": [
+      "T reliable volatile",
+      "T reliable volatile"
+     ],
+     "key": "topic:/t:publisher:/y"
+    }
+   ],
+   "folded": []
+  }
+ ]
+}

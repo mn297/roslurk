@@ -1,0 +1,94 @@
+# Changelog
+
+Each release of roslurk, the newest first.
+
+## 0.1.0 (unreleased)
+
+The first public release. `pip install roslurk` gives the command and the browser page; no ROS install is needed.
+roslurk only listens: it joins a DDS domain as a read-only participant and adds no node.
+
+Commands:
+
+- `roslurk` with no command prints a one-screen summary of a graph.
+- `roslurk scan` lists the DDS systems this machine can reach, each with an address. It probes the domain of
+  `ROS_DOMAIN_ID` on `lo` and on each physical interface from its first moment, so the systems of that domain come in
+  the first second; `--passive` only listens. `scan --json --stream` prints the result so far as one JSON line each
+  time it changes, then the final one.
+- `roslurk ls` lists the nodes, topics, services and actions that match a pattern or a type.
+- `roslurk show` prints everything about one node, topic, service or action. A node whose process runs on the same
+  machine also shows its executable; `--cmdline` adds the whole command line.
+- `roslurk graph` prints who feeds what, as text, JSON or a Mermaid flowchart.
+- `roslurk path` prints every shortest path from one node to another.
+- `roslurk doctor` flags wiring mistakes: QoS pairs that never match, two types on a topic, duplicate node names,
+  likely typos.
+- `roslurk diff` lists what differs between two snapshots and exits 1 when something does.
+- `roslurk watch` prints one line per change of a live graph.
+- `roslurk wait` blocks until names are up, or gone.
+- `roslurk dump` prints one snapshot of the graph as JSON, which `--from` reads back.
+- `roslurk env` prints the shell lines that put a `ros2` shell on an address.
+- `roslurk serve` shows the systems list and the live graph in a browser, with live messages and rates of the topics
+  the page shows. A node whose process runs on the machine of `serve` shows its executable in the page's panel.
+  The systems list fills while the scan runs, and a page that opens later shows the rows of the last scan, with
+  their age, until the new scan has a row.
+- `roslurk --version` prints the installed version.
+
+Timeline:
+
+- `roslurk serve` keeps the last graphs of each address it shows, each with the time it saw it. The page draws a
+  timeline strip with one mark per change, such as a node that left or restarted. A click on a mark shows the graph
+  just before that change; the arrow keys step one graph, and `Esc` returns to the live graph.
+- A node whose process ran on the machine of `serve` and ended reads `process ended, still announced` within about a
+  second, while DDS still announces it.
+- `serve --history N` sets how many graphs each address keeps (default 1000; `--history 0` keeps none).
+- `serve --on ADDR --record FILE` also writes each graph of that address to a new file, one JSON line each.
+- `serve --from FILE` shows such a file in the page with no live system, and scrubs through it. A file packed with
+  `gzip` reads as it is.
+
+Security:
+
+- `roslurk serve` has no login; it binds `127.0.0.1` by default, and a `--host` that is not loopback prints a warning.
+- `serve` refuses a request whose `Host` names another address or port, a WebSocket from another origin, and an
+  `/api/` request from another site's page, so a web page cannot reach it through the browser or DNS rebinding.
+- Every answer of `serve` carries `X-Content-Type-Options: nosniff` and a Content-Security-Policy of its own origin;
+  the page and `/api/` answers are not cached. A path with a NUL is 404, not 500.
+- A page's frames to `serve` are at most 256 KiB, and `serve` pings each page every 30 s. A page that reads slowly
+  gets the newest frame of each kind; past 100 waiting change messages its socket closes and the page reconnects.
+- Names from the watched system print escaped: a name with a control sequence cannot reach the terminal, and a newline
+  inside a name prints as `\x0a`, so it cannot start a line of its own. Every JSON document of the command line is
+  ASCII.
+- A broken discovery packet does not end `roslurk scan`. The scan keeps at most 10 000 sightings per domain and the
+  observer at most 4096 discovery samples.
+- A snapshot, the output of `dump` and a recording hold the host names of the processes in the graph and the
+  executable paths of the local ones. `SECURITY.md` says so.
+- The page checks each sequence count of a message before it decodes it, and matches the `ignore` patterns of the URL
+  without a regular expression that could run for minutes.
+- A refusal or an address error repeats at most 200 characters of the address it names.
+
+ROS 2 distributions:
+
+- Measured on Humble, Iron, Jazzy, Kilted, Lyrical and Rolling, each with Fast DDS and Cyclone DDS nodes: topics,
+  types, QoS, node names, services, actions, live messages, `doctor` and `scan`. The README's table gives each
+  result.
+- The built-in message definitions cover Humble, Jazzy, Kilted and Lyrical. The type hash that a writer announces
+  picks the definition; a Humble writer announces none and gets Humble's. A matching built-in definition wins over the
+  one of a ROS install that the shell sourced, and a `--msgs` folder wins only when its definition matches too.
+- roslurk reads the Fast DDS nodes of Kilted, whose announced message types Cyclone DDS refuses.
+- A system started with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (Iron and later) or `ROS_LOCALHOST_ONLY=1`
+  (Humble) is read by a roslurk started with the same variable.
+- The `CYCLONEDDS_URI` line of `roslurk env` is one that Cyclone DDS 0.10 accepts, the version that Humble, Iron,
+  Jazzy and Kilted ship.
+
+Limits of this release:
+
+- Linux only, on Python 3.12 or 3.13: `cyclonedds` has no ready-built file for Python 3.14. Tested on Linux x86_64
+  with Python 3.12.
+- DDS systems only: Fast DDS and Cyclone DDS. No Zenoh, and no system behind a Fast DDS Discovery Server. RTI
+  Connext is untested.
+- On Lyrical and Rolling, `roslurk scan` and an address that names `lo` do not show the Cyclone DDS nodes of a
+  system started with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`.
+- Humble's Fast DDS announces no host and no PID, so roslurk shows neither for its nodes.
+- The text output may change between releases. Scripts should read `--json`, whose documents carry a `schema` number.
+- A snapshot is schema 2: it adds the `local` section with the programs of processes on roslurk's machine. roslurk
+  still reads a snapshot of schema 1.
+- The program of a Fast DDS process is not checked against its PID: Fast DDS announces no process name, so a PID
+  that passed to another process shows that process's program.

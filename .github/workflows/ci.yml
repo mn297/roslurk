@@ -1,0 +1,44 @@
+# Runs the checks that need no ROS node and no browser: the fast tests, the web unit tests, the web build and the
+# release build. The slow tests need real ROS nodes and multicast; the browser tests need a Chrome install.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.9.6
+        with:
+          pixi-version: v0.84.2
+          environments: default release
+          locked: true
+      - name: Fast tests
+        run: pixi run test
+        env:
+          # A shared runner is slower than the machine the time budgets were measured on.
+          ROSLURK_BUDGET_SCALE: "3"
+      - name: Web packages
+        run: pixi run web-install
+      - name: Web unit tests
+        run: pixi run web-test
+      - name: Web build (type check, then the page)
+        run: pixi run web-build
+      - name: Release build (the sdist, the wheel from it, the file check, twine check)
+        run: pixi run -e release build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error

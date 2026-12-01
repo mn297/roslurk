@@ -1,0 +1,18 @@
+{
+  "loop_seconds": null,
+  "frames": [
+    { "at": 0, "nodes": [
+      { "name": "/robot/lidar", "pubs": { "/scan": "sensor_msgs/msg/LaserScan" }, "subs": {} },
+      { "name": "/robot/slam", "pubs": {}, "subs": { "/scan": "sensor_msgs/msg/LaserScan" } },
+      { "name": "/robot/old_slam", "pubs": {}, "subs": { "/scan": "sensor_msgs/msg/PointCloud2" } },
+      { "name": "/robot/state_publisher", "pubs": { "/joint_states": "sensor_msgs/msg/JointState" }, "subs": {} },
+      { "name": "/robot/viz", "pubs": {}, "subs": { "/joint_state": "sensor_msgs/msg/JointState" } },
+      { "name": "/robot/odom", "pubs": { "/odom": "nav_msgs/msg/Odometry" }, "subs": {} },
+      { "name": "/robot/planner", "pubs": {}, "subs": { "/odom": "nav_msgs/msg/Odometry" } }
+    ] }
+  ],
+  "taps": {
+    "/scan": { "hz": 10, "size": 64 },
+    "/joint_states": { "hz": 50, "size": 64 }
+  }
+}

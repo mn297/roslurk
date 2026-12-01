@@ -1,0 +1,56 @@
+# Publishes a release to PyPI when a tag vX.Y.Z is pushed. The upload uses PyPI trusted publishing: the publish job
+# proves its identity with a short-lived OIDC token, so this repository stores no PyPI token.
+# PyPI must list this workflow as a trusted publisher of the project first: owner mn297, repository roslurk,
+# workflow publish.yml, environment pypi.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is v plus the version of pyproject.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" pyproject.toml
+      - uses: prefix-dev/setup-pixi@v0.9.6
+        with:
+          pixi-version: v0.84.2
+          environments: default release
+          locked: true
+      - name: Fast tests
+        run: pixi run test
+        env:
+          # A shared runner is slower than the machine the time budgets were measured on.
+          ROSLURK_BUDGET_SCALE: "3"
+      - name: Web packages
+        run: pixi run web-install
+      - name: Web unit tests
+        run: pixi run web-test
+      - name: Release build (the sdist, the wheel from it, the file check, twine check)
+        run: pixi run -e release build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/roslurk/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

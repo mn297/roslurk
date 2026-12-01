@@ -1,0 +1,20 @@
+{
+  "loop_seconds": 6,
+  "frames": [
+    { "at": 0, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String", "/rosout": "rcl_interfaces/msg/Log" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": { "/rosout": "rcl_interfaces/msg/Log" }, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/camera/driver", "pubs": { "/camera/image_raw": "sensor_msgs/msg/Image" }, "subs": {} },
+      { "name": "/perception/detector", "pubs": { "/detections": "vision_msgs/msg/Detection2DArray" }, "subs": { "/camera/image_raw": "sensor_msgs/msg/Image" } },
+      { "name": "/perception/tracker", "pubs": {}, "subs": { "/detections": "vision_msgs/msg/Detection2DArray" } }
+    ] },
+    { "at": 3, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String", "/rosout": "rcl_interfaces/msg/Log" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": { "/rosout": "rcl_interfaces/msg/Log" }, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/demo/late_node", "pubs": {}, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/camera/driver", "pubs": { "/camera/image_raw": "sensor_msgs/msg/Image" }, "subs": {} },
+      { "name": "/perception/detector", "pubs": { "/detections": "vision_msgs/msg/Detection2DArray" }, "subs": { "/camera/image_raw": "sensor_msgs/msg/Image" } },
+      { "name": "/perception/tracker", "pubs": {}, "subs": { "/detections": "vision_msgs/msg/Detection2DArray" } }
+    ] }
+  ]
+}

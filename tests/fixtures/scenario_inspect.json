@@ -1,0 +1,47 @@
+{
+  "loop_seconds": null,
+  "frames": [
+    { "at": 0, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": {}, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/robot/state_publisher", "pubs": { "/joint_states": "sensor_msgs/msg/JointState" }, "subs": {} },
+      { "name": "/robot/planner", "pubs": { "/goal_pose": "geometry_msgs/msg/PoseStamped" }, "subs": {} },
+      { "name": "/camera/driver", "pubs": { "/camera/image_raw": "sensor_msgs/msg/Image" }, "subs": {} },
+      { "name": "/robot/sim", "pubs": { "/lowstate": "unitree_go/msg/LowState" }, "subs": {} },
+      { "name": "/robot/typed_writer", "pubs": { "/typed": "std_msgs/msg/String" }, "subs": {} },
+      { "name": "/robot/viz", "pubs": {}, "subs": {
+        "/joint_states": "sensor_msgs/msg/JointState", "/goal_pose": "geometry_msgs/msg/PoseStamped",
+        "/camera/image_raw": "sensor_msgs/msg/Image", "/lowstate": "unitree_go/msg/LowState", "/typed": "std_msgs/msg/String"
+      } }
+    ] }
+  ],
+  "taps": {
+    "/chatter": {
+      "hz": 10, "files": ["samples/chatter-0.cdr", "samples/chatter-1.cdr", "samples/chatter-2.cdr"],
+      "type_hash": "RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18"
+    },
+    "/joint_states": {
+      "hz": 50, "files": ["samples/joint_states-0.cdr", "samples/joint_states-1.cdr", "samples/joint_states-2.cdr"],
+      "type_hash": "RIHS01_a13ee3a330e346c9d87b5aa18d24e11690752bd33a0350f11c5882bc9179260e"
+    },
+    "/goal_pose": {
+      "hz": 10, "files": ["samples/goal_pose-0.cdr", "samples/goal_pose-1.cdr", "samples/goal_pose-2.cdr"],
+      "type_hash": "RIHS01_10f3786d7d40fd2b54367835614bff85d4ad3b5dab62bf8bca0cc232d73b4cd8"
+    },
+    "/camera/image_raw": { "hz": 30, "size": 921652 },
+    "/lowstate": { "hz": 500, "size": 1000, "type_hash": "RIHS01_0000000000000000000000000000000000000000000000000000000000000000" },
+    "/typed": { "hz": 10, "size": 24, "matched": 0 }
+  },
+  "programs": {
+    "1002": {
+      "exe": "/opt/ros/jazzy/lib/demo_nodes_cpp/talker",
+      "argv": ["/opt/ros/jazzy/lib/demo_nodes_cpp/talker", "--ros-args", "-r", "__ns:=/demo"]
+    },
+    "1001": {
+      "exe": "/usr/bin/python3.12",
+      "argv": ["/usr/bin/python3", "/opt/ros/jazzy/lib/demo_nodes_py/listener", "--ros-args", "-p", "token:=not-for-the-page"],
+      "comm": "listener"
+    },
+    "1007": { "exe": "/usr/bin/bash", "argv": ["bash"], "comm": "bash" }
+  }
+}

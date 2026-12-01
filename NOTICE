@@ -1,0 +1,26 @@
+roslurk
+Copyright 2026 The roslurk authors
+
+roslurk is licensed under the Apache License, Version 2.0. The file LICENSE holds
+the text.
+
+A roslurk wheel and source archive also hold the work of other projects, each under
+its own licence:
+
+  - the npm packages that the browser page of "roslurk serve" is built from. One
+    of them, elkjs, is distributed under the Eclipse Public License 2.0;
+  - the message definitions (.msg files) of 40 ROS 2 message packages, as four
+    distributions ship them: Humble, Jazzy, Kilted and Lyrical.
+
+The file THIRD_PARTY_NOTICES.md names each of them with its version, its licence
+and where its source is, and holds each licence text.
+
+roslurk needs two packages that it does not hold. pip installs them:
+
+  - cyclonedds, under EPL-2.0 or BSD-3-Clause
+    https://github.com/eclipse-cyclonedds/cyclonedds-python
+  - aiohttp, under Apache-2.0; version 3.14 declares "Apache-2.0 AND MIT"
+    https://github.com/aio-libs/aiohttp
+
+roslurk is not affiliated with or endorsed by Open Robotics. ROS is a trademark of
+Open Robotics.

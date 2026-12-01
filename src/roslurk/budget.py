@@ -1,0 +1,134 @@
+"""Rate budget: which of the topics the open pages ask for get a tap, and what each asked topic's row says.
+
+`admit` is pure: the server calls it once per second and at each change, and passes its
+`wanted` set to the observer's `set_taps`. Each page's selected topic gets a tap outside the two
+rate caps; the topics in the pages' canvas windows share what the caps leave, in order.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+
+from roslurk.messages import Budget, RateState, Use
+from roslurk.model import Topic
+from roslurk.observer import LARGE_TYPES, TapReport, TapSpec
+
+LARGE_MEAN_BYTES = 64 * 1024  # a window topic whose samples average more is counted only on a click
+NEW_TAPS_PER_ROUND = 50  # a jump to a window of 1000 topics opens them over 20 rounds, so the caps catch up
+LINGER_SECONDS = 5.0  # s a tap stays open after its last ask, so panning back and forth does not reopen it
+QUIET_SECONDS = 5.0  # s a tap with no rate waits before it reads silent or unmatched
+
+
+@dataclass(frozen=True)
+class Request:
+    """What one open page asks for: its selected topic and the topics in its canvas window."""
+
+    selected: str | None = None
+    window: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Held:
+    """What `admit` carries from one round to the next."""
+
+    wanted: Mapping[str, TapSpec] = field(default_factory=dict)  # the taps it asked for last round
+    marks: Mapping[str, RateState] = field(default_factory=dict)  # topic -> "large" or "over_budget", while asked
+    asked_at: Mapping[str, float] = field(default_factory=dict)  # topic -> last time a page asked for its tap
+
+
+@dataclass(frozen=True)
+class Admission:
+    """One round's answer: the taps to hold, a state for each asked topic, and what the window taps use."""
+
+    wanted: Mapping[str, TapSpec]  # ROS topic -> its first ROS type and `selected`, in the order admitted
+    states: Mapping[str, RateState]  # each asked topic's state
+    used: Use
+    held: Held
+
+
+def admit(
+    requests: Sequence[Request],
+    topics: Sequence[Topic],
+    report: TapReport,
+    held: Held,
+    budget: Budget,
+    now: float,
+    subscribe: bool = True,
+) -> Admission:
+    """Choose the taps for every page's requests, pages in connection order, inside the caps of `budget`.
+
+    A window topic that has no rate yet counts as 0 until its tap measures one. A topic left out
+    as `large` or `over_budget` stays out while any page asks for it, so its tap does not open
+    and close every second. Asked topics take reader slots first; a tap no page asks for keeps
+    its slot for 5 s after its last ask, while slots are left.
+    """
+    selected = [r.selected for r in requests if r.selected is not None]
+    candidates: dict[str, bool] = {}  # name -> selected, at its first place
+    for name in selected:
+        candidates.setdefault(name, True)
+    for request in requests:
+        for name in request.window:
+            candidates.setdefault(name, False)
+    if not subscribe:
+        return Admission({}, {name: "off" for name in candidates}, Use(0.0, 0), Held())
+
+    by_name = {t.name: t for t in topics}
+    wanted: dict[str, TapSpec] = {}
+    states: dict[str, RateState] = {}
+    marks: dict[str, RateState] = {}
+    asked_at = {name: at for name, at in held.asked_at.items() if now - at < LINGER_SECONDS}
+    msgs, size, new = 0.0, 0.0, 0
+
+    def take(name: str, spec: TapSpec) -> bool:
+        nonlocal new
+        if len(wanted) >= budget.readers:
+            return False
+        if name not in held.wanted:
+            if new >= NEW_TAPS_PER_ROUND:
+                states[name] = "waiting"
+                return True
+            new += 1
+        wanted[name] = spec
+        asked_at[name] = now
+        states[name] = _tap_state(name, report, now)
+        return True
+
+    for name, is_selected in candidates.items():
+        topic = by_name.get(name)
+        if topic is None or not topic.publishers:
+            states[name] = "no_writer"
+            continue
+        ros_type = topic.types[0]
+        if is_selected:
+            if not take(name, TapSpec(ros_type, selected=True)):
+                states[name] = marks[name] = "over_budget"
+            continue
+        measured = report.taps.get(name)
+        mark = held.marks.get(name)
+        if mark is None and (ros_type in LARGE_TYPES or (measured and measured.mean_size > LARGE_MEAN_BYTES)):
+            mark = "large"
+        if mark is None:
+            hz = (measured.hz or 0.0) if measured else 0.0
+            rate = measured.bytes_per_s if measured else 0.0
+            fits = budget.msgs > 0 and budget.bytes > 0 and msgs + hz <= budget.msgs and size + rate <= budget.bytes
+            if fits and take(name, TapSpec(ros_type)):
+                if name in wanted:
+                    msgs, size = msgs + hz, size + rate
+                continue
+            mark = "over_budget"
+        states[name] = marks[name] = mark
+
+    for name, spec in held.wanted.items():
+        if name not in candidates and name in asked_at and len(wanted) < budget.readers:
+            wanted[name] = replace(spec, selected=False)  # a lingering tap is no page's selected topic
+    return Admission(wanted, states, Use(round(msgs, 1), round(size)), Held(dict(wanted), marks, asked_at))
+
+
+def _tap_state(name: str, report: TapReport, now: float) -> RateState:
+    state = report.taps.get(name)
+    if state is None:
+        return "waiting"
+    if state.hz is not None:
+        return "counting"
+    if now - state.opened_at >= QUIET_SECONDS:
+        return "unmatched" if state.matched == 0 else "silent"
+    return "waiting"

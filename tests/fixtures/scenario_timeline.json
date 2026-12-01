@@ -1,0 +1,27 @@
+{
+  "loop_seconds": null,
+  "frames": [
+    { "at": 0, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": {}, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/demo/doomed", "pubs": { "/doomed_out": "std_msgs/msg/String" }, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/camera/driver", "pubs": { "/camera/image_raw": "sensor_msgs/msg/Image" }, "subs": {} },
+      { "name": "/perception/detector", "pubs": { "/detections": "vision_msgs/msg/Detection2DArray" }, "subs": { "/camera/image_raw": "sensor_msgs/msg/Image", "/doomed_out": "std_msgs/msg/String" } },
+      { "name": "/perception/tracker", "pubs": {}, "subs": { "/detections": "vision_msgs/msg/Detection2DArray" } }
+    ] },
+    { "at": 3, "nodes": [
+      { "name": "/demo/talker", "pubs": { "/chatter": "std_msgs/msg/String" }, "subs": {} },
+      { "name": "/demo/listener", "pubs": {}, "subs": { "/chatter": "std_msgs/msg/String" } },
+      { "name": "/camera/driver", "pubs": { "/camera/image_raw": "sensor_msgs/msg/Image" }, "subs": {} },
+      { "name": "/perception/detector", "pubs": { "/detections": "vision_msgs/msg/Detection2DArray" }, "subs": { "/camera/image_raw": "sensor_msgs/msg/Image" } },
+      { "name": "/perception/tracker", "pubs": {}, "subs": { "/detections": "vision_msgs/msg/Detection2DArray" } }
+    ] }
+  ],
+  "taps": {
+    "/chatter": {
+      "hz": 10,
+      "files": ["samples/chatter-0.cdr", "samples/chatter-1.cdr", "samples/chatter-2.cdr"],
+      "type_hash": "RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18"
+    }
+  }
+}

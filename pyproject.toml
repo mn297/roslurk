@@ -1,0 +1,62 @@
+[project]
+name = "roslurk"
+version = "0.1.0"
+description = "See the live graph of a running ROS 2 system in the terminal or a browser, without joining it as a node."
+# hatch_build.py sets the readme: README.md with each image path as a full URL, since PyPI loads no relative path.
+dynamic = ["readme"]
+# PyPI has cyclonedds 11.1 wheels for CPython 3.10 to 3.13 only; on 3.14 pip would build it from source and fail.
+requires-python = ">=3.12,<3.14"
+# The licence of every file in the wheel: roslurk's own code is Apache-2.0; the built page and the message database
+# hold other projects' work, which THIRD_PARTY_NOTICES.md names one by one.
+license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "mn297", email = "mn297@users.noreply.github.com" }]
+keywords = ["ros2", "dds", "rtps", "cyclonedds", "robotics", "graph", "introspection", "debugging"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: System :: Networking :: Monitoring",
+]
+# dds_readers.py patches a struct layout of cyclonedds that was read on 11.1.0 only.
+dependencies = ["cyclonedds>=11.1,<11.2", "aiohttp>=3.9"]
+
+[project.urls]
+Repository = "https://github.com/mn297/roslurk"
+Issues = "https://github.com/mn297/roslurk/issues"
+Changelog = "https://github.com/mn297/roslurk/blob/main/CHANGELOG.md"
+
+[project.scripts]
+roslurk = "roslurk.cli:entry"
+
+[build-system]
+requires = ["hatchling>=1.27"]  # the first hatchling that writes `license` and `license-files` as PEP 639 asks
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/roslurk"]
+
+# Without this allow-list the sdist takes every file that git does not ignore, untracked files included.
+# hatchling adds pyproject.toml, hatch_build.py, .gitignore and the licence files by itself. It adds no readme
+# that a hook sets, so README.md is named here: a wheel built from the sdist needs it.
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "README.md"]
+
+# hatch_build.py adds the built page, web/dist, to each standard wheel and sdist, and stops a build without it.
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.metadata.hooks.custom]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: needs the bench environment and real ROS nodes",
+    "distro: the core checks, which run on the nodes of the ROS 2 distribution that ROSLURK_DISTRO names",
+]

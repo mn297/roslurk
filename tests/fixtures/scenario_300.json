@@ -1,0 +1,4850 @@
+{
+ "loop_seconds": null,
+ "frames": [
+  {
+   "at": 0,
+   "nodes": [
+    {
+     "name": "/base/unit0/node_103",
+     "pubs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_691": "sensor_msgs/msg/Image",
+      "/topic_824": "geometry_msgs/msg/Twist",
+      "/topic_978": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_326": "sensor_msgs/msg/PointCloud2",
+      "/topic_397": "nav_msgs/msg/Odometry",
+      "/topic_561": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_710": "nav_msgs/msg/Odometry",
+      "/topic_718": "sensor_msgs/msg/PointCloud2",
+      "/topic_777": "std_msgs/msg/String",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_964": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit0/node_128",
+     "pubs": {
+      "/topic_297": "std_msgs/msg/String",
+      "/topic_529": "sensor_msgs/msg/PointCloud2",
+      "/topic_670": "geometry_msgs/msg/Twist",
+      "/topic_718": "sensor_msgs/msg/PointCloud2",
+      "/topic_820": "sensor_msgs/msg/PointCloud2",
+      "/topic_991": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_305": "sensor_msgs/msg/Image",
+      "/topic_387": "nav_msgs/msg/Odometry",
+      "/topic_413": "sensor_msgs/msg/PointCloud2",
+      "/topic_423": "sensor_msgs/msg/Image",
+      "/topic_479": "geometry_msgs/msg/Twist",
+      "/topic_514": "sensor_msgs/msg/PointCloud2",
+      "/topic_654": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_860": "sensor_msgs/msg/PointCloud2",
+      "/topic_99": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit0/node_153",
+     "pubs": {
+      "/topic_595": "sensor_msgs/msg/PointCloud2",
+      "/topic_637": "sensor_msgs/msg/PointCloud2",
+      "/topic_747": "geometry_msgs/msg/Twist",
+      "/topic_860": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_297": "std_msgs/msg/String",
+      "/topic_396": "nav_msgs/msg/Odometry",
+      "/topic_480": "nav_msgs/msg/Odometry",
+      "/topic_503": "nav_msgs/msg/Odometry",
+      "/topic_621": "geometry_msgs/msg/Twist",
+      "/topic_672": "geometry_msgs/msg/Twist",
+      "/topic_820": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/base/unit0/node_178",
+     "pubs": {
+      "/topic_227": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_231": "std_msgs/msg/String",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_471": "geometry_msgs/msg/Twist",
+      "/topic_637": "sensor_msgs/msg/PointCloud2",
+      "/topic_670": "geometry_msgs/msg/Twist",
+      "/topic_748": "geometry_msgs/msg/Twist",
+      "/topic_991": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit0/node_203",
+     "pubs": {
+      "/topic_104": "sensor_msgs/msg/Image",
+      "/topic_396": "nav_msgs/msg/Odometry",
+      "/topic_397": "nav_msgs/msg/Odometry",
+      "/topic_479": "geometry_msgs/msg/Twist",
+      "/topic_514": "sensor_msgs/msg/PointCloud2",
+      "/topic_621": "geometry_msgs/msg/Twist",
+      "/topic_876": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_105": "std_msgs/msg/String",
+      "/topic_189": "sensor_msgs/msg/PointCloud2",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_480": "nav_msgs/msg/Odometry",
+      "/topic_595": "sensor_msgs/msg/PointCloud2",
+      "/topic_665": "sensor_msgs/msg/PointCloud2",
+      "/topic_710": "nav_msgs/msg/Odometry",
+      "/topic_747": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit0/node_228",
+     "pubs": {
+      "/topic_125": "geometry_msgs/msg/Twist",
+      "/topic_503": "nav_msgs/msg/Odometry",
+      "/topic_777": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_340": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_938": "nav_msgs/msg/Odometry",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit0/node_253",
+     "pubs": {
+      "/topic_225": "sensor_msgs/msg/Image",
+      "/topic_710": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit0/node_278",
+     "pubs": {
+      "/topic_189": "sensor_msgs/msg/PointCloud2",
+      "/topic_387": "nav_msgs/msg/Odometry",
+      "/topic_480": "nav_msgs/msg/Odometry",
+      "/topic_561": "nav_msgs/msg/Odometry",
+      "/topic_748": "geometry_msgs/msg/Twist",
+      "/topic_832": "std_msgs/msg/String",
+      "/topic_937": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_149": "geometry_msgs/msg/Twist",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_503": "nav_msgs/msg/Odometry",
+      "/topic_672": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit0/node_28",
+     "pubs": {
+      "/topic_105": "std_msgs/msg/String",
+      "/topic_964": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_480": "nav_msgs/msg/Odometry",
+      "/topic_503": "nav_msgs/msg/Odometry",
+      "/topic_514": "sensor_msgs/msg/PointCloud2",
+      "/topic_690": "sensor_msgs/msg/PointCloud2",
+      "/topic_710": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit0/node_3",
+     "pubs": {
+      "/topic_149": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_227": "sensor_msgs/msg/PointCloud2",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_265": "sensor_msgs/msg/Image",
+      "/topic_521": "sensor_msgs/msg/PointCloud2",
+      "/topic_978": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit0/node_53",
+     "pubs": {
+      "/topic_938": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_225": "sensor_msgs/msg/Image",
+      "/topic_231": "std_msgs/msg/String",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_824": "geometry_msgs/msg/Twist",
+      "/topic_937": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit0/node_78",
+     "pubs": {
+      "/topic_231": "std_msgs/msg/String",
+      "/topic_413": "sensor_msgs/msg/PointCloud2",
+      "/topic_672": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_480": "nav_msgs/msg/Odometry",
+      "/topic_529": "sensor_msgs/msg/PointCloud2",
+      "/topic_685": "sensor_msgs/msg/PointCloud2",
+      "/topic_991": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_109",
+     "pubs": {
+      "/topic_159": "std_msgs/msg/String",
+      "/topic_170": "geometry_msgs/msg/Twist",
+      "/topic_173": "sensor_msgs/msg/Image",
+      "/topic_641": "sensor_msgs/msg/PointCloud2",
+      "/topic_729": "std_msgs/msg/String",
+      "/topic_794": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_128": "geometry_msgs/msg/Twist",
+      "/topic_226": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_426": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_134",
+     "pubs": {
+      "/topic_101": "nav_msgs/msg/Odometry",
+      "/topic_566": "geometry_msgs/msg/Twist",
+      "/topic_962": "sensor_msgs/msg/PointCloud2",
+      "/topic_988": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_128": "geometry_msgs/msg/Twist",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_370": "sensor_msgs/msg/Image",
+      "/topic_454": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_648": "sensor_msgs/msg/Image",
+      "/topic_772": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit1/node_159",
+     "pubs": {
+      "/topic_423": "sensor_msgs/msg/Image",
+      "/topic_580": "std_msgs/msg/String",
+      "/topic_77": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_173": "sensor_msgs/msg/Image",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_301": "sensor_msgs/msg/PointCloud2",
+      "/topic_476": "geometry_msgs/msg/Twist",
+      "/topic_504": "nav_msgs/msg/Odometry",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_665": "sensor_msgs/msg/PointCloud2",
+      "/topic_679": "sensor_msgs/msg/Image",
+      "/topic_695": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/base/unit1/node_184",
+     "pubs": {
+      "/topic_102": "geometry_msgs/msg/Twist",
+      "/topic_226": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_370": "sensor_msgs/msg/Image",
+      "/topic_826": "nav_msgs/msg/Odometry",
+      "/topic_905": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_159": "std_msgs/msg/String",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_282": "std_msgs/msg/String",
+      "/topic_566": "geometry_msgs/msg/Twist",
+      "/topic_689": "sensor_msgs/msg/Image",
+      "/topic_794": "nav_msgs/msg/Odometry",
+      "/topic_963": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_209",
+     "pubs": {
+      "/topic_131": "std_msgs/msg/String",
+      "/topic_301": "sensor_msgs/msg/PointCloud2",
+      "/topic_504": "nav_msgs/msg/Odometry",
+      "/topic_689": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_128": "geometry_msgs/msg/Twist",
+      "/topic_243": "nav_msgs/msg/Odometry",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_423": "sensor_msgs/msg/Image",
+      "/topic_648": "sensor_msgs/msg/Image",
+      "/topic_726": "sensor_msgs/msg/Image",
+      "/topic_794": "nav_msgs/msg/Odometry",
+      "/topic_963": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_234",
+     "pubs": {
+      "/topic_517": "sensor_msgs/msg/PointCloud2",
+      "/topic_679": "sensor_msgs/msg/Image",
+      "/topic_816": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_243": "nav_msgs/msg/Odometry",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_34": "sensor_msgs/msg/PointCloud2",
+      "/topic_648": "sensor_msgs/msg/Image",
+      "/topic_77": "sensor_msgs/msg/Image",
+      "/topic_905": "nav_msgs/msg/Odometry",
+      "/topic_963": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_259",
+     "pubs": {
+      "/topic_140": "nav_msgs/msg/Odometry",
+      "/topic_256": "geometry_msgs/msg/Twist",
+      "/topic_26": "geometry_msgs/msg/Twist",
+      "/topic_454": "sensor_msgs/msg/PointCloud2",
+      "/topic_525": "geometry_msgs/msg/Twist",
+      "/topic_562": "sensor_msgs/msg/Image",
+      "/topic_968": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_225": "sensor_msgs/msg/Image",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_423": "sensor_msgs/msg/Image",
+      "/topic_641": "sensor_msgs/msg/PointCloud2",
+      "/topic_648": "sensor_msgs/msg/Image",
+      "/topic_78": "sensor_msgs/msg/PointCloud2",
+      "/topic_905": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit1/node_284",
+     "pubs": {
+      "/topic_243": "nav_msgs/msg/Odometry",
+      "/topic_665": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_140": "nav_msgs/msg/Odometry",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_256": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_826": "nav_msgs/msg/Odometry",
+      "/topic_963": "geometry_msgs/msg/Twist",
+      "/topic_988": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit1/node_34",
+     "pubs": {
+      "/topic_282": "std_msgs/msg/String",
+      "/topic_648": "sensor_msgs/msg/Image",
+      "/topic_695": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_102": "geometry_msgs/msg/Twist",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_320": "std_msgs/msg/String",
+      "/topic_525": "geometry_msgs/msg/Twist",
+      "/topic_572": "sensor_msgs/msg/Image",
+      "/topic_580": "std_msgs/msg/String",
+      "/topic_666": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_929": "sensor_msgs/msg/Image",
+      "/topic_991": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit1/node_59",
+     "pubs": {
+      "/topic_128": "geometry_msgs/msg/Twist",
+      "/topic_295": "std_msgs/msg/String",
+      "/topic_388": "geometry_msgs/msg/Twist",
+      "/topic_899": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_101": "nav_msgs/msg/Odometry",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_665": "sensor_msgs/msg/PointCloud2",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_794": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit1/node_84",
+     "pubs": {
+      "/topic_772": "nav_msgs/msg/Odometry",
+      "/topic_78": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_170": "geometry_msgs/msg/Twist",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_26": "geometry_msgs/msg/Twist",
+      "/topic_469": "std_msgs/msg/String",
+      "/topic_628": "std_msgs/msg/String",
+      "/topic_641": "sensor_msgs/msg/PointCloud2",
+      "/topic_672": "geometry_msgs/msg/Twist",
+      "/topic_99": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit1/node_9",
+     "pubs": {
+      "/topic_214": "sensor_msgs/msg/PointCloud2",
+      "/topic_34": "sensor_msgs/msg/PointCloud2",
+      "/topic_469": "std_msgs/msg/String",
+      "/topic_666": "sensor_msgs/msg/PointCloud2",
+      "/topic_963": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_131": "std_msgs/msg/String",
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_503": "nav_msgs/msg/Odometry",
+      "/topic_665": "sensor_msgs/msg/PointCloud2",
+      "/topic_69": "geometry_msgs/msg/Twist",
+      "/topic_899": "sensor_msgs/msg/Image",
+      "/topic_906": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit2/node_115",
+     "pubs": {
+      "/topic_326": "sensor_msgs/msg/PointCloud2",
+      "/topic_368": "sensor_msgs/msg/Image",
+      "/topic_73": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_123": "sensor_msgs/msg/PointCloud2",
+      "/topic_174": "std_msgs/msg/String",
+      "/topic_221": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_495": "nav_msgs/msg/Odometry",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_733": "sensor_msgs/msg/PointCloud2",
+      "/topic_778": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit2/node_140",
+     "pubs": {
+      "/topic_118": "std_msgs/msg/String",
+      "/topic_664": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_175": "nav_msgs/msg/Odometry",
+      "/topic_305": "sensor_msgs/msg/Image",
+      "/topic_334": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_764": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit2/node_15",
+     "pubs": {
+      "/topic_114": "sensor_msgs/msg/Image",
+      "/topic_190": "nav_msgs/msg/Odometry",
+      "/topic_196": "geometry_msgs/msg/Twist",
+      "/topic_436": "sensor_msgs/msg/Image",
+      "/topic_656": "geometry_msgs/msg/Twist",
+      "/topic_776": "sensor_msgs/msg/Image",
+      "/topic_782": "sensor_msgs/msg/Image",
+      "/topic_878": "std_msgs/msg/String",
+      "/topic_99": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_118": "std_msgs/msg/String",
+      "/topic_123": "sensor_msgs/msg/PointCloud2",
+      "/topic_174": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_495": "nav_msgs/msg/Odometry",
+      "/topic_630": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit2/node_165",
+     "pubs": {
+      "/topic_764": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_118": "std_msgs/msg/String",
+      "/topic_506": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_776": "sensor_msgs/msg/Image",
+      "/topic_933": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit2/node_190",
+     "pubs": {
+      "/topic_375": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_174": "std_msgs/msg/String",
+      "/topic_196": "geometry_msgs/msg/Twist",
+      "/topic_386": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_641": "sensor_msgs/msg/PointCloud2",
+      "/topic_778": "nav_msgs/msg/Odometry",
+      "/topic_865": "sensor_msgs/msg/Image",
+      "/topic_99": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit2/node_215",
+     "pubs": {},
+     "subs": {
+      "/topic_368": "sensor_msgs/msg/Image",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_73": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_969": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit2/node_240",
+     "pubs": {
+      "/topic_495": "nav_msgs/msg/Odometry",
+      "/topic_681": "geometry_msgs/msg/Twist",
+      "/topic_726": "sensor_msgs/msg/Image",
+      "/topic_894": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_664": "sensor_msgs/msg/PointCloud2",
+      "/topic_778": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit2/node_265",
+     "pubs": {
+      "/topic_221": "std_msgs/msg/String",
+      "/topic_334": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_171": "sensor_msgs/msg/PointCloud2",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_517": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_782": "sensor_msgs/msg/Image",
+      "/topic_878": "std_msgs/msg/String",
+      "/topic_894": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/base/unit2/node_290",
+     "pubs": {
+      "/topic_175": "nav_msgs/msg/Odometry",
+      "/topic_340": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_180": "std_msgs/msg/String",
+      "/topic_214": "sensor_msgs/msg/PointCloud2",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_269": "std_msgs/msg/String",
+      "/topic_305": "sensor_msgs/msg/Image",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_681": "geometry_msgs/msg/Twist",
+      "/topic_701": "std_msgs/msg/String",
+      "/topic_72": "std_msgs/msg/String",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit2/node_40",
+     "pubs": {
+      "/topic_180": "std_msgs/msg/String",
+      "/topic_305": "sensor_msgs/msg/Image",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_903": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_174": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/base/unit2/node_65",
+     "pubs": {
+      "/topic_174": "std_msgs/msg/String",
+      "/topic_269": "std_msgs/msg/String",
+      "/topic_386": "std_msgs/msg/String",
+      "/topic_778": "nav_msgs/msg/Odometry",
+      "/topic_924": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_678": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/base/unit2/node_90",
+     "pubs": {
+      "/topic_123": "sensor_msgs/msg/PointCloud2",
+      "/topic_171": "sensor_msgs/msg/PointCloud2",
+      "/topic_290": "sensor_msgs/msg/Image",
+      "/topic_678": "sensor_msgs/msg/PointCloud2",
+      "/topic_72": "std_msgs/msg/String",
+      "/topic_969": "std_msgs/msg/String",
+      "/topic_994": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_105": "std_msgs/msg/String",
+      "/topic_118": "std_msgs/msg/String",
+      "/topic_190": "nav_msgs/msg/Odometry",
+      "/topic_269": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_656": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_903": "sensor_msgs/msg/PointCloud2",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_968": "geometry_msgs/msg/Twist",
+      "/topic_99": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit3/node_121",
+     "pubs": {
+      "/topic_204": "geometry_msgs/msg/Twist",
+      "/topic_320": "std_msgs/msg/String",
+      "/topic_973": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_137": "std_msgs/msg/String",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_530": "sensor_msgs/msg/PointCloud2",
+      "/topic_54": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_146",
+     "pubs": {},
+     "subs": {
+      "/topic_243": "nav_msgs/msg/Odometry",
+      "/topic_265": "sensor_msgs/msg/Image",
+      "/topic_317": "nav_msgs/msg/Odometry",
+      "/topic_530": "sensor_msgs/msg/PointCloud2",
+      "/topic_572": "sensor_msgs/msg/Image",
+      "/topic_81": "nav_msgs/msg/Odometry",
+      "/topic_812": "nav_msgs/msg/Odometry",
+      "/topic_816": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_973": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/base/unit3/node_171",
+     "pubs": {
+      "/topic_733": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_124": "std_msgs/msg/String",
+      "/topic_25": "nav_msgs/msg/Odometry",
+      "/topic_300": "sensor_msgs/msg/PointCloud2",
+      "/topic_511": "std_msgs/msg/String",
+      "/topic_530": "sensor_msgs/msg/PointCloud2",
+      "/topic_617": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_933": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit3/node_196",
+     "pubs": {
+      "/topic_207": "sensor_msgs/msg/Image",
+      "/topic_265": "sensor_msgs/msg/Image",
+      "/topic_371": "std_msgs/msg/String",
+      "/topic_463": "geometry_msgs/msg/Twist",
+      "/topic_575": "geometry_msgs/msg/Twist",
+      "/topic_80": "sensor_msgs/msg/PointCloud2",
+      "/topic_933": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_124": "std_msgs/msg/String",
+      "/topic_137": "std_msgs/msg/String",
+      "/topic_233": "geometry_msgs/msg/Twist",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_317": "nav_msgs/msg/Odometry",
+      "/topic_600": "geometry_msgs/msg/Twist",
+      "/topic_683": "sensor_msgs/msg/PointCloud2",
+      "/topic_721": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_920": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/base/unit3/node_21",
+     "pubs": {
+      "/topic_178": "nav_msgs/msg/Odometry",
+      "/topic_373": "sensor_msgs/msg/PointCloud2",
+      "/topic_865": "sensor_msgs/msg/Image",
+      "/topic_930": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_204": "geometry_msgs/msg/Twist",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_271": "geometry_msgs/msg/Twist",
+      "/topic_290": "sensor_msgs/msg/Image",
+      "/topic_476": "geometry_msgs/msg/Twist",
+      "/topic_774": "sensor_msgs/msg/Image",
+      "/topic_80": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_924": "nav_msgs/msg/Odometry",
+      "/topic_933": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit3/node_221",
+     "pubs": {
+      "/topic_210": "sensor_msgs/msg/Image",
+      "/topic_25": "nav_msgs/msg/Odometry",
+      "/topic_317": "nav_msgs/msg/Odometry",
+      "/topic_409": "nav_msgs/msg/Odometry",
+      "/topic_572": "sensor_msgs/msg/Image",
+      "/topic_82": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_476": "geometry_msgs/msg/Twist",
+      "/topic_721": "sensor_msgs/msg/PointCloud2",
+      "/topic_849": "sensor_msgs/msg/Image",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_933": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/base/unit3/node_246",
+     "pubs": {
+      "/topic_530": "sensor_msgs/msg/PointCloud2",
+      "/topic_900": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_476": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_812": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_271",
+     "pubs": {
+      "/topic_721": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_210": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_550": "sensor_msgs/msg/Image",
+      "/topic_575": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_296",
+     "pubs": {
+      "/topic_137": "std_msgs/msg/String",
+      "/topic_511": "std_msgs/msg/String",
+      "/topic_550": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_124": "std_msgs/msg/String",
+      "/topic_585": "sensor_msgs/msg/Image",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_46",
+     "pubs": {
+      "/topic_124": "std_msgs/msg/String",
+      "/topic_54": "geometry_msgs/msg/Twist",
+      "/topic_81": "nav_msgs/msg/Odometry",
+      "/topic_812": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_317": "nav_msgs/msg/Odometry",
+      "/topic_876": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_71",
+     "pubs": {
+      "/topic_233": "geometry_msgs/msg/Twist",
+      "/topic_617": "geometry_msgs/msg/Twist",
+      "/topic_683": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_178": "nav_msgs/msg/Odometry",
+      "/topic_25": "nav_msgs/msg/Odometry",
+      "/topic_373": "sensor_msgs/msg/PointCloud2",
+      "/topic_530": "sensor_msgs/msg/PointCloud2",
+      "/topic_599": "nav_msgs/msg/Odometry",
+      "/topic_81": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/base/unit3/node_96",
+     "pubs": {
+      "/topic_476": "geometry_msgs/msg/Twist",
+      "/topic_774": "sensor_msgs/msg/Image",
+      "/topic_849": "sensor_msgs/msg/Image",
+      "/topic_929": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_124": "std_msgs/msg/String",
+      "/topic_295": "std_msgs/msg/String",
+      "/topic_371": "std_msgs/msg/String",
+      "/topic_562": "sensor_msgs/msg/Image",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_900": "nav_msgs/msg/Odometry",
+      "/topic_930": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_105",
+     "pubs": {
+      "/topic_318": "sensor_msgs/msg/PointCloud2",
+      "/topic_347": "sensor_msgs/msg/PointCloud2",
+      "/topic_372": "sensor_msgs/msg/Image",
+      "/topic_434": "std_msgs/msg/String",
+      "/topic_65": "nav_msgs/msg/Odometry",
+      "/topic_898": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_116": "geometry_msgs/msg/Twist",
+      "/topic_24": "sensor_msgs/msg/PointCloud2",
+      "/topic_342": "sensor_msgs/msg/Image",
+      "/topic_382": "nav_msgs/msg/Odometry",
+      "/topic_624": "geometry_msgs/msg/Twist",
+      "/topic_655": "sensor_msgs/msg/Image",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_715": "sensor_msgs/msg/PointCloud2",
+      "/topic_834": "sensor_msgs/msg/Image",
+      "/topic_839": "sensor_msgs/msg/PointCloud2",
+      "/topic_843": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_130",
+     "pubs": {
+      "/topic_116": "geometry_msgs/msg/Twist",
+      "/topic_464": "nav_msgs/msg/Odometry",
+      "/topic_636": "std_msgs/msg/String",
+      "/topic_871": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_488": "sensor_msgs/msg/PointCloud2",
+      "/topic_68": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_723": "sensor_msgs/msg/Image",
+      "/topic_917": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_155",
+     "pubs": {
+      "/topic_339": "nav_msgs/msg/Odometry",
+      "/topic_435": "geometry_msgs/msg/Twist",
+      "/topic_447": "sensor_msgs/msg/Image",
+      "/topic_539": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_130": "sensor_msgs/msg/PointCloud2",
+      "/topic_27": "nav_msgs/msg/Odometry",
+      "/topic_643": "nav_msgs/msg/Odometry",
+      "/topic_687": "sensor_msgs/msg/Image",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_822": "nav_msgs/msg/Odometry",
+      "/topic_839": "sensor_msgs/msg/PointCloud2",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_180",
+     "pubs": {
+      "/topic_338": "sensor_msgs/msg/PointCloud2",
+      "/topic_488": "sensor_msgs/msg/PointCloud2",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_843": "sensor_msgs/msg/Image",
+      "/topic_873": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_46": "sensor_msgs/msg/PointCloud2",
+      "/topic_555": "nav_msgs/msg/Odometry",
+      "/topic_636": "std_msgs/msg/String",
+      "/topic_71": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_205",
+     "pubs": {
+      "/topic_496": "geometry_msgs/msg/Twist",
+      "/topic_58": "sensor_msgs/msg/Image",
+      "/topic_71": "nav_msgs/msg/Odometry",
+      "/topic_839": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_505": "std_msgs/msg/String",
+      "/topic_624": "geometry_msgs/msg/Twist",
+      "/topic_634": "sensor_msgs/msg/Image",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_723": "sensor_msgs/msg/Image",
+      "/topic_843": "sensor_msgs/msg/Image",
+      "/topic_970": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_230",
+     "pubs": {
+      "/topic_27": "nav_msgs/msg/Odometry",
+      "/topic_643": "nav_msgs/msg/Odometry",
+      "/topic_696": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_539": "nav_msgs/msg/Odometry",
+      "/topic_6": "geometry_msgs/msg/Twist",
+      "/topic_636": "std_msgs/msg/String",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_871": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_255",
+     "pubs": {
+      "/topic_715": "sensor_msgs/msg/PointCloud2",
+      "/topic_822": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_464": "nav_msgs/msg/Odometry",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_280",
+     "pubs": {
+      "/topic_36": "geometry_msgs/msg/Twist",
+      "/topic_634": "sensor_msgs/msg/Image",
+      "/topic_687": "sensor_msgs/msg/Image",
+      "/topic_761": "nav_msgs/msg/Odometry",
+      "/topic_814": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_338": "sensor_msgs/msg/PointCloud2",
+      "/topic_46": "sensor_msgs/msg/PointCloud2",
+      "/topic_496": "geometry_msgs/msg/Twist",
+      "/topic_51": "std_msgs/msg/String",
+      "/topic_696": "geometry_msgs/msg/Twist",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_873": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_898": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_30",
+     "pubs": {
+      "/topic_342": "sensor_msgs/msg/Image",
+      "/topic_382": "nav_msgs/msg/Odometry",
+      "/topic_624": "geometry_msgs/msg/Twist",
+      "/topic_834": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_435": "geometry_msgs/msg/Twist",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_723": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_5",
+     "pubs": {
+      "/topic_555": "nav_msgs/msg/Odometry",
+      "/topic_68": "geometry_msgs/msg/Twist",
+      "/topic_723": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_339": "nav_msgs/msg/Odometry",
+      "/topic_347": "sensor_msgs/msg/PointCloud2",
+      "/topic_46": "sensor_msgs/msg/PointCloud2",
+      "/topic_636": "std_msgs/msg/String",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_715": "sensor_msgs/msg/PointCloud2",
+      "/topic_732": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_814": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_55",
+     "pubs": {
+      "/topic_24": "sensor_msgs/msg/PointCloud2",
+      "/topic_46": "sensor_msgs/msg/PointCloud2",
+      "/topic_732": "sensor_msgs/msg/Image",
+      "/topic_760": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_339": "nav_msgs/msg/Odometry",
+      "/topic_488": "sensor_msgs/msg/PointCloud2",
+      "/topic_65": "nav_msgs/msg/Odometry",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_822": "nav_msgs/msg/Odometry",
+      "/topic_843": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit0/node_80",
+     "pubs": {
+      "/topic_130": "sensor_msgs/msg/PointCloud2",
+      "/topic_655": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_318": "sensor_msgs/msg/PointCloud2",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_760": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_11",
+     "pubs": {
+      "/topic_472": "std_msgs/msg/String",
+      "/topic_564": "nav_msgs/msg/Odometry",
+      "/topic_949": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_211": "geometry_msgs/msg/Twist",
+      "/topic_322": "std_msgs/msg/String",
+      "/topic_59": "nav_msgs/msg/Odometry",
+      "/topic_779": "sensor_msgs/msg/Image",
+      "/topic_880": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_111",
+     "pubs": {
+      "/topic_217": "nav_msgs/msg/Odometry",
+      "/topic_31": "nav_msgs/msg/Odometry",
+      "/topic_322": "std_msgs/msg/String",
+      "/topic_402": "sensor_msgs/msg/PointCloud2",
+      "/topic_946": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_285": "std_msgs/msg/String",
+      "/topic_611": "sensor_msgs/msg/Image",
+      "/topic_646": "std_msgs/msg/String",
+      "/topic_829": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_136",
+     "pubs": {
+      "/topic_211": "geometry_msgs/msg/Twist",
+      "/topic_759": "geometry_msgs/msg/Twist",
+      "/topic_779": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_16": "nav_msgs/msg/Odometry",
+      "/topic_478": "sensor_msgs/msg/PointCloud2",
+      "/topic_543": "geometry_msgs/msg/Twist",
+      "/topic_852": "geometry_msgs/msg/Twist",
+      "/topic_880": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_161",
+     "pubs": {
+      "/topic_864": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_543": "geometry_msgs/msg/Twist",
+      "/topic_564": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_186",
+     "pubs": {
+      "/topic_676": "geometry_msgs/msg/Twist",
+      "/topic_716": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_109": "sensor_msgs/msg/PointCloud2",
+      "/topic_211": "geometry_msgs/msg/Twist",
+      "/topic_31": "nav_msgs/msg/Odometry",
+      "/topic_365": "sensor_msgs/msg/Image",
+      "/topic_381": "nav_msgs/msg/Odometry",
+      "/topic_709": "sensor_msgs/msg/PointCloud2",
+      "/topic_845": "nav_msgs/msg/Odometry",
+      "/topic_880": "sensor_msgs/msg/PointCloud2",
+      "/topic_984": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_211",
+     "pubs": {
+      "/topic_16": "nav_msgs/msg/Odometry",
+      "/topic_478": "sensor_msgs/msg/PointCloud2",
+      "/topic_74": "sensor_msgs/msg/Image",
+      "/topic_880": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_676": "geometry_msgs/msg/Twist",
+      "/topic_76": "std_msgs/msg/String",
+      "/topic_864": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_236",
+     "pubs": {
+      "/topic_109": "sensor_msgs/msg/PointCloud2",
+      "/topic_209": "sensor_msgs/msg/Image",
+      "/topic_611": "sensor_msgs/msg/Image",
+      "/topic_739": "geometry_msgs/msg/Twist",
+      "/topic_984": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_31": "nav_msgs/msg/Odometry",
+      "/topic_324": "std_msgs/msg/String",
+      "/topic_402": "sensor_msgs/msg/PointCloud2",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_261",
+     "pubs": {
+      "/topic_302": "geometry_msgs/msg/Twist",
+      "/topic_316": "nav_msgs/msg/Odometry",
+      "/topic_324": "std_msgs/msg/String",
+      "/topic_709": "sensor_msgs/msg/PointCloud2",
+      "/topic_76": "std_msgs/msg/String",
+      "/topic_845": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_31": "nav_msgs/msg/Odometry",
+      "/topic_543": "geometry_msgs/msg/Twist",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_286",
+     "pubs": {
+      "/topic_285": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_209": "sensor_msgs/msg/Image",
+      "/topic_363": "geometry_msgs/msg/Twist",
+      "/topic_659": "sensor_msgs/msg/Image",
+      "/topic_74": "sensor_msgs/msg/Image",
+      "/topic_743": "sensor_msgs/msg/Image",
+      "/topic_880": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_36",
+     "pubs": {
+      "/topic_59": "nav_msgs/msg/Odometry",
+      "/topic_852": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_31": "nav_msgs/msg/Odometry",
+      "/topic_739": "geometry_msgs/msg/Twist",
+      "/topic_761": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_61",
+     "pubs": {
+      "/topic_288": "geometry_msgs/msg/Twist",
+      "/topic_294": "sensor_msgs/msg/Image",
+      "/topic_365": "sensor_msgs/msg/Image",
+      "/topic_646": "std_msgs/msg/String",
+      "/topic_659": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_716": "nav_msgs/msg/Odometry",
+      "/topic_949": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit1/node_86",
+     "pubs": {
+      "/topic_543": "geometry_msgs/msg/Twist",
+      "/topic_769": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_472": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_117",
+     "pubs": {
+      "/topic_254": "std_msgs/msg/String",
+      "/topic_424": "sensor_msgs/msg/PointCloud2",
+      "/topic_449": "sensor_msgs/msg/Image",
+      "/topic_635": "sensor_msgs/msg/PointCloud2",
+      "/topic_829": "std_msgs/msg/String",
+      "/topic_867": "sensor_msgs/msg/PointCloud2",
+      "/topic_953": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_44": "std_msgs/msg/String",
+      "/topic_593": "sensor_msgs/msg/Image",
+      "/topic_642": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_142",
+     "pubs": {
+      "/topic_158": "sensor_msgs/msg/PointCloud2",
+      "/topic_222": "geometry_msgs/msg/Twist",
+      "/topic_329": "sensor_msgs/msg/Image",
+      "/topic_688": "sensor_msgs/msg/PointCloud2",
+      "/topic_809": "sensor_msgs/msg/Image",
+      "/topic_84": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_127": "sensor_msgs/msg/PointCloud2",
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_339": "nav_msgs/msg/Odometry",
+      "/topic_509": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_167",
+     "pubs": {
+      "/topic_312": "sensor_msgs/msg/PointCloud2",
+      "/topic_751": "std_msgs/msg/String",
+      "/topic_977": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_127": "sensor_msgs/msg/PointCloud2",
+      "/topic_134": "nav_msgs/msg/Odometry",
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_608": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_862": "std_msgs/msg/String",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_17",
+     "pubs": {
+      "/topic_127": "sensor_msgs/msg/PointCloud2",
+      "/topic_509": "geometry_msgs/msg/Twist",
+      "/topic_619": "sensor_msgs/msg/Image",
+      "/topic_781": "std_msgs/msg/String",
+      "/topic_8": "geometry_msgs/msg/Twist",
+      "/topic_916": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_312": "sensor_msgs/msg/PointCloud2",
+      "/topic_449": "sensor_msgs/msg/Image",
+      "/topic_468": "nav_msgs/msg/Odometry",
+      "/topic_84": "sensor_msgs/msg/PointCloud2",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_192",
+     "pubs": {
+      "/topic_642": "geometry_msgs/msg/Twist",
+      "/topic_972": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_8": "geometry_msgs/msg/Twist",
+      "/topic_806": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_217",
+     "pubs": {
+      "/topic_148": "nav_msgs/msg/Odometry",
+      "/topic_153": "geometry_msgs/msg/Twist",
+      "/topic_593": "sensor_msgs/msg/Image",
+      "/topic_680": "nav_msgs/msg/Odometry",
+      "/topic_708": "geometry_msgs/msg/Twist",
+      "/topic_717": "sensor_msgs/msg/Image",
+      "/topic_862": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_217": "nav_msgs/msg/Odometry",
+      "/topic_751": "std_msgs/msg/String",
+      "/topic_921": "std_msgs/msg/String",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_242",
+     "pubs": {
+      "/topic_936": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_316": "nav_msgs/msg/Odometry",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_769": "sensor_msgs/msg/PointCloud2",
+      "/topic_809": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_953": "nav_msgs/msg/Odometry",
+      "/topic_972": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_267",
+     "pubs": {},
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_329": "sensor_msgs/msg/Image",
+      "/topic_387": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_292",
+     "pubs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_44": "std_msgs/msg/String",
+      "/topic_806": "nav_msgs/msg/Odometry",
+      "/topic_89": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_158": "sensor_msgs/msg/PointCloud2",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_509": "geometry_msgs/msg/Twist",
+      "/topic_680": "nav_msgs/msg/Odometry",
+      "/topic_688": "sensor_msgs/msg/PointCloud2",
+      "/topic_717": "sensor_msgs/msg/Image",
+      "/topic_977": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_42",
+     "pubs": {
+      "/topic_545": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_89": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_67",
+     "pubs": {
+      "/topic_344": "sensor_msgs/msg/PointCloud2",
+      "/topic_921": "std_msgs/msg/String",
+      "/topic_989": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_153": "geometry_msgs/msg/Twist",
+      "/topic_222": "geometry_msgs/msg/Twist",
+      "/topic_254": "std_msgs/msg/String",
+      "/topic_424": "sensor_msgs/msg/PointCloud2",
+      "/topic_442": "std_msgs/msg/String",
+      "/topic_902": "sensor_msgs/msg/PointCloud2",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit2/node_92",
+     "pubs": {
+      "/topic_442": "std_msgs/msg/String",
+      "/topic_770": "sensor_msgs/msg/PointCloud2",
+      "/topic_992": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_916": "sensor_msgs/msg/PointCloud2",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_123",
+     "pubs": {
+      "/topic_272": "nav_msgs/msg/Odometry",
+      "/topic_498": "geometry_msgs/msg/Twist",
+      "/topic_524": "sensor_msgs/msg/Image",
+      "/topic_859": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_6": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_148",
+     "pubs": {
+      "/topic_313": "sensor_msgs/msg/Image",
+      "/topic_500": "std_msgs/msg/String",
+      "/topic_6": "geometry_msgs/msg/Twist",
+      "/topic_728": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_132": "sensor_msgs/msg/PointCloud2",
+      "/topic_264": "std_msgs/msg/String",
+      "/topic_975": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_173",
+     "pubs": {
+      "/topic_267": "sensor_msgs/msg/PointCloud2",
+      "/topic_35": "sensor_msgs/msg/Image",
+      "/topic_40": "sensor_msgs/msg/PointCloud2",
+      "/topic_870": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_309": "std_msgs/msg/String",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_506": "sensor_msgs/msg/PointCloud2",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_198",
+     "pubs": {
+      "/topic_220": "std_msgs/msg/String",
+      "/topic_796": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_272": "nav_msgs/msg/Odometry",
+      "/topic_506": "sensor_msgs/msg/PointCloud2",
+      "/topic_647": "geometry_msgs/msg/Twist",
+      "/topic_760": "sensor_msgs/msg/PointCloud2",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_831": "sensor_msgs/msg/PointCloud2",
+      "/topic_917": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_223",
+     "pubs": {
+      "/topic_363": "geometry_msgs/msg/Twist",
+      "/topic_376": "geometry_msgs/msg/Twist",
+      "/topic_383": "std_msgs/msg/String",
+      "/topic_487": "geometry_msgs/msg/Twist",
+      "/topic_598": "std_msgs/msg/String",
+      "/topic_997": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_172": "geometry_msgs/msg/Twist",
+      "/topic_220": "std_msgs/msg/String",
+      "/topic_264": "std_msgs/msg/String",
+      "/topic_332": "nav_msgs/msg/Odometry",
+      "/topic_917": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_23",
+     "pubs": {
+      "/topic_111": "std_msgs/msg/String",
+      "/topic_264": "std_msgs/msg/String",
+      "/topic_831": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_267": "sensor_msgs/msg/PointCloud2",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_487": "geometry_msgs/msg/Twist",
+      "/topic_500": "std_msgs/msg/String",
+      "/topic_524": "sensor_msgs/msg/Image",
+      "/topic_598": "std_msgs/msg/String",
+      "/topic_614": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_248",
+     "pubs": {
+      "/topic_37": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_181": "sensor_msgs/msg/Image",
+      "/topic_331": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_383": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_273",
+     "pubs": {
+      "/topic_132": "sensor_msgs/msg/PointCloud2",
+      "/topic_172": "geometry_msgs/msg/Twist",
+      "/topic_308": "geometry_msgs/msg/Twist",
+      "/topic_693": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_36": "geometry_msgs/msg/Twist",
+      "/topic_40": "sensor_msgs/msg/PointCloud2",
+      "/topic_505": "std_msgs/msg/String",
+      "/topic_506": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_989": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_298",
+     "pubs": {
+      "/topic_206": "std_msgs/msg/String",
+      "/topic_455": "geometry_msgs/msg/Twist",
+      "/topic_506": "sensor_msgs/msg/PointCloud2",
+      "/topic_614": "nav_msgs/msg/Odometry",
+      "/topic_917": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_372": "sensor_msgs/msg/Image",
+      "/topic_514": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_48",
+     "pubs": {
+      "/topic_181": "sensor_msgs/msg/Image",
+      "/topic_608": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_313": "sensor_msgs/msg/Image",
+      "/topic_35": "sensor_msgs/msg/Image",
+      "/topic_37": "nav_msgs/msg/Odometry",
+      "/topic_917": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_73",
+     "pubs": {
+      "/topic_331": "sensor_msgs/msg/PointCloud2",
+      "/topic_505": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_383": "std_msgs/msg/String",
+      "/topic_81": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_961": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/diagnostics/unit3/node_98",
+     "pubs": {
+      "/topic_309": "std_msgs/msg/String",
+      "/topic_332": "nav_msgs/msg/Odometry",
+      "/topic_961": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_264": "std_msgs/msg/String",
+      "/topic_376": "geometry_msgs/msg/Twist",
+      "/topic_505": "std_msgs/msg/String",
+      "/topic_693": "nav_msgs/msg/Odometry",
+      "/topic_859": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_102",
+     "pubs": {},
+     "subs": {
+      "/topic_263": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_399": "sensor_msgs/msg/PointCloud2",
+      "/topic_554": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_727": "sensor_msgs/msg/Image",
+      "/topic_818": "sensor_msgs/msg/Image",
+      "/topic_889": "sensor_msgs/msg/Image",
+      "/topic_925": "std_msgs/msg/String",
+      "/topic_967": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_127",
+     "pubs": {
+      "/topic_578": "sensor_msgs/msg/Image",
+      "/topic_700": "std_msgs/msg/String",
+      "/topic_788": "sensor_msgs/msg/PointCloud2",
+      "/topic_967": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_612": "nav_msgs/msg/Odometry",
+      "/topic_725": "sensor_msgs/msg/Image",
+      "/topic_807": "std_msgs/msg/String",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_152",
+     "pubs": {
+      "/topic_538": "std_msgs/msg/String",
+      "/topic_554": "std_msgs/msg/String",
+      "/topic_604": "sensor_msgs/msg/PointCloud2",
+      "/topic_986": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_512": "sensor_msgs/msg/Image",
+      "/topic_571": "sensor_msgs/msg/PointCloud2",
+      "/topic_727": "sensor_msgs/msg/Image",
+      "/topic_847": "geometry_msgs/msg/Twist",
+      "/topic_848": "std_msgs/msg/String",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_177",
+     "pubs": {
+      "/topic_156": "geometry_msgs/msg/Twist",
+      "/topic_177": "sensor_msgs/msg/PointCloud2",
+      "/topic_202": "geometry_msgs/msg/Twist",
+      "/topic_512": "sensor_msgs/msg/Image",
+      "/topic_576": "std_msgs/msg/String",
+      "/topic_818": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_299": "nav_msgs/msg/Odometry",
+      "/topic_3": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_571": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String",
+      "/topic_960": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_2",
+     "pubs": {
+      "/topic_571": "sensor_msgs/msg/PointCloud2",
+      "/topic_579": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_202": "geometry_msgs/msg/Twist",
+      "/topic_266": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_604": "sensor_msgs/msg/PointCloud2",
+      "/topic_720": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_202",
+     "pubs": {
+      "/topic_263": "nav_msgs/msg/Odometry",
+      "/topic_552": "geometry_msgs/msg/Twist",
+      "/topic_644": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_537": "sensor_msgs/msg/Image",
+      "/topic_629": "sensor_msgs/msg/Image",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_227",
+     "pubs": {
+      "/topic_100": "nav_msgs/msg/Odometry",
+      "/topic_546": "std_msgs/msg/String",
+      "/topic_588": "sensor_msgs/msg/Image",
+      "/topic_735": "geometry_msgs/msg/Twist",
+      "/topic_889": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_350": "sensor_msgs/msg/Image",
+      "/topic_354": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_554": "std_msgs/msg/String",
+      "/topic_578": "sensor_msgs/msg/Image",
+      "/topic_604": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_252",
+     "pubs": {
+      "/topic_145": "nav_msgs/msg/Odometry",
+      "/topic_163": "sensor_msgs/msg/PointCloud2",
+      "/topic_459": "nav_msgs/msg/Odometry",
+      "/topic_537": "sensor_msgs/msg/Image",
+      "/topic_727": "sensor_msgs/msg/Image",
+      "/topic_838": "sensor_msgs/msg/Image",
+      "/topic_960": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_571": "sensor_msgs/msg/PointCloud2",
+      "/topic_720": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String",
+      "/topic_967": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_27",
+     "pubs": {
+      "/topic_350": "sensor_msgs/msg/Image",
+      "/topic_559": "sensor_msgs/msg/Image",
+      "/topic_807": "std_msgs/msg/String",
+      "/topic_925": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_581": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_277",
+     "pubs": {
+      "/topic_115": "sensor_msgs/msg/Image",
+      "/topic_266": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_145": "nav_msgs/msg/Odometry",
+      "/topic_3": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_538": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_700": "std_msgs/msg/String",
+      "/topic_720": "geometry_msgs/msg/Twist",
+      "/topic_911": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_52",
+     "pubs": {
+      "/topic_237": "nav_msgs/msg/Odometry",
+      "/topic_3": "nav_msgs/msg/Odometry",
+      "/topic_629": "sensor_msgs/msg/Image",
+      "/topic_911": "geometry_msgs/msg/Twist",
+      "/topic_970": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_177": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_554": "std_msgs/msg/String",
+      "/topic_576": "std_msgs/msg/String",
+      "/topic_735": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String",
+      "/topic_986": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit0/node_77",
+     "pubs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_720": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_145": "nav_msgs/msg/Odometry",
+      "/topic_437": "geometry_msgs/msg/Twist",
+      "/topic_604": "sensor_msgs/msg/PointCloud2",
+      "/topic_721": "sensor_msgs/msg/PointCloud2",
+      "/topic_818": "sensor_msgs/msg/Image",
+      "/topic_830": "sensor_msgs/msg/Image",
+      "/topic_839": "sensor_msgs/msg/PointCloud2",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_108",
+     "pubs": {
+      "/topic_240": "std_msgs/msg/String",
+      "/topic_29": "sensor_msgs/msg/Image",
+      "/topic_757": "std_msgs/msg/String",
+      "/topic_892": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_237": "nav_msgs/msg/Odometry",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_377": "sensor_msgs/msg/Image",
+      "/topic_481": "geometry_msgs/msg/Twist",
+      "/topic_489": "sensor_msgs/msg/Image",
+      "/topic_553": "std_msgs/msg/String",
+      "/topic_565": "sensor_msgs/msg/Image",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_720": "geometry_msgs/msg/Twist",
+      "/topic_768": "nav_msgs/msg/Odometry",
+      "/topic_888": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_133",
+     "pubs": {
+      "/topic_553": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_395": "geometry_msgs/msg/Twist",
+      "/topic_455": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_754": "sensor_msgs/msg/Image",
+      "/topic_801": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_158",
+     "pubs": {},
+     "subs": {
+      "/topic_205": "sensor_msgs/msg/PointCloud2",
+      "/topic_224": "geometry_msgs/msg/Twist",
+      "/topic_29": "sensor_msgs/msg/Image",
+      "/topic_319": "std_msgs/msg/String",
+      "/topic_33": "sensor_msgs/msg/PointCloud2",
+      "/topic_355": "std_msgs/msg/String",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_606": "sensor_msgs/msg/PointCloud2",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_778": "nav_msgs/msg/Odometry",
+      "/topic_838": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_967": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_183",
+     "pubs": {
+      "/topic_60": "sensor_msgs/msg/PointCloud2",
+      "/topic_606": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_200": "nav_msgs/msg/Odometry",
+      "/topic_378": "geometry_msgs/msg/Twist",
+      "/topic_486": "sensor_msgs/msg/PointCloud2",
+      "/topic_571": "sensor_msgs/msg/PointCloud2",
+      "/topic_644": "sensor_msgs/msg/Image",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_208",
+     "pubs": {
+      "/topic_42": "std_msgs/msg/String",
+      "/topic_802": "std_msgs/msg/String",
+      "/topic_823": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_218": "sensor_msgs/msg/Image",
+      "/topic_271": "geometry_msgs/msg/Twist",
+      "/topic_298": "geometry_msgs/msg/Twist",
+      "/topic_553": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_768": "nav_msgs/msg/Odometry",
+      "/topic_827": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_233",
+     "pubs": {
+      "/topic_251": "sensor_msgs/msg/PointCloud2",
+      "/topic_378": "geometry_msgs/msg/Twist",
+      "/topic_395": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_240": "std_msgs/msg/String",
+      "/topic_29": "sensor_msgs/msg/Image",
+      "/topic_355": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_258",
+     "pubs": {
+      "/topic_218": "sensor_msgs/msg/Image",
+      "/topic_289": "sensor_msgs/msg/Image",
+      "/topic_33": "sensor_msgs/msg/PointCloud2",
+      "/topic_754": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_355": "std_msgs/msg/String",
+      "/topic_378": "geometry_msgs/msg/Twist",
+      "/topic_64": "sensor_msgs/msg/PointCloud2",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_722": "sensor_msgs/msg/Image",
+      "/topic_788": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_283",
+     "pubs": {
+      "/topic_157": "std_msgs/msg/String",
+      "/topic_224": "geometry_msgs/msg/Twist",
+      "/topic_276": "geometry_msgs/msg/Twist",
+      "/topic_5": "geometry_msgs/msg/Twist",
+      "/topic_768": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_205": "sensor_msgs/msg/PointCloud2",
+      "/topic_240": "std_msgs/msg/String",
+      "/topic_245": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_827": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_33",
+     "pubs": {
+      "/topic_283": "std_msgs/msg/String",
+      "/topic_355": "std_msgs/msg/String",
+      "/topic_377": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_29": "sensor_msgs/msg/Image",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_768": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_58",
+     "pubs": {
+      "/topic_205": "sensor_msgs/msg/PointCloud2",
+      "/topic_299": "nav_msgs/msg/Odometry",
+      "/topic_489": "sensor_msgs/msg/Image",
+      "/topic_527": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_314": "sensor_msgs/msg/Image",
+      "/topic_355": "std_msgs/msg/String",
+      "/topic_60": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_712": "std_msgs/msg/String",
+      "/topic_752": "nav_msgs/msg/Odometry",
+      "/topic_846": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_8",
+     "pubs": {
+      "/topic_19": "std_msgs/msg/String",
+      "/topic_481": "geometry_msgs/msg/Twist",
+      "/topic_752": "nav_msgs/msg/Odometry",
+      "/topic_861": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_240": "std_msgs/msg/String",
+      "/topic_378": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_802": "std_msgs/msg/String",
+      "/topic_819": "nav_msgs/msg/Odometry",
+      "/topic_974": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit1/node_83",
+     "pubs": {
+      "/topic_319": "std_msgs/msg/String",
+      "/topic_565": "sensor_msgs/msg/Image",
+      "/topic_712": "std_msgs/msg/String",
+      "/topic_819": "nav_msgs/msg/Odometry",
+      "/topic_827": "sensor_msgs/msg/Image",
+      "/topic_974": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_163": "sensor_msgs/msg/PointCloud2",
+      "/topic_289": "sensor_msgs/msg/Image",
+      "/topic_364": "nav_msgs/msg/Odometry",
+      "/topic_5": "geometry_msgs/msg/Twist",
+      "/topic_572": "sensor_msgs/msg/Image",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_768": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_861": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_114",
+     "pubs": {
+      "/topic_314": "sensor_msgs/msg/Image",
+      "/topic_453": "geometry_msgs/msg/Twist",
+      "/topic_513": "nav_msgs/msg/Odometry",
+      "/topic_926": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_18": "geometry_msgs/msg/Twist",
+      "/topic_19": "std_msgs/msg/String",
+      "/topic_28": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_552": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_993": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_139",
+     "pubs": {
+      "/topic_354": "nav_msgs/msg/Odometry",
+      "/topic_493": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_804": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_14",
+     "pubs": {
+      "/topic_18": "geometry_msgs/msg/Twist",
+      "/topic_393": "nav_msgs/msg/Odometry",
+      "/topic_437": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_197": "sensor_msgs/msg/PointCloud2",
+      "/topic_557": "std_msgs/msg/String",
+      "/topic_605": "sensor_msgs/msg/PointCloud2",
+      "/topic_64": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_164",
+     "pubs": {
+      "/topic_28": "nav_msgs/msg/Odometry",
+      "/topic_913": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_62": "sensor_msgs/msg/Image",
+      "/topic_70": "sensor_msgs/msg/Image",
+      "/topic_875": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_189",
+     "pubs": {
+      "/topic_197": "sensor_msgs/msg/PointCloud2",
+      "/topic_389": "nav_msgs/msg/Odometry",
+      "/topic_780": "std_msgs/msg/String",
+      "/topic_784": "std_msgs/msg/String",
+      "/topic_787": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_414": "std_msgs/msg/String",
+      "/topic_43": "sensor_msgs/msg/Image",
+      "/topic_557": "std_msgs/msg/String",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_847": "geometry_msgs/msg/Twist",
+      "/topic_875": "std_msgs/msg/String",
+      "/topic_993": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_214",
+     "pubs": {
+      "/topic_581": "sensor_msgs/msg/Image",
+      "/topic_596": "sensor_msgs/msg/PointCloud2",
+      "/topic_660": "sensor_msgs/msg/PointCloud2",
+      "/topic_976": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_393": "nav_msgs/msg/Odometry",
+      "/topic_784": "std_msgs/msg/String",
+      "/topic_954": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_239",
+     "pubs": {
+      "/topic_510": "std_msgs/msg/String",
+      "/topic_875": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_121": "nav_msgs/msg/Odometry",
+      "/topic_557": "std_msgs/msg/String",
+      "/topic_596": "sensor_msgs/msg/PointCloud2",
+      "/topic_616": "sensor_msgs/msg/PointCloud2",
+      "/topic_735": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_264",
+     "pubs": {
+      "/topic_847": "geometry_msgs/msg/Twist",
+      "/topic_993": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_18": "geometry_msgs/msg/Twist",
+      "/topic_559": "sensor_msgs/msg/Image",
+      "/topic_787": "nav_msgs/msg/Odometry",
+      "/topic_913": "nav_msgs/msg/Odometry",
+      "/topic_976": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_289",
+     "pubs": {
+      "/topic_452": "sensor_msgs/msg/Image",
+      "/topic_706": "geometry_msgs/msg/Twist",
+      "/topic_804": "sensor_msgs/msg/Image",
+      "/topic_848": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_660": "sensor_msgs/msg/PointCloud2",
+      "/topic_993": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_39",
+     "pubs": {
+      "/topic_616": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_452": "sensor_msgs/msg/Image",
+      "/topic_510": "std_msgs/msg/String",
+      "/topic_557": "std_msgs/msg/String",
+      "/topic_706": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_818": "sensor_msgs/msg/Image",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_64",
+     "pubs": {
+      "/topic_43": "sensor_msgs/msg/Image",
+      "/topic_64": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_18": "geometry_msgs/msg/Twist",
+      "/topic_510": "std_msgs/msg/String",
+      "/topic_513": "nav_msgs/msg/Odometry",
+      "/topic_605": "sensor_msgs/msg/PointCloud2",
+      "/topic_780": "std_msgs/msg/String",
+      "/topic_847": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/manipulation/unit2/node_89",
+     "pubs": {
+      "/topic_121": "nav_msgs/msg/Odometry",
+      "/topic_557": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_18": "geometry_msgs/msg/Twist",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_389": "nav_msgs/msg/Odometry",
+      "/topic_510": "std_msgs/msg/String",
+      "/topic_579": "std_msgs/msg/String",
+      "/topic_616": "sensor_msgs/msg/PointCloud2",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_926": "nav_msgs/msg/Odometry",
+      "/topic_993": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_120",
+     "pubs": {
+      "/topic_391": "geometry_msgs/msg/Twist",
+      "/topic_920": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_108": "geometry_msgs/msg/Twist",
+      "/topic_411": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_699": "sensor_msgs/msg/Image",
+      "/topic_722": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_145",
+     "pubs": {
+      "/topic_901": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_818": "sensor_msgs/msg/Image",
+      "/topic_856": "geometry_msgs/msg/Twist",
+      "/topic_982": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_170",
+     "pubs": {
+      "/topic_366": "sensor_msgs/msg/Image",
+      "/topic_549": "sensor_msgs/msg/Image",
+      "/topic_610": "sensor_msgs/msg/PointCloud2",
+      "/topic_7": "std_msgs/msg/String",
+      "/topic_722": "sensor_msgs/msg/Image",
+      "/topic_792": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_136": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_588": "sensor_msgs/msg/Image",
+      "/topic_597": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_857": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_195",
+     "pubs": {
+      "/topic_298": "geometry_msgs/msg/Twist",
+      "/topic_486": "sensor_msgs/msg/PointCloud2",
+      "/topic_597": "std_msgs/msg/String",
+      "/topic_725": "sensor_msgs/msg/Image",
+      "/topic_743": "sensor_msgs/msg/Image",
+      "/topic_982": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_276": "geometry_msgs/msg/Twist",
+      "/topic_493": "nav_msgs/msg/Odometry",
+      "/topic_586": "sensor_msgs/msg/PointCloud2",
+      "/topic_7": "std_msgs/msg/String",
+      "/topic_792": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_20",
+     "pubs": {
+      "/topic_451": "std_msgs/msg/String",
+      "/topic_857": "sensor_msgs/msg/Image",
+      "/topic_931": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_155": "geometry_msgs/msg/Twist",
+      "/topic_391": "geometry_msgs/msg/Twist",
+      "/topic_399": "sensor_msgs/msg/PointCloud2",
+      "/topic_490": "sensor_msgs/msg/PointCloud2",
+      "/topic_610": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_220",
+     "pubs": {
+      "/topic_385": "nav_msgs/msg/Odometry",
+      "/topic_411": "nav_msgs/msg/Odometry",
+      "/topic_628": "std_msgs/msg/String",
+      "/topic_830": "sensor_msgs/msg/Image",
+      "/topic_954": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_351": "geometry_msgs/msg/Twist",
+      "/topic_486": "sensor_msgs/msg/PointCloud2",
+      "/topic_490": "sensor_msgs/msg/PointCloud2",
+      "/topic_597": "std_msgs/msg/String",
+      "/topic_7": "std_msgs/msg/String",
+      "/topic_767": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_245",
+     "pubs": {
+      "/topic_112": "std_msgs/msg/String",
+      "/topic_136": "sensor_msgs/msg/PointCloud2",
+      "/topic_161": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_385": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_605": "sensor_msgs/msg/PointCloud2",
+      "/topic_830": "sensor_msgs/msg/Image",
+      "/topic_865": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_270",
+     "pubs": {
+      "/topic_255": "std_msgs/msg/String",
+      "/topic_490": "sensor_msgs/msg/PointCloud2",
+      "/topic_586": "sensor_msgs/msg/PointCloud2",
+      "/topic_85": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_112": "std_msgs/msg/String",
+      "/topic_155": "geometry_msgs/msg/Twist",
+      "/topic_293": "std_msgs/msg/String",
+      "/topic_527": "sensor_msgs/msg/Image",
+      "/topic_549": "sensor_msgs/msg/Image",
+      "/topic_604": "sensor_msgs/msg/PointCloud2",
+      "/topic_7": "std_msgs/msg/String",
+      "/topic_722": "sensor_msgs/msg/Image",
+      "/topic_759": "geometry_msgs/msg/Twist",
+      "/topic_792": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_295",
+     "pubs": {
+      "/topic_399": "sensor_msgs/msg/PointCloud2",
+      "/topic_439": "sensor_msgs/msg/PointCloud2",
+      "/topic_811": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_366": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_792": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_830": "sensor_msgs/msg/Image",
+      "/topic_85": "sensor_msgs/msg/Image",
+      "/topic_925": "std_msgs/msg/String",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_954": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_45",
+     "pubs": {
+      "/topic_293": "std_msgs/msg/String",
+      "/topic_369": "std_msgs/msg/String",
+      "/topic_605": "sensor_msgs/msg/PointCloud2",
+      "/topic_856": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_157": "std_msgs/msg/String",
+      "/topic_792": "nav_msgs/msg/Odometry",
+      "/topic_901": "nav_msgs/msg/Odometry",
+      "/topic_912": "sensor_msgs/msg/Image",
+      "/topic_931": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_70",
+     "pubs": {
+      "/topic_351": "geometry_msgs/msg/Twist",
+      "/topic_367": "sensor_msgs/msg/PointCloud2",
+      "/topic_70": "sensor_msgs/msg/Image",
+      "/topic_888": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_298": "geometry_msgs/msg/Twist",
+      "/topic_490": "sensor_msgs/msg/PointCloud2",
+      "/topic_635": "sensor_msgs/msg/PointCloud2",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/manipulation/unit3/node_95",
+     "pubs": {
+      "/topic_155": "geometry_msgs/msg/Twist",
+      "/topic_767": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_104": "sensor_msgs/msg/Image",
+      "/topic_161": "std_msgs/msg/String",
+      "/topic_255": "std_msgs/msg/String",
+      "/topic_298": "geometry_msgs/msg/Twist",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_369": "std_msgs/msg/String",
+      "/topic_439": "sensor_msgs/msg/PointCloud2",
+      "/topic_451": "std_msgs/msg/String",
+      "/topic_486": "sensor_msgs/msg/PointCloud2",
+      "/topic_490": "sensor_msgs/msg/PointCloud2",
+      "/topic_605": "sensor_msgs/msg/PointCloud2",
+      "/topic_7": "std_msgs/msg/String",
+      "/topic_823": "sensor_msgs/msg/Image",
+      "/topic_830": "sensor_msgs/msg/Image",
+      "/topic_847": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_1",
+     "pubs": {
+      "/topic_2": "geometry_msgs/msg/Twist",
+      "/topic_872": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_981": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_14": "sensor_msgs/msg/Image",
+      "/topic_612": "nav_msgs/msg/Odometry",
+      "/topic_686": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_773": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_955": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_101",
+     "pubs": {
+      "/topic_603": "geometry_msgs/msg/Twist",
+      "/topic_699": "sensor_msgs/msg/Image",
+      "/topic_923": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_14": "sensor_msgs/msg/Image",
+      "/topic_2": "geometry_msgs/msg/Twist",
+      "/topic_789": "sensor_msgs/msg/PointCloud2",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_126",
+     "pubs": {
+      "/topic_219": "std_msgs/msg/String",
+      "/topic_53": "sensor_msgs/msg/Image",
+      "/topic_645": "sensor_msgs/msg/Image",
+      "/topic_66": "std_msgs/msg/String",
+      "/topic_837": "nav_msgs/msg/Odometry",
+      "/topic_958": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_150": "std_msgs/msg/String",
+      "/topic_262": "nav_msgs/msg/Odometry",
+      "/topic_699": "sensor_msgs/msg/Image",
+      "/topic_92": "geometry_msgs/msg/Twist",
+      "/topic_923": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_151",
+     "pubs": {
+      "/topic_406": "std_msgs/msg/String",
+      "/topic_45": "sensor_msgs/msg/PointCloud2",
+      "/topic_840": "nav_msgs/msg/Odometry",
+      "/topic_955": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_245": "std_msgs/msg/String",
+      "/topic_292": "geometry_msgs/msg/Twist",
+      "/topic_645": "sensor_msgs/msg/Image",
+      "/topic_667": "geometry_msgs/msg/Twist",
+      "/topic_740": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_176",
+     "pubs": {
+      "/topic_650": "nav_msgs/msg/Odometry",
+      "/topic_740": "sensor_msgs/msg/Image",
+      "/topic_975": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_11": "nav_msgs/msg/Odometry",
+      "/topic_336": "geometry_msgs/msg/Twist",
+      "/topic_675": "std_msgs/msg/String",
+      "/topic_699": "sensor_msgs/msg/Image",
+      "/topic_837": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_201",
+     "pubs": {
+      "/topic_11": "nav_msgs/msg/Odometry",
+      "/topic_536": "geometry_msgs/msg/Twist",
+      "/topic_686": "nav_msgs/msg/Odometry",
+      "/topic_797": "sensor_msgs/msg/Image",
+      "/topic_842": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_14": "sensor_msgs/msg/Image",
+      "/topic_246": "std_msgs/msg/String",
+      "/topic_645": "sensor_msgs/msg/Image",
+      "/topic_66": "std_msgs/msg/String",
+      "/topic_667": "geometry_msgs/msg/Twist",
+      "/topic_840": "nav_msgs/msg/Odometry",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_226",
+     "pubs": {
+      "/topic_106": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_245": "std_msgs/msg/String",
+      "/topic_406": "std_msgs/msg/String",
+      "/topic_626": "sensor_msgs/msg/PointCloud2",
+      "/topic_740": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_981": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_251",
+     "pubs": {
+      "/topic_675": "std_msgs/msg/String",
+      "/topic_694": "sensor_msgs/msg/PointCloud2",
+      "/topic_702": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_14": "sensor_msgs/msg/Image",
+      "/topic_219": "std_msgs/msg/String",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_26",
+     "pubs": {},
+     "subs": {
+      "/topic_165": "std_msgs/msg/String",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_694": "sensor_msgs/msg/PointCloud2",
+      "/topic_915": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_276",
+     "pubs": {
+      "/topic_14": "sensor_msgs/msg/Image",
+      "/topic_150": "std_msgs/msg/String",
+      "/topic_165": "std_msgs/msg/String",
+      "/topic_246": "std_msgs/msg/String",
+      "/topic_667": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_262": "nav_msgs/msg/Odometry",
+      "/topic_536": "geometry_msgs/msg/Twist",
+      "/topic_603": "geometry_msgs/msg/Twist",
+      "/topic_855": "sensor_msgs/msg/PointCloud2",
+      "/topic_9": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_51",
+     "pubs": {
+      "/topic_208": "sensor_msgs/msg/Image",
+      "/topic_245": "std_msgs/msg/String",
+      "/topic_673": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_195": "sensor_msgs/msg/Image",
+      "/topic_6": "geometry_msgs/msg/Twist",
+      "/topic_686": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_842": "geometry_msgs/msg/Twist",
+      "/topic_872": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit0/node_76",
+     "pubs": {
+      "/topic_292": "geometry_msgs/msg/Twist",
+      "/topic_542": "sensor_msgs/msg/PointCloud2",
+      "/topic_736": "sensor_msgs/msg/PointCloud2",
+      "/topic_773": "geometry_msgs/msg/Twist",
+      "/topic_915": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_615": "sensor_msgs/msg/Image",
+      "/topic_650": "nav_msgs/msg/Odometry",
+      "/topic_673": "sensor_msgs/msg/PointCloud2",
+      "/topic_842": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_975": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_107",
+     "pubs": {
+      "/topic_1": "geometry_msgs/msg/Twist",
+      "/topic_273": "geometry_msgs/msg/Twist",
+      "/topic_311": "nav_msgs/msg/Odometry",
+      "/topic_540": "sensor_msgs/msg/PointCloud2",
+      "/topic_547": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_152": "geometry_msgs/msg/Twist",
+      "/topic_193": "geometry_msgs/msg/Twist",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_52": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_95": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_132",
+     "pubs": {
+      "/topic_152": "geometry_msgs/msg/Twist",
+      "/topic_425": "std_msgs/msg/String",
+      "/topic_883": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_225": "sensor_msgs/msg/Image",
+      "/topic_273": "geometry_msgs/msg/Twist",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_41": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_157",
+     "pubs": {
+      "/topic_12": "std_msgs/msg/String",
+      "/topic_55": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_508": "sensor_msgs/msg/Image",
+      "/topic_528": "sensor_msgs/msg/Image",
+      "/topic_699": "sensor_msgs/msg/Image",
+      "/topic_745": "nav_msgs/msg/Odometry",
+      "/topic_797": "sensor_msgs/msg/Image",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_182",
+     "pubs": {
+      "/topic_456": "geometry_msgs/msg/Twist",
+      "/topic_52": "geometry_msgs/msg/Twist",
+      "/topic_771": "sensor_msgs/msg/PointCloud2",
+      "/topic_855": "sensor_msgs/msg/PointCloud2",
+      "/topic_907": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_1": "geometry_msgs/msg/Twist",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_542": "sensor_msgs/msg/PointCloud2",
+      "/topic_582": "sensor_msgs/msg/Image",
+      "/topic_789": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_207",
+     "pubs": {
+      "/topic_193": "geometry_msgs/msg/Twist",
+      "/topic_762": "sensor_msgs/msg/PointCloud2",
+      "/topic_897": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_346": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_883": "std_msgs/msg/String",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_232",
+     "pubs": {
+      "/topic_381": "nav_msgs/msg/Odometry",
+      "/topic_474": "std_msgs/msg/String",
+      "/topic_507": "sensor_msgs/msg/Image",
+      "/topic_791": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_152": "geometry_msgs/msg/Twist",
+      "/topic_277": "sensor_msgs/msg/PointCloud2",
+      "/topic_287": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_425": "std_msgs/msg/String",
+      "/topic_508": "sensor_msgs/msg/Image",
+      "/topic_547": "sensor_msgs/msg/PointCloud2",
+      "/topic_690": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_257",
+     "pubs": {
+      "/topic_508": "sensor_msgs/msg/Image",
+      "/topic_690": "sensor_msgs/msg/PointCloud2",
+      "/topic_92": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_152": "geometry_msgs/msg/Twist",
+      "/topic_247": "std_msgs/msg/String",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_540": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_282",
+     "pubs": {
+      "/topic_336": "geometry_msgs/msg/Twist",
+      "/topic_346": "nav_msgs/msg/Odometry",
+      "/topic_671": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_200": "nav_msgs/msg/Odometry",
+      "/topic_247": "std_msgs/msg/String",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_547": "sensor_msgs/msg/PointCloud2",
+      "/topic_745": "nav_msgs/msg/Odometry",
+      "/topic_762": "sensor_msgs/msg/PointCloud2",
+      "/topic_842": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_32",
+     "pubs": {
+      "/topic_398": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_126": "nav_msgs/msg/Odometry",
+      "/topic_247": "std_msgs/msg/String",
+      "/topic_482": "sensor_msgs/msg/Image",
+      "/topic_53": "sensor_msgs/msg/Image",
+      "/topic_713": "std_msgs/msg/String",
+      "/topic_837": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_57",
+     "pubs": {
+      "/topic_182": "sensor_msgs/msg/PointCloud2",
+      "/topic_277": "sensor_msgs/msg/PointCloud2",
+      "/topic_482": "sensor_msgs/msg/Image",
+      "/topic_745": "nav_msgs/msg/Odometry",
+      "/topic_846": "sensor_msgs/msg/Image",
+      "/topic_95": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_474": "std_msgs/msg/String",
+      "/topic_547": "sensor_msgs/msg/PointCloud2",
+      "/topic_883": "std_msgs/msg/String",
+      "/topic_907": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_7",
+     "pubs": {
+      "/topic_701": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit1/node_82",
+     "pubs": {
+      "/topic_247": "std_msgs/msg/String",
+      "/topic_528": "sensor_msgs/msg/Image",
+      "/topic_582": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_216": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_791": "sensor_msgs/msg/PointCloud2",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_113",
+     "pubs": {},
+     "subs": {
+      "/topic_169": "geometry_msgs/msg/Twist",
+      "/topic_191": "sensor_msgs/msg/Image",
+      "/topic_281": "std_msgs/msg/String",
+      "/topic_609": "sensor_msgs/msg/PointCloud2",
+      "/topic_668": "std_msgs/msg/String",
+      "/topic_730": "nav_msgs/msg/Odometry",
+      "/topic_883": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_13",
+     "pubs": {
+      "/topic_154": "sensor_msgs/msg/Image",
+      "/topic_711": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_436": "sensor_msgs/msg/Image",
+      "/topic_668": "std_msgs/msg/String",
+      "/topic_79": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_138",
+     "pubs": {
+      "/topic_126": "nav_msgs/msg/Odometry",
+      "/topic_169": "geometry_msgs/msg/Twist",
+      "/topic_183": "sensor_msgs/msg/Image",
+      "/topic_188": "nav_msgs/msg/Odometry",
+      "/topic_200": "nav_msgs/msg/Odometry",
+      "/topic_484": "std_msgs/msg/String",
+      "/topic_613": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_590": "std_msgs/msg/String",
+      "/topic_711": "geometry_msgs/msg/Twist",
+      "/topic_91": "sensor_msgs/msg/Image",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_93": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_163",
+     "pubs": {
+      "/topic_50": "sensor_msgs/msg/PointCloud2",
+      "/topic_669": "nav_msgs/msg/Odometry",
+      "/topic_730": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_141": "sensor_msgs/msg/Image",
+      "/topic_188": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_836": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_188",
+     "pubs": {
+      "/topic_590": "std_msgs/msg/String",
+      "/topic_836": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_188": "nav_msgs/msg/Odometry",
+      "/topic_191": "sensor_msgs/msg/Image",
+      "/topic_668": "std_msgs/msg/String",
+      "/topic_711": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_213",
+     "pubs": {},
+     "subs": {
+      "/topic_107": "nav_msgs/msg/Odometry",
+      "/topic_590": "std_msgs/msg/String",
+      "/topic_613": "sensor_msgs/msg/PointCloud2",
+      "/topic_668": "std_msgs/msg/String",
+      "/topic_669": "nav_msgs/msg/Odometry",
+      "/topic_766": "geometry_msgs/msg/Twist",
+      "/topic_789": "sensor_msgs/msg/PointCloud2",
+      "/topic_79": "std_msgs/msg/String",
+      "/topic_858": "sensor_msgs/msg/PointCloud2",
+      "/topic_944": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_238",
+     "pubs": {
+      "/topic_343": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_200": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_263",
+     "pubs": {
+      "/topic_281": "std_msgs/msg/String",
+      "/topic_858": "sensor_msgs/msg/PointCloud2",
+      "/topic_944": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_143": "sensor_msgs/msg/Image",
+      "/topic_182": "sensor_msgs/msg/PointCloud2",
+      "/topic_183": "sensor_msgs/msg/Image",
+      "/topic_200": "nav_msgs/msg/Odometry",
+      "/topic_711": "geometry_msgs/msg/Twist",
+      "/topic_79": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_288",
+     "pubs": {
+      "/topic_141": "sensor_msgs/msg/Image",
+      "/topic_261": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_188": "nav_msgs/msg/Odometry",
+      "/topic_711": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_38",
+     "pubs": {
+      "/topic_191": "sensor_msgs/msg/Image",
+      "/topic_458": "sensor_msgs/msg/PointCloud2",
+      "/topic_491": "nav_msgs/msg/Odometry",
+      "/topic_766": "geometry_msgs/msg/Twist",
+      "/topic_91": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_50": "sensor_msgs/msg/PointCloud2",
+      "/topic_613": "sensor_msgs/msg/PointCloud2",
+      "/topic_811": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_63",
+     "pubs": {
+      "/topic_668": "std_msgs/msg/String",
+      "/topic_789": "sensor_msgs/msg/PointCloud2",
+      "/topic_79": "std_msgs/msg/String",
+      "/topic_93": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_154": "sensor_msgs/msg/Image",
+      "/topic_343": "geometry_msgs/msg/Twist",
+      "/topic_944": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit2/node_88",
+     "pubs": {
+      "/topic_107": "nav_msgs/msg/Odometry",
+      "/topic_143": "sensor_msgs/msg/Image",
+      "/topic_609": "sensor_msgs/msg/PointCloud2",
+      "/topic_9": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_456": "geometry_msgs/msg/Twist",
+      "/topic_590": "std_msgs/msg/String",
+      "/topic_789": "sensor_msgs/msg/PointCloud2",
+      "/topic_79": "std_msgs/msg/String",
+      "/topic_897": "geometry_msgs/msg/Twist",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_944": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_119",
+     "pubs": {
+      "/topic_345": "sensor_msgs/msg/PointCloud2",
+      "/topic_418": "geometry_msgs/msg/Twist",
+      "/topic_786": "sensor_msgs/msg/Image",
+      "/topic_854": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_279": "sensor_msgs/msg/PointCloud2",
+      "/topic_736": "sensor_msgs/msg/PointCloud2",
+      "/topic_868": "sensor_msgs/msg/Image",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_144",
+     "pubs": {
+      "/topic_400": "geometry_msgs/msg/Twist",
+      "/topic_450": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_357": "geometry_msgs/msg/Twist",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_673": "sensor_msgs/msg/PointCloud2",
+      "/topic_786": "sensor_msgs/msg/Image",
+      "/topic_835": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_940": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_169",
+     "pubs": {
+      "/topic_110": "sensor_msgs/msg/PointCloud2",
+      "/topic_356": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_208": "sensor_msgs/msg/Image",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_573": "nav_msgs/msg/Odometry",
+      "/topic_612": "nav_msgs/msg/Odometry",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_835": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_940": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_19",
+     "pubs": {
+      "/topic_333": "sensor_msgs/msg/Image",
+      "/topic_427": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_392": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_400": "geometry_msgs/msg/Twist",
+      "/topic_418": "geometry_msgs/msg/Twist",
+      "/topic_470": "nav_msgs/msg/Odometry",
+      "/topic_671": "geometry_msgs/msg/Twist",
+      "/topic_854": "nav_msgs/msg/Odometry",
+      "/topic_902": "sensor_msgs/msg/PointCloud2",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_194",
+     "pubs": {
+      "/topic_195": "sensor_msgs/msg/Image",
+      "/topic_416": "geometry_msgs/msg/Twist",
+      "/topic_548": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_306": "std_msgs/msg/String",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_219",
+     "pubs": {
+      "/topic_229": "nav_msgs/msg/Odometry",
+      "/topic_278": "sensor_msgs/msg/PointCloud2",
+      "/topic_306": "std_msgs/msg/String",
+      "/topic_392": "nav_msgs/msg/Odometry",
+      "/topic_573": "nav_msgs/msg/Odometry",
+      "/topic_758": "geometry_msgs/msg/Twist",
+      "/topic_868": "sensor_msgs/msg/Image",
+      "/topic_940": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_244": "std_msgs/msg/String",
+      "/topic_345": "sensor_msgs/msg/PointCloud2",
+      "/topic_771": "sensor_msgs/msg/PointCloud2",
+      "/topic_835": "geometry_msgs/msg/Twist",
+      "/topic_854": "nav_msgs/msg/Odometry",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_983": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_244",
+     "pubs": {
+      "/topic_341": "geometry_msgs/msg/Twist",
+      "/topic_357": "geometry_msgs/msg/Twist",
+      "/topic_470": "nav_msgs/msg/Odometry",
+      "/topic_591": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_261": "nav_msgs/msg/Odometry",
+      "/topic_356": "geometry_msgs/msg/Twist",
+      "/topic_854": "nav_msgs/msg/Odometry",
+      "/topic_868": "sensor_msgs/msg/Image",
+      "/topic_902": "sensor_msgs/msg/PointCloud2",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_269",
+     "pubs": {
+      "/topic_271": "geometry_msgs/msg/Twist",
+      "/topic_422": "sensor_msgs/msg/PointCloud2",
+      "/topic_612": "nav_msgs/msg/Odometry",
+      "/topic_632": "nav_msgs/msg/Odometry",
+      "/topic_835": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_249": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_854": "nav_msgs/msg/Odometry",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_294",
+     "pubs": {
+      "/topic_244": "std_msgs/msg/String",
+      "/topic_262": "nav_msgs/msg/Odometry",
+      "/topic_330": "geometry_msgs/msg/Twist",
+      "/topic_817": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_249": "geometry_msgs/msg/Twist",
+      "/topic_883": "std_msgs/msg/String",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_940": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_44",
+     "pubs": {
+      "/topic_10": "sensor_msgs/msg/PointCloud2",
+      "/topic_279": "sensor_msgs/msg/PointCloud2",
+      "/topic_390": "std_msgs/msg/String",
+      "/topic_626": "sensor_msgs/msg/PointCloud2",
+      "/topic_902": "sensor_msgs/msg/PointCloud2",
+      "/topic_927": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_106": "nav_msgs/msg/Odometry",
+      "/topic_400": "geometry_msgs/msg/Twist",
+      "/topic_702": "geometry_msgs/msg/Twist",
+      "/topic_835": "geometry_msgs/msg/Twist",
+      "/topic_940": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_69",
+     "pubs": {
+      "/topic_41": "geometry_msgs/msg/Twist",
+      "/topic_983": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_229": "nav_msgs/msg/Odometry",
+      "/topic_262": "nav_msgs/msg/Odometry",
+      "/topic_330": "geometry_msgs/msg/Twist",
+      "/topic_333": "sensor_msgs/msg/Image",
+      "/topic_427": "sensor_msgs/msg/Image",
+      "/topic_591": "nav_msgs/msg/Odometry",
+      "/topic_632": "nav_msgs/msg/Odometry",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_944": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/navigation/unit3/node_94",
+     "pubs": {
+      "/topic_249": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_10": "sensor_msgs/msg/PointCloud2",
+      "/topic_110": "sensor_msgs/msg/PointCloud2",
+      "/topic_422": "sensor_msgs/msg/PointCloud2",
+      "/topic_613": "sensor_msgs/msg/PointCloud2",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_817": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_0",
+     "pubs": {
+      "/topic_274": "sensor_msgs/msg/PointCloud2",
+      "/topic_633": "sensor_msgs/msg/Image",
+      "/topic_825": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_129": "nav_msgs/msg/Odometry",
+      "/topic_420": "std_msgs/msg/String",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_934": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_100",
+     "pubs": {
+      "/topic_113": "sensor_msgs/msg/PointCloud2",
+      "/topic_321": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_142": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_125",
+     "pubs": {
+      "/topic_120": "sensor_msgs/msg/Image",
+      "/topic_585": "sensor_msgs/msg/Image",
+      "/topic_640": "std_msgs/msg/String",
+      "/topic_934": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_287": "sensor_msgs/msg/Image",
+      "/topic_349": "sensor_msgs/msg/Image",
+      "/topic_48": "nav_msgs/msg/Odometry",
+      "/topic_714": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_825": "nav_msgs/msg/Odometry",
+      "/topic_853": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_150",
+     "pubs": {
+      "/topic_22": "sensor_msgs/msg/PointCloud2",
+      "/topic_420": "std_msgs/msg/String",
+      "/topic_48": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_625": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_175",
+     "pubs": {
+      "/topic_471": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_269": "std_msgs/msg/String",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_583": "nav_msgs/msg/Odometry",
+      "/topic_625": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_200",
+     "pubs": {
+      "/topic_129": "nav_msgs/msg/Odometry",
+      "/topic_287": "sensor_msgs/msg/Image",
+      "/topic_502": "sensor_msgs/msg/PointCloud2",
+      "/topic_625": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_22": "sensor_msgs/msg/PointCloud2",
+      "/topic_274": "sensor_msgs/msg/PointCloud2",
+      "/topic_32": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_825": "nav_msgs/msg/Odometry",
+      "/topic_879": "nav_msgs/msg/Odometry",
+      "/topic_881": "sensor_msgs/msg/Image",
+      "/topic_914": "sensor_msgs/msg/PointCloud2",
+      "/topic_959": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_225",
+     "pubs": {
+      "/topic_349": "sensor_msgs/msg/Image",
+      "/topic_914": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_129": "nav_msgs/msg/Odometry",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_82": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_25",
+     "pubs": {
+      "/topic_142": "nav_msgs/msg/Odometry",
+      "/topic_959": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_407": "sensor_msgs/msg/PointCloud2",
+      "/topic_514": "sensor_msgs/msg/PointCloud2",
+      "/topic_548": "std_msgs/msg/String",
+      "/topic_56": "sensor_msgs/msg/Image",
+      "/topic_585": "sensor_msgs/msg/Image",
+      "/topic_592": "nav_msgs/msg/Odometry",
+      "/topic_633": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_250",
+     "pubs": {
+      "/topic_468": "nav_msgs/msg/Odometry",
+      "/topic_583": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_558": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_275",
+     "pubs": {
+      "/topic_17": "std_msgs/msg/String",
+      "/topic_215": "sensor_msgs/msg/Image",
+      "/topic_284": "std_msgs/msg/String",
+      "/topic_879": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_129": "nav_msgs/msg/Odometry",
+      "/topic_142": "nav_msgs/msg/Odometry",
+      "/topic_321": "geometry_msgs/msg/Twist",
+      "/topic_515": "sensor_msgs/msg/PointCloud2",
+      "/topic_625": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_50",
+     "pubs": {
+      "/topic_407": "sensor_msgs/msg/PointCloud2",
+      "/topic_515": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_129": "nav_msgs/msg/Odometry",
+      "/topic_142": "nav_msgs/msg/Odometry",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_585": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit0/node_75",
+     "pubs": {
+      "/topic_744": "sensor_msgs/msg/Image",
+      "/topic_853": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_100": "nav_msgs/msg/Odometry",
+      "/topic_142": "nav_msgs/msg/Odometry",
+      "/topic_460": "geometry_msgs/msg/Twist",
+      "/topic_625": "sensor_msgs/msg/Image",
+      "/topic_640": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_106",
+     "pubs": {
+      "/topic_405": "sensor_msgs/msg/PointCloud2",
+      "/topic_443": "nav_msgs/msg/Odometry",
+      "/topic_485": "geometry_msgs/msg/Twist",
+      "/topic_49": "std_msgs/msg/String",
+      "/topic_570": "geometry_msgs/msg/Twist",
+      "/topic_674": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_122": "nav_msgs/msg/Odometry",
+      "/topic_17": "std_msgs/msg/String",
+      "/topic_239": "sensor_msgs/msg/PointCloud2",
+      "/topic_441": "geometry_msgs/msg/Twist",
+      "/topic_947": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_131",
+     "pubs": {
+      "/topic_563": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_139": "sensor_msgs/msg/PointCloud2",
+      "/topic_310": "nav_msgs/msg/Odometry",
+      "/topic_570": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_156",
+     "pubs": {
+      "/topic_103": "sensor_msgs/msg/Image",
+      "/topic_518": "sensor_msgs/msg/Image",
+      "/topic_874": "nav_msgs/msg/Odometry",
+      "/topic_956": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_199": "std_msgs/msg/String",
+      "/topic_201": "sensor_msgs/msg/PointCloud2",
+      "/topic_394": "sensor_msgs/msg/Image",
+      "/topic_443": "nav_msgs/msg/Odometry",
+      "/topic_485": "geometry_msgs/msg/Twist",
+      "/topic_662": "sensor_msgs/msg/PointCloud2",
+      "/topic_947": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_181",
+     "pubs": {
+      "/topic_310": "nav_msgs/msg/Odometry",
+      "/topic_401": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_251": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_405": "sensor_msgs/msg/PointCloud2",
+      "/topic_619": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_815": "geometry_msgs/msg/Twist",
+      "/topic_956": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_206",
+     "pubs": {
+      "/topic_139": "sensor_msgs/msg/PointCloud2",
+      "/topic_147": "std_msgs/msg/String",
+      "/topic_441": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_239": "sensor_msgs/msg/PointCloud2",
+      "/topic_310": "nav_msgs/msg/Odometry",
+      "/topic_374": "std_msgs/msg/String",
+      "/topic_401": "geometry_msgs/msg/Twist",
+      "/topic_61": "std_msgs/msg/String",
+      "/topic_67": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_947": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_231",
+     "pubs": {
+      "/topic_815": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_352": "nav_msgs/msg/Odometry",
+      "/topic_563": "sensor_msgs/msg/PointCloud2",
+      "/topic_647": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_256",
+     "pubs": {
+      "/topic_61": "std_msgs/msg/String",
+      "/topic_912": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_122": "nav_msgs/msg/Odometry",
+      "/topic_147": "std_msgs/msg/String",
+      "/topic_374": "std_msgs/msg/String",
+      "/topic_405": "sensor_msgs/msg/PointCloud2",
+      "/topic_51": "std_msgs/msg/String",
+      "/topic_563": "sensor_msgs/msg/PointCloud2",
+      "/topic_674": "std_msgs/msg/String",
+      "/topic_947": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_281",
+     "pubs": {
+      "/topic_286": "nav_msgs/msg/Odometry",
+      "/topic_483": "geometry_msgs/msg/Twist",
+      "/topic_67": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_310": "nav_msgs/msg/Odometry",
+      "/topic_405": "sensor_msgs/msg/PointCloud2",
+      "/topic_563": "sensor_msgs/msg/PointCloud2",
+      "/topic_790": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_31",
+     "pubs": {
+      "/topic_122": "nav_msgs/msg/Odometry",
+      "/topic_594": "geometry_msgs/msg/Twist",
+      "/topic_647": "geometry_msgs/msg/Twist",
+      "/topic_684": "geometry_msgs/msg/Twist",
+      "/topic_738": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_310": "nav_msgs/msg/Odometry",
+      "/topic_398": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_56",
+     "pubs": {
+      "/topic_199": "std_msgs/msg/String",
+      "/topic_374": "std_msgs/msg/String",
+      "/topic_460": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_122": "nav_msgs/msg/Odometry",
+      "/topic_286": "nav_msgs/msg/Odometry",
+      "/topic_421": "std_msgs/msg/String",
+      "/topic_874": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_6",
+     "pubs": {
+      "/topic_947": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_405": "sensor_msgs/msg/PointCloud2",
+      "/topic_483": "geometry_msgs/msg/Twist",
+      "/topic_49": "std_msgs/msg/String",
+      "/topic_594": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit1/node_81",
+     "pubs": {
+      "/topic_201": "sensor_msgs/msg/PointCloud2",
+      "/topic_239": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_122": "nav_msgs/msg/Odometry",
+      "/topic_374": "std_msgs/msg/String",
+      "/topic_563": "sensor_msgs/msg/PointCloud2",
+      "/topic_684": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_112",
+     "pubs": {
+      "/topic_185": "sensor_msgs/msg/PointCloud2",
+      "/topic_428": "sensor_msgs/msg/PointCloud2",
+      "/topic_444": "sensor_msgs/msg/Image",
+      "/topic_57": "sensor_msgs/msg/Image",
+      "/topic_592": "nav_msgs/msg/Odometry",
+      "/topic_737": "sensor_msgs/msg/PointCloud2",
+      "/topic_75": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_15": "geometry_msgs/msg/Twist",
+      "/topic_23": "std_msgs/msg/String",
+      "/topic_39": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_544": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_12",
+     "pubs": {
+      "/topic_23": "std_msgs/msg/String",
+      "/topic_519": "nav_msgs/msg/Odometry",
+      "/topic_69": "geometry_msgs/msg/Twist",
+      "/topic_904": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_13": "geometry_msgs/msg/Twist",
+      "/topic_146": "geometry_msgs/msg/Twist",
+      "/topic_15": "geometry_msgs/msg/Twist",
+      "/topic_185": "sensor_msgs/msg/PointCloud2",
+      "/topic_250": "nav_msgs/msg/Odometry",
+      "/topic_335": "nav_msgs/msg/Odometry",
+      "/topic_380": "sensor_msgs/msg/PointCloud2",
+      "/topic_394": "sensor_msgs/msg/Image",
+      "/topic_409": "nav_msgs/msg/Odometry",
+      "/topic_445": "nav_msgs/msg/Odometry",
+      "/topic_544": "std_msgs/msg/String",
+      "/topic_89": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_137",
+     "pubs": {
+      "/topic_20": "sensor_msgs/msg/Image",
+      "/topic_39": "sensor_msgs/msg/Image",
+      "/topic_394": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_179": "sensor_msgs/msg/PointCloud2",
+      "/topic_325": "sensor_msgs/msg/PointCloud2",
+      "/topic_421": "std_msgs/msg/String",
+      "/topic_544": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_162",
+     "pubs": {
+      "/topic_179": "sensor_msgs/msg/PointCloud2",
+      "/topic_223": "nav_msgs/msg/Odometry",
+      "/topic_325": "sensor_msgs/msg/PointCloud2",
+      "/topic_51": "std_msgs/msg/String",
+      "/topic_56": "sensor_msgs/msg/Image",
+      "/topic_662": "sensor_msgs/msg/PointCloud2",
+      "/topic_800": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_15": "geometry_msgs/msg/Twist",
+      "/topic_20": "sensor_msgs/msg/Image",
+      "/topic_275": "geometry_msgs/msg/Twist",
+      "/topic_601": "std_msgs/msg/String",
+      "/topic_69": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_187",
+     "pubs": {
+      "/topic_323": "std_msgs/msg/String",
+      "/topic_602": "geometry_msgs/msg/Twist",
+      "/topic_714": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_421": "std_msgs/msg/String",
+      "/topic_444": "sensor_msgs/msg/Image",
+      "/topic_544": "std_msgs/msg/String",
+      "/topic_704": "sensor_msgs/msg/Image",
+      "/topic_757": "std_msgs/msg/String",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_967": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_212",
+     "pubs": {
+      "/topic_379": "sensor_msgs/msg/PointCloud2",
+      "/topic_380": "sensor_msgs/msg/PointCloud2",
+      "/topic_544": "std_msgs/msg/String",
+      "/topic_558": "nav_msgs/msg/Odometry",
+      "/topic_652": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_146": "geometry_msgs/msg/Twist",
+      "/topic_239": "sensor_msgs/msg/PointCloud2",
+      "/topic_323": "std_msgs/msg/String",
+      "/topic_325": "sensor_msgs/msg/PointCloud2",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_237",
+     "pubs": {
+      "/topic_236": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_223": "nav_msgs/msg/Odometry",
+      "/topic_421": "std_msgs/msg/String",
+      "/topic_943": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_262",
+     "pubs": {
+      "/topic_15": "geometry_msgs/msg/Twist",
+      "/topic_601": "std_msgs/msg/String",
+      "/topic_943": "std_msgs/msg/String",
+      "/topic_951": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_146": "geometry_msgs/msg/Twist",
+      "/topic_795": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_287",
+     "pubs": {
+      "/topic_414": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_379": "sensor_msgs/msg/PointCloud2",
+      "/topic_428": "sensor_msgs/msg/PointCloud2",
+      "/topic_56": "sensor_msgs/msg/Image",
+      "/topic_69": "geometry_msgs/msg/Twist",
+      "/topic_714": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_37",
+     "pubs": {
+      "/topic_146": "geometry_msgs/msg/Twist",
+      "/topic_421": "std_msgs/msg/String",
+      "/topic_426": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_239": "sensor_msgs/msg/PointCloud2",
+      "/topic_325": "sensor_msgs/msg/PointCloud2",
+      "/topic_56": "sensor_msgs/msg/Image",
+      "/topic_951": "nav_msgs/msg/Odometry",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_62",
+     "pubs": {
+      "/topic_134": "nav_msgs/msg/Odometry",
+      "/topic_250": "nav_msgs/msg/Odometry",
+      "/topic_795": "sensor_msgs/msg/Image",
+      "/topic_910": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_509": "geometry_msgs/msg/Twist",
+      "/topic_519": "nav_msgs/msg/Odometry",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_808": "sensor_msgs/msg/Image",
+      "/topic_904": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit2/node_87",
+     "pubs": {
+      "/topic_13": "geometry_msgs/msg/Twist",
+      "/topic_275": "geometry_msgs/msg/Twist",
+      "/topic_335": "nav_msgs/msg/Odometry",
+      "/topic_704": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_325": "sensor_msgs/msg/PointCloud2",
+      "/topic_394": "sensor_msgs/msg/Image",
+      "/topic_51": "std_msgs/msg/String",
+      "/topic_602": "geometry_msgs/msg/Twist",
+      "/topic_722": "sensor_msgs/msg/Image",
+      "/topic_737": "sensor_msgs/msg/PointCloud2",
+      "/topic_795": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_118",
+     "pubs": {
+      "/topic_473": "sensor_msgs/msg/Image",
+      "/topic_799": "nav_msgs/msg/Odometry",
+      "/topic_97": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_523": "sensor_msgs/msg/PointCloud2",
+      "/topic_607": "geometry_msgs/msg/Twist",
+      "/topic_801": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_143",
+     "pubs": {
+      "/topic_516": "std_msgs/msg/String",
+      "/topic_734": "nav_msgs/msg/Odometry",
+      "/topic_869": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_531": "std_msgs/msg/String",
+      "/topic_775": "std_msgs/msg/String",
+      "/topic_868": "sensor_msgs/msg/Image",
+      "/topic_87": "sensor_msgs/msg/PointCloud2",
+      "/topic_887": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_168",
+     "pubs": {
+      "/topic_98": "sensor_msgs/msg/PointCloud2",
+      "/topic_998": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_184": "nav_msgs/msg/Odometry",
+      "/topic_270": "nav_msgs/msg/Odometry",
+      "/topic_445": "nav_msgs/msg/Odometry",
+      "/topic_473": "sensor_msgs/msg/Image",
+      "/topic_518": "sensor_msgs/msg/Image",
+      "/topic_649": "sensor_msgs/msg/PointCloud2",
+      "/topic_801": "nav_msgs/msg/Odometry",
+      "/topic_893": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_18",
+     "pubs": {
+      "/topic_117": "std_msgs/msg/String",
+      "/topic_352": "nav_msgs/msg/Odometry",
+      "/topic_775": "std_msgs/msg/String",
+      "/topic_887": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_401": "geometry_msgs/msg/Twist",
+      "/topic_502": "sensor_msgs/msg/PointCloud2",
+      "/topic_523": "sensor_msgs/msg/PointCloud2",
+      "/topic_750": "sensor_msgs/msg/PointCloud2",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_193",
+     "pubs": {
+      "/topic_108": "geometry_msgs/msg/Twist",
+      "/topic_682": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_499": "sensor_msgs/msg/PointCloud2",
+      "/topic_607": "geometry_msgs/msg/Twist",
+      "/topic_657": "std_msgs/msg/String",
+      "/topic_801": "nav_msgs/msg/Odometry",
+      "/topic_998": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_218",
+     "pubs": {
+      "/topic_242": "std_msgs/msg/String",
+      "/topic_523": "sensor_msgs/msg/PointCloud2",
+      "/topic_531": "std_msgs/msg/String",
+      "/topic_808": "sensor_msgs/msg/Image",
+      "/topic_833": "geometry_msgs/msg/Twist",
+      "/topic_881": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_419": "geometry_msgs/msg/Twist",
+      "/topic_607": "geometry_msgs/msg/Twist",
+      "/topic_738": "nav_msgs/msg/Odometry",
+      "/topic_799": "nav_msgs/msg/Odometry",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_97": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_243",
+     "pubs": {
+      "/topic_184": "nav_msgs/msg/Odometry",
+      "/topic_445": "nav_msgs/msg/Odometry",
+      "/topic_615": "sensor_msgs/msg/Image",
+      "/topic_649": "sensor_msgs/msg/PointCloud2",
+      "/topic_999": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_212": "std_msgs/msg/String",
+      "/topic_38": "std_msgs/msg/String",
+      "/topic_884": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_268",
+     "pubs": {
+      "/topic_430": "std_msgs/msg/String",
+      "/topic_713": "std_msgs/msg/String",
+      "/topic_801": "nav_msgs/msg/Odometry",
+      "/topic_893": "std_msgs/msg/String",
+      "/topic_932": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_138": "sensor_msgs/msg/Image",
+      "/topic_516": "std_msgs/msg/String",
+      "/topic_523": "sensor_msgs/msg/PointCloud2",
+      "/topic_869": "sensor_msgs/msg/Image",
+      "/topic_98": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_293",
+     "pubs": {
+      "/topic_135": "sensor_msgs/msg/PointCloud2",
+      "/topic_138": "sensor_msgs/msg/Image",
+      "/topic_270": "nav_msgs/msg/Odometry",
+      "/topic_908": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_775": "std_msgs/msg/String",
+      "/topic_805": "std_msgs/msg/String",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_890": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_43",
+     "pubs": {
+      "/topic_38": "std_msgs/msg/String",
+      "/topic_419": "geometry_msgs/msg/Twist",
+      "/topic_607": "geometry_msgs/msg/Twist",
+      "/topic_657": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_734": "nav_msgs/msg/Odometry",
+      "/topic_833": "geometry_msgs/msg/Twist",
+      "/topic_932": "nav_msgs/msg/Odometry",
+      "/topic_945": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_68",
+     "pubs": {
+      "/topic_499": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_15": "geometry_msgs/msg/Twist",
+      "/topic_242": "std_msgs/msg/String",
+      "/topic_358": "sensor_msgs/msg/Image",
+      "/topic_775": "std_msgs/msg/String",
+      "/topic_887": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit3/node_93",
+     "pubs": {
+      "/topic_212": "std_msgs/msg/String",
+      "/topic_589": "nav_msgs/msg/Odometry",
+      "/topic_805": "std_msgs/msg/String",
+      "/topic_890": "nav_msgs/msg/Odometry",
+      "/topic_945": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_117": "std_msgs/msg/String",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_124",
+     "pubs": {
+      "/topic_432": "std_msgs/msg/String",
+      "/topic_790": "nav_msgs/msg/Odometry",
+      "/topic_86": "nav_msgs/msg/Odometry",
+      "/topic_866": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_119": "geometry_msgs/msg/Twist",
+      "/topic_192": "sensor_msgs/msg/PointCloud2",
+      "/topic_235": "geometry_msgs/msg/Twist",
+      "/topic_556": "sensor_msgs/msg/PointCloud2",
+      "/topic_658": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_948": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_149",
+     "pubs": {
+      "/topic_192": "sensor_msgs/msg/PointCloud2",
+      "/topic_658": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_430": "std_msgs/msg/String",
+      "/topic_432": "std_msgs/msg/String",
+      "/topic_535": "nav_msgs/msg/Odometry",
+      "/topic_851": "geometry_msgs/msg/Twist",
+      "/topic_866": "geometry_msgs/msg/Twist",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_174",
+     "pubs": {},
+     "subs": {
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_86": "nav_msgs/msg/Odometry",
+      "/topic_942": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_199",
+     "pubs": {
+      "/topic_119": "geometry_msgs/msg/Twist",
+      "/topic_353": "geometry_msgs/msg/Twist",
+      "/topic_446": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_284": "std_msgs/msg/String",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_509": "geometry_msgs/msg/Twist",
+      "/topic_661": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_999": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_224",
+     "pubs": {
+      "/topic_501": "nav_msgs/msg/Odometry",
+      "/topic_535": "nav_msgs/msg/Odometry",
+      "/topic_763": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_620": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_83": "sensor_msgs/msg/Image",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_942": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_24",
+     "pubs": {
+      "/topic_328": "sensor_msgs/msg/PointCloud2",
+      "/topic_851": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_535": "nav_msgs/msg/Odometry",
+      "/topic_652": "sensor_msgs/msg/PointCloud2",
+      "/topic_661": "sensor_msgs/msg/Image",
+      "/topic_763": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_249",
+     "pubs": {
+      "/topic_144": "sensor_msgs/msg/PointCloud2",
+      "/topic_327": "sensor_msgs/msg/PointCloud2",
+      "/topic_83": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_113": "sensor_msgs/msg/PointCloud2",
+      "/topic_501": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_274",
+     "pubs": {
+      "/topic_235": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_257": "std_msgs/msg/String",
+      "/topic_260": "geometry_msgs/msg/Twist",
+      "/topic_328": "sensor_msgs/msg/PointCloud2",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_790": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_299",
+     "pubs": {
+      "/topic_87": "sensor_msgs/msg/PointCloud2",
+      "/topic_918": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_798": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_910": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_49",
+     "pubs": {
+      "/topic_556": "sensor_msgs/msg/PointCloud2",
+      "/topic_661": "sensor_msgs/msg/Image",
+      "/topic_942": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_790": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_83": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_74",
+     "pubs": {
+      "/topic_291": "sensor_msgs/msg/PointCloud2",
+      "/topic_600": "geometry_msgs/msg/Twist",
+      "/topic_620": "std_msgs/msg/String",
+      "/topic_798": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_327": "sensor_msgs/msg/PointCloud2",
+      "/topic_353": "geometry_msgs/msg/Twist",
+      "/topic_401": "geometry_msgs/msg/Twist",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_86": "nav_msgs/msg/Odometry",
+      "/topic_909": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/perception/unit4/node_99",
+     "pubs": {
+      "/topic_257": "std_msgs/msg/String",
+      "/topic_260": "geometry_msgs/msg/Twist",
+      "/topic_32": "nav_msgs/msg/Odometry",
+      "/topic_358": "sensor_msgs/msg/Image",
+      "/topic_909": "geometry_msgs/msg/Twist",
+      "/topic_948": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_144": "sensor_msgs/msg/PointCloud2",
+      "/topic_446": "nav_msgs/msg/Odometry",
+      "/topic_535": "nav_msgs/msg/Odometry",
+      "/topic_56": "sensor_msgs/msg/Image",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_104",
+     "pubs": {
+      "/topic_584": "sensor_msgs/msg/Image",
+      "/topic_627": "sensor_msgs/msg/Image",
+      "/topic_631": "std_msgs/msg/String",
+      "/topic_651": "sensor_msgs/msg/PointCloud2",
+      "/topic_793": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_520": "geometry_msgs/msg/Twist",
+      "/topic_541": "sensor_msgs/msg/PointCloud2",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_731": "geometry_msgs/msg/Twist",
+      "/topic_863": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_129",
+     "pubs": {
+      "/topic_296": "sensor_msgs/msg/PointCloud2",
+      "/topic_30": "nav_msgs/msg/Odometry",
+      "/topic_724": "geometry_msgs/msg/Twist",
+      "/topic_882": "sensor_msgs/msg/PointCloud2",
+      "/topic_919": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_532": "sensor_msgs/msg/Image",
+      "/topic_731": "geometry_msgs/msg/Twist",
+      "/topic_863": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_154",
+     "pubs": {
+      "/topic_303": "sensor_msgs/msg/Image",
+      "/topic_841": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_160": "std_msgs/msg/String",
+      "/topic_532": "sensor_msgs/msg/Image",
+      "/topic_886": "sensor_msgs/msg/PointCloud2",
+      "/topic_966": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_179",
+     "pubs": {
+      "/topic_461": "geometry_msgs/msg/Twist",
+      "/topic_703": "sensor_msgs/msg/Image",
+      "/topic_731": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_698": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_204",
+     "pubs": {
+      "/topic_719": "geometry_msgs/msg/Twist",
+      "/topic_863": "sensor_msgs/msg/Image",
+      "/topic_94": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_207": "sensor_msgs/msg/Image",
+      "/topic_532": "sensor_msgs/msg/Image",
+      "/topic_627": "sensor_msgs/msg/Image",
+      "/topic_651": "sensor_msgs/msg/PointCloud2",
+      "/topic_793": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_229",
+     "pubs": {
+      "/topic_160": "std_msgs/msg/String",
+      "/topic_622": "sensor_msgs/msg/PointCloud2",
+      "/topic_697": "nav_msgs/msg/Odometry",
+      "/topic_785": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_303": "sensor_msgs/msg/Image",
+      "/topic_408": "sensor_msgs/msg/Image",
+      "/topic_440": "geometry_msgs/msg/Twist",
+      "/topic_492": "sensor_msgs/msg/Image",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_793": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_254",
+     "pubs": {
+      "/topic_408": "sensor_msgs/msg/Image",
+      "/topic_541": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_403": "geometry_msgs/msg/Twist",
+      "/topic_685": "sensor_msgs/msg/PointCloud2",
+      "/topic_719": "geometry_msgs/msg/Twist",
+      "/topic_793": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_935": "std_msgs/msg/String",
+      "/topic_94": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_279",
+     "pubs": {
+      "/topic_187": "sensor_msgs/msg/PointCloud2",
+      "/topic_742": "sensor_msgs/msg/PointCloud2",
+      "/topic_88": "sensor_msgs/msg/Image",
+      "/topic_957": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_194": "sensor_msgs/msg/PointCloud2",
+      "/topic_215": "sensor_msgs/msg/Image",
+      "/topic_461": "geometry_msgs/msg/Twist",
+      "/topic_639": "std_msgs/msg/String",
+      "/topic_697": "nav_msgs/msg/Odometry",
+      "/topic_863": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_29",
+     "pubs": {
+      "/topic_168": "nav_msgs/msg/Odometry",
+      "/topic_238": "nav_msgs/msg/Odometry",
+      "/topic_753": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_213": "sensor_msgs/msg/PointCloud2",
+      "/topic_623": "sensor_msgs/msg/PointCloud2",
+      "/topic_685": "sensor_msgs/msg/PointCloud2",
+      "/topic_785": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_88": "sensor_msgs/msg/Image",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry",
+      "/topic_991": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_4",
+     "pubs": {
+      "/topic_194": "sensor_msgs/msg/PointCloud2",
+      "/topic_252": "sensor_msgs/msg/Image",
+      "/topic_438": "nav_msgs/msg/Odometry",
+      "/topic_440": "geometry_msgs/msg/Twist",
+      "/topic_623": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_30": "nav_msgs/msg/Odometry",
+      "/topic_359": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_800": "geometry_msgs/msg/Twist",
+      "/topic_863": "sensor_msgs/msg/Image",
+      "/topic_941": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_54",
+     "pubs": {
+      "/topic_403": "geometry_msgs/msg/Twist",
+      "/topic_457": "geometry_msgs/msg/Twist",
+      "/topic_532": "sensor_msgs/msg/Image",
+      "/topic_63": "sensor_msgs/msg/PointCloud2",
+      "/topic_639": "std_msgs/msg/String",
+      "/topic_749": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_307": "std_msgs/msg/String",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_724": "geometry_msgs/msg/Twist",
+      "/topic_742": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit0/node_79",
+     "pubs": {
+      "/topic_213": "sensor_msgs/msg/PointCloud2",
+      "/topic_307": "std_msgs/msg/String",
+      "/topic_359": "geometry_msgs/msg/Twist",
+      "/topic_492": "sensor_msgs/msg/Image",
+      "/topic_520": "geometry_msgs/msg/Twist",
+      "/topic_935": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_168": "nav_msgs/msg/Odometry",
+      "/topic_438": "nav_msgs/msg/Odometry",
+      "/topic_631": "std_msgs/msg/String",
+      "/topic_749": "geometry_msgs/msg/Twist",
+      "/topic_841": "geometry_msgs/msg/Twist",
+      "/topic_882": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_10",
+     "pubs": {
+      "/topic_176": "std_msgs/msg/String",
+      "/topic_259": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_433": "sensor_msgs/msg/PointCloud2",
+      "/topic_950": "std_msgs/msg/String",
+      "/topic_957": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_110",
+     "pubs": {
+      "/topic_950": "std_msgs/msg/String",
+      "/topic_987": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_176": "std_msgs/msg/String",
+      "/topic_431": "std_msgs/msg/String",
+      "/topic_731": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_135",
+     "pubs": {
+      "/topic_280": "nav_msgs/msg/Odometry",
+      "/topic_415": "geometry_msgs/msg/Twist",
+      "/topic_433": "sensor_msgs/msg/PointCloud2",
+      "/topic_568": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_462": "std_msgs/msg/String",
+      "/topic_885": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_160",
+     "pubs": {
+      "/topic_885": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_166": "sensor_msgs/msg/Image",
+      "/topic_186": "nav_msgs/msg/Odometry",
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_497": "sensor_msgs/msg/PointCloud2",
+      "/topic_877": "nav_msgs/msg/Odometry",
+      "/topic_950": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_185",
+     "pubs": {
+      "/topic_886": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_176": "std_msgs/msg/String",
+      "/topic_259": "geometry_msgs/msg/Twist",
+      "/topic_587": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_844": "sensor_msgs/msg/PointCloud2",
+      "/topic_952": "sensor_msgs/msg/Image",
+      "/topic_987": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_210",
+     "pubs": {
+      "/topic_952": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_587": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_965": "sensor_msgs/msg/Image",
+      "/topic_985": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_235",
+     "pubs": {
+      "/topic_230": "nav_msgs/msg/Odometry",
+      "/topic_877": "nav_msgs/msg/Odometry",
+      "/topic_906": "std_msgs/msg/String",
+      "/topic_965": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_348": "sensor_msgs/msg/PointCloud2",
+      "/topic_45": "sensor_msgs/msg/PointCloud2",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_741": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_260",
+     "pubs": {
+      "/topic_166": "sensor_msgs/msg/Image",
+      "/topic_186": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_457": "geometry_msgs/msg/Twist",
+      "/topic_568": "sensor_msgs/msg/PointCloud2",
+      "/topic_679": "sensor_msgs/msg/Image",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_285",
+     "pubs": {
+      "/topic_497": "sensor_msgs/msg/PointCloud2",
+      "/topic_587": "geometry_msgs/msg/Twist",
+      "/topic_985": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_176": "std_msgs/msg/String",
+      "/topic_230": "nav_msgs/msg/Odometry",
+      "/topic_259": "geometry_msgs/msg/Twist",
+      "/topic_404": "std_msgs/msg/String",
+      "/topic_507": "sensor_msgs/msg/Image",
+      "/topic_741": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_35",
+     "pubs": {
+      "/topic_21": "sensor_msgs/msg/PointCloud2",
+      "/topic_741": "sensor_msgs/msg/Image",
+      "/topic_844": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_415": "geometry_msgs/msg/Twist",
+      "/topic_587": "geometry_msgs/msg/Twist",
+      "/topic_742": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_60",
+     "pubs": {
+      "/topic_348": "sensor_msgs/msg/PointCloud2",
+      "/topic_966": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_176": "std_msgs/msg/String",
+      "/topic_259": "geometry_msgs/msg/Twist",
+      "/topic_304": "sensor_msgs/msg/Image",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_587": "geometry_msgs/msg/Twist",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_810": "sensor_msgs/msg/PointCloud2",
+      "/topic_877": "nav_msgs/msg/Odometry",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_912": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit1/node_85",
+     "pubs": {
+      "/topic_304": "sensor_msgs/msg/Image",
+      "/topic_431": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_21": "sensor_msgs/msg/PointCloud2",
+      "/topic_398": "std_msgs/msg/String",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_950": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_116",
+     "pubs": {
+      "/topic_315": "sensor_msgs/msg/Image",
+      "/topic_654": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_228": "sensor_msgs/msg/Image",
+      "/topic_232": "nav_msgs/msg/Odometry",
+      "/topic_462": "std_msgs/msg/String",
+      "/topic_653": "std_msgs/msg/String",
+      "/topic_663": "geometry_msgs/msg/Twist",
+      "/topic_692": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_980": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_141",
+     "pubs": {
+      "/topic_364": "nav_msgs/msg/Odometry",
+      "/topic_462": "std_msgs/msg/String",
+      "/topic_526": "nav_msgs/msg/Odometry",
+      "/topic_533": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_534": "sensor_msgs/msg/Image",
+      "/topic_567": "std_msgs/msg/String",
+      "/topic_698": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_891": "std_msgs/msg/String",
+      "/topic_895": "nav_msgs/msg/Odometry",
+      "/topic_927": "std_msgs/msg/String",
+      "/topic_96": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_16",
+     "pubs": {
+      "/topic_253": "geometry_msgs/msg/Twist",
+      "/topic_567": "std_msgs/msg/String",
+      "/topic_663": "geometry_msgs/msg/Twist",
+      "/topic_813": "nav_msgs/msg/Odometry",
+      "/topic_891": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_133": "sensor_msgs/msg/PointCloud2",
+      "/topic_198": "std_msgs/msg/String",
+      "/topic_216": "sensor_msgs/msg/Image",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_534": "sensor_msgs/msg/Image",
+      "/topic_599": "nav_msgs/msg/Odometry",
+      "/topic_698": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_922": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_166",
+     "pubs": {
+      "/topic_133": "sensor_msgs/msg/PointCloud2",
+      "/topic_465": "std_msgs/msg/String",
+      "/topic_653": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_234": "sensor_msgs/msg/PointCloud2",
+      "/topic_462": "std_msgs/msg/String",
+      "/topic_477": "std_msgs/msg/String",
+      "/topic_567": "std_msgs/msg/String",
+      "/topic_746": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_813": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_191",
+     "pubs": {
+      "/topic_337": "sensor_msgs/msg/Image",
+      "/topic_746": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_0": "sensor_msgs/msg/Image",
+      "/topic_4": "sensor_msgs/msg/Image",
+      "/topic_417": "nav_msgs/msg/Odometry",
+      "/topic_433": "sensor_msgs/msg/PointCloud2",
+      "/topic_526": "nav_msgs/msg/Odometry",
+      "/topic_533": "geometry_msgs/msg/Twist",
+      "/topic_567": "std_msgs/msg/String",
+      "/topic_741": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_216",
+     "pubs": {
+      "/topic_216": "sensor_msgs/msg/Image",
+      "/topic_4": "sensor_msgs/msg/Image",
+      "/topic_412": "geometry_msgs/msg/Twist",
+      "/topic_475": "std_msgs/msg/String",
+      "/topic_821": "sensor_msgs/msg/PointCloud2",
+      "/topic_980": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_162": "sensor_msgs/msg/Image",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_448": "std_msgs/msg/String",
+      "/topic_551": "geometry_msgs/msg/Twist",
+      "/topic_567": "std_msgs/msg/String",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_843": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_241",
+     "pubs": {
+      "/topic_198": "std_msgs/msg/String",
+      "/topic_404": "std_msgs/msg/String",
+      "/topic_467": "geometry_msgs/msg/Twist",
+      "/topic_477": "std_msgs/msg/String",
+      "/topic_534": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_216": "sensor_msgs/msg/Image",
+      "/topic_248": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_850": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_266",
+     "pubs": {
+      "/topic_162": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_228": "sensor_msgs/msg/Image",
+      "/topic_433": "sensor_msgs/msg/PointCloud2",
+      "/topic_447": "sensor_msgs/msg/Image",
+      "/topic_475": "std_msgs/msg/String",
+      "/topic_477": "std_msgs/msg/String",
+      "/topic_551": "geometry_msgs/msg/Twist",
+      "/topic_599": "nav_msgs/msg/Odometry",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_821": "sensor_msgs/msg/PointCloud2",
+      "/topic_90": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_291",
+     "pubs": {
+      "/topic_0": "sensor_msgs/msg/Image",
+      "/topic_448": "std_msgs/msg/String",
+      "/topic_685": "sensor_msgs/msg/PointCloud2",
+      "/topic_90": "std_msgs/msg/String",
+      "/topic_941": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_167": "sensor_msgs/msg/Image",
+      "/topic_216": "sensor_msgs/msg/Image",
+      "/topic_268": "sensor_msgs/msg/Image",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_466": "sensor_msgs/msg/PointCloud2",
+      "/topic_477": "std_msgs/msg/String",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_925": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_41",
+     "pubs": {
+      "/topic_268": "sensor_msgs/msg/Image",
+      "/topic_466": "sensor_msgs/msg/PointCloud2",
+      "/topic_494": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_895": "nav_msgs/msg/Odometry",
+      "/topic_922": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_412": "geometry_msgs/msg/Twist",
+      "/topic_467": "geometry_msgs/msg/Twist",
+      "/topic_534": "sensor_msgs/msg/Image",
+      "/topic_585": "sensor_msgs/msg/Image",
+      "/topic_698": "sensor_msgs/msg/PointCloud2",
+      "/topic_81": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_66",
+     "pubs": {
+      "/topic_167": "sensor_msgs/msg/Image",
+      "/topic_228": "sensor_msgs/msg/Image",
+      "/topic_232": "nav_msgs/msg/Odometry",
+      "/topic_417": "nav_msgs/msg/Odometry",
+      "/topic_618": "sensor_msgs/msg/Image",
+      "/topic_698": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_362": "sensor_msgs/msg/PointCloud2",
+      "/topic_364": "nav_msgs/msg/Odometry",
+      "/topic_462": "std_msgs/msg/String",
+      "/topic_477": "std_msgs/msg/String",
+      "/topic_765": "std_msgs/msg/String",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit2/node_91",
+     "pubs": {
+      "/topic_234": "sensor_msgs/msg/PointCloud2",
+      "/topic_551": "geometry_msgs/msg/Twist",
+      "/topic_62": "sensor_msgs/msg/Image",
+      "/topic_765": "std_msgs/msg/String",
+      "/topic_850": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_401": "geometry_msgs/msg/Twist",
+      "/topic_465": "std_msgs/msg/String",
+      "/topic_494": "sensor_msgs/msg/PointCloud2",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_122",
+     "pubs": {
+      "/topic_47": "sensor_msgs/msg/Image",
+      "/topic_707": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_164": "nav_msgs/msg/Odometry",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_756": "nav_msgs/msg/Odometry",
+      "/topic_758": "geometry_msgs/msg/Twist",
+      "/topic_979": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_147",
+     "pubs": {
+      "/topic_755": "sensor_msgs/msg/Image",
+      "/topic_828": "sensor_msgs/msg/Image"
+     },
+     "subs": {
+      "/topic_203": "nav_msgs/msg/Odometry",
+      "/topic_47": "sensor_msgs/msg/Image",
+      "/topic_783": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_172",
+     "pubs": {
+      "/topic_164": "nav_msgs/msg/Odometry",
+      "/topic_429": "geometry_msgs/msg/Twist",
+      "/topic_783": "geometry_msgs/msg/Twist",
+      "/topic_990": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_939": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_197",
+     "pubs": {
+      "/topic_638": "sensor_msgs/msg/PointCloud2",
+      "/topic_995": "nav_msgs/msg/Odometry",
+      "/topic_996": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_0": "sensor_msgs/msg/Image",
+      "/topic_360": "geometry_msgs/msg/Twist",
+      "/topic_375": "geometry_msgs/msg/Twist",
+      "/topic_410": "geometry_msgs/msg/Twist",
+      "/topic_803": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_22",
+     "pubs": {
+      "/topic_599": "nav_msgs/msg/Odometry",
+      "/topic_750": "sensor_msgs/msg/PointCloud2",
+      "/topic_896": "sensor_msgs/msg/Image",
+      "/topic_928": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_253": "geometry_msgs/msg/Twist",
+      "/topic_258": "sensor_msgs/msg/PointCloud2",
+      "/topic_280": "nav_msgs/msg/Odometry",
+      "/topic_705": "geometry_msgs/msg/Twist",
+      "/topic_710": "nav_msgs/msg/Odometry",
+      "/topic_939": "std_msgs/msg/String",
+      "/topic_992": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_222",
+     "pubs": {
+      "/topic_203": "nav_msgs/msg/Odometry",
+      "/topic_361": "std_msgs/msg/String",
+      "/topic_574": "std_msgs/msg/String"
+     },
+     "subs": {
+      "/topic_241": "std_msgs/msg/String",
+      "/topic_400": "geometry_msgs/msg/Twist",
+      "/topic_560": "geometry_msgs/msg/Twist",
+      "/topic_577": "geometry_msgs/msg/Twist",
+      "/topic_884": "nav_msgs/msg/Odometry",
+      "/topic_995": "nav_msgs/msg/Odometry"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_247",
+     "pubs": {
+      "/topic_384": "std_msgs/msg/String",
+      "/topic_522": "sensor_msgs/msg/Image",
+      "/topic_577": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/topic_259": "geometry_msgs/msg/Twist",
+      "/topic_63": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_272",
+     "pubs": {
+      "/topic_300": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_344": "sensor_msgs/msg/PointCloud2",
+      "/topic_47": "sensor_msgs/msg/Image",
+      "/topic_630": "nav_msgs/msg/Odometry",
+      "/topic_638": "sensor_msgs/msg/PointCloud2",
+      "/topic_828": "sensor_msgs/msg/Image",
+      "/topic_928": "std_msgs/msg/String"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_297",
+     "pubs": {
+      "/topic_258": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_12": "std_msgs/msg/String",
+      "/topic_164": "nav_msgs/msg/Odometry",
+      "/topic_296": "sensor_msgs/msg/PointCloud2",
+      "/topic_522": "sensor_msgs/msg/Image",
+      "/topic_803": "geometry_msgs/msg/Twist",
+      "/topic_950": "std_msgs/msg/String",
+      "/topic_971": "sensor_msgs/msg/PointCloud2",
+      "/topic_996": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_47",
+     "pubs": {
+      "/topic_362": "sensor_msgs/msg/PointCloud2"
+     },
+     "subs": {
+      "/topic_47": "sensor_msgs/msg/Image",
+      "/topic_569": "sensor_msgs/msg/PointCloud2",
+      "/topic_618": "sensor_msgs/msg/Image",
+      "/topic_770": "sensor_msgs/msg/PointCloud2",
+      "/topic_810": "sensor_msgs/msg/PointCloud2"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_72",
+     "pubs": {
+      "/topic_410": "geometry_msgs/msg/Twist",
+      "/topic_521": "sensor_msgs/msg/PointCloud2",
+      "/topic_569": "sensor_msgs/msg/PointCloud2",
+      "/topic_677": "sensor_msgs/msg/Image",
+      "/topic_756": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_151": "nav_msgs/msg/Odometry",
+      "/topic_47": "sensor_msgs/msg/Image",
+      "/topic_622": "sensor_msgs/msg/PointCloud2",
+      "/topic_707": "sensor_msgs/msg/PointCloud2",
+      "/topic_740": "sensor_msgs/msg/Image",
+      "/topic_755": "sensor_msgs/msg/Image"
+     }
+    },
+    {
+     "name": "/simulation/unit3/node_97",
+     "pubs": {
+      "/topic_560": "geometry_msgs/msg/Twist",
+      "/topic_971": "sensor_msgs/msg/PointCloud2",
+      "/topic_979": "nav_msgs/msg/Odometry"
+     },
+     "subs": {
+      "/topic_362": "sensor_msgs/msg/PointCloud2",
+      "/topic_429": "geometry_msgs/msg/Twist",
+      "/topic_574": "std_msgs/msg/String",
+      "/topic_599": "nav_msgs/msg/Odometry",
+      "/topic_896": "sensor_msgs/msg/Image"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,357 @@
+[workspace]
+name = "roslurk"
+channels = ["robostack-jazzy", "conda-forge"]   # the order spike 1 measured
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.12.*"
+pytest = "*"
+aiohttp = ">=3.9"
+nodejs = "22.*"
+hatchling = ">=1.27"   # the fast test of hatch_build.py imports it; `pixi run -e release build` builds with it
+
+[pypi-dependencies]
+cyclonedds = ">=11.1,<11.2"   # the range of pyproject.toml: dds_readers.py was checked on 11.1.0 only
+roslurk = { path = ".", editable = true }
+
+[activation.env]
+PYTHONNOUSERSITE = "1"
+
+[tasks]
+test = "pytest tests -m 'not slow'"
+goldens = "python -I tools/write_fixtures.py tests/fixtures"
+serve = "roslurk serve"
+# `pixi run test-distro humble` runs the core checks on Humble's nodes; roslurk and pytest stay in this environment.
+test-distro = { cmd = "ROSLURK_DISTRO={{ distro }} pytest tests/slow -m distro", args = ["distro"] }
+# Docker builds the image of the Iron nodes, which `pixi run test-distro iron` starts.
+bench-iron-image = "docker build -t roslurk-bench-iron tests/slow/docker/iron"
+# `pixi run msgdb` reads the message packages of four distributions, each in its own environment, and writes the
+# built-in database from them.
+msgdb = { cmd = "python -I tools/build_msgdb.py merge src/roslurk/ros_msgs.json.gz build/msgdb/humble.json build/msgdb/jazzy.json build/msgdb/kilted.json build/msgdb/lyrical.json", depends-on = [{ task = "msgdb-part", environment = "msgdb-humble" }, { task = "msgdb-part", environment = "msgdb" }, { task = "msgdb-part", environment = "msgdb-kilted" }, { task = "msgdb-part", environment = "msgdb-lyrical" }] }
+# Run `pixi run web-install` first: the task reads each npm package's licence file from web/node_modules. The
+# message packages' versions and licence names come from the built-in database.
+notices = "python -I tools/build_notices.py THIRD_PARTY_NOTICES.md"
+web-install = { cmd = "npm install", cwd = "web" }
+web-test = { cmd = "npm test", cwd = "web" }
+web-build = { cmd = "npm run build", cwd = "web" }
+e2e = { cmd = "npx playwright test", cwd = "web", depends-on = ["web-build"] }
+
+[feature.bench.dependencies]
+ros-jazzy-ros-base = "*"
+ros-jazzy-demo-nodes-cpp = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-action-tutorials-cpp = "*"
+
+[feature.bench.tasks]
+test-slow = "pytest tests/slow -m slow"
+type-hashes = "python tests/slow/type_hashes.py"   # pixi run -e bench type-hashes tests/fixtures/type_hashes.json
+
+# The message packages of Nav2, ros2_control, MoveIt and vision pipelines, for the mock systems of
+# tools/demo_systems.py. `pixi run -e demo demo` starts them; the `demo` environment is `bench` plus these.
+[feature.demo.dependencies]
+ros-jazzy-nav2-msgs = "*"
+ros-jazzy-control-msgs = "*"
+ros-jazzy-moveit-msgs = "*"
+ros-jazzy-vision-msgs = "*"
+ffmpeg = "*"   # `pixi run -e demo promo` makes each GIF of docs/media/ with it
+font-jetbrains-mono = "*"   # the font of the captions and the terminal in those GIFs
+
+[feature.demo.tasks]
+demo = "python tools/demo_systems.py"
+# `pixi run -e demo promo [SCENE ...]` records the README's GIFs on the mock systems; it needs Chrome and the built
+# page (`pixi run web-install`, `pixi run web-build`). As a module, so that it imports `tools.demo_systems`.
+promo = "python -m tools.promo"
+
+# One bench environment per ROS 2 distribution that RoboStack serves, beside the Jazzy `bench`. Each holds the ROS
+# nodes only: roslurk and pytest run from the default environment, and `tests/slow/bench.py` starts the nodes from
+# `.pixi/envs/bench-DISTRO`. Run one with `pixi run test-distro humble`. Iron has no RoboStack channel.
+[feature.bench-humble]
+channels = ["robostack-humble", "conda-forge"]
+
+[feature.bench-humble.dependencies]
+ros-humble-ros-base = "*"
+ros-humble-demo-nodes-cpp = "*"
+ros-humble-rmw-cyclonedds-cpp = "*"
+ros-humble-action-tutorials-cpp = "*"
+
+[feature.bench-kilted]
+channels = ["robostack-kilted", "conda-forge"]
+
+[feature.bench-kilted.dependencies]
+ros-kilted-ros-base = "*"
+ros-kilted-demo-nodes-cpp = "*"
+ros-kilted-rmw-cyclonedds-cpp = "*"
+ros-kilted-action-tutorials-cpp = "*"
+
+[feature.bench-lyrical]
+channels = ["robostack-lyrical", "conda-forge"]
+
+[feature.bench-lyrical.dependencies]
+ros-lyrical-ros-base = "*"
+ros-lyrical-demo-nodes-cpp = "*"
+ros-lyrical-rmw-cyclonedds-cpp = "*"
+ros-lyrical-action-tutorials-cpp = "*"
+
+[feature.bench-rolling]
+channels = ["robostack-rolling", "conda-forge"]
+
+[feature.bench-rolling.dependencies]
+ros-rolling-ros-base = "*"
+ros-rolling-demo-nodes-cpp = "*"
+ros-rolling-rmw-cyclonedds-cpp = "*"
+ros-rolling-action-tutorials-cpp = "*"
+
+# The message packages whose .msg texts and RIHS01 hashes `src/roslurk/ros_msgs.json.gz` holds, one environment
+# per distribution: `msgdb` is Jazzy's. Only `pixi run msgdb` uses them; roslurk does not need them to run.
+# `msgdb-rolling` is not in the database: a slow test checks that every hash of Rolling is one the database holds.
+[feature.msgdb.dependencies]
+python = "3.12.*"
+ros-jazzy-action-msgs = "==2.0.4"
+ros-jazzy-actionlib-msgs = "==5.3.8"
+ros-jazzy-builtin-interfaces = "==2.0.4"
+ros-jazzy-diagnostic-msgs = "==5.3.8"
+ros-jazzy-geometry-msgs = "==5.3.8"
+ros-jazzy-lifecycle-msgs = "==2.0.4"
+ros-jazzy-nav-msgs = "==5.3.8"
+ros-jazzy-rcl-interfaces = "==2.0.4"
+ros-jazzy-rosgraph-msgs = "==2.0.4"
+ros-jazzy-sensor-msgs = "==5.3.8"
+ros-jazzy-service-msgs = "==2.0.4"
+ros-jazzy-shape-msgs = "==5.3.8"
+ros-jazzy-statistics-msgs = "==2.0.4"
+ros-jazzy-std-msgs = "==5.3.8"
+ros-jazzy-stereo-msgs = "==5.3.8"
+ros-jazzy-trajectory-msgs = "==5.3.8"
+ros-jazzy-type-description-interfaces = "==2.0.4"
+ros-jazzy-unique-identifier-msgs = "==2.5.1"
+ros-jazzy-visualization-msgs = "==5.3.8"
+ros-jazzy-example-interfaces = "==0.12.1"
+ros-jazzy-rosbag2-interfaces = "==0.26.11"
+ros-jazzy-tf2-msgs = "==0.36.23"
+ros-jazzy-ackermann-msgs = "==2.0.2"
+ros-jazzy-actuator-msgs = "==0.0.1"
+ros-jazzy-control-msgs = "==5.10.0"
+ros-jazzy-controller-manager-msgs = "==4.49.0"
+ros-jazzy-dwb-msgs = "==1.3.13"
+ros-jazzy-foxglove-msgs = "==3.6.0"
+ros-jazzy-geographic-msgs = "==1.0.6"
+ros-jazzy-gps-msgs = "==3.1.1"
+ros-jazzy-map-msgs = "==2.4.1"
+ros-jazzy-moveit-msgs = "==2.6.0"
+ros-jazzy-nav-2d-msgs = "==1.3.13"
+ros-jazzy-nav2-msgs = "==1.3.13"
+ros-jazzy-object-recognition-msgs = "==2.0.0"
+ros-jazzy-octomap-msgs = "==2.0.1"
+ros-jazzy-pal-statistics-msgs = "==2.8.2"
+ros-jazzy-pcl-msgs = "==1.0.0"
+ros-jazzy-vision-msgs = "==4.1.1"
+
+[feature.msgdb-humble]
+channels = ["robostack-humble", "conda-forge"]
+
+[feature.msgdb-humble.dependencies]
+ros-humble-ackermann-msgs = "==2.0.2"
+ros-humble-action-msgs = "==1.2.3"
+ros-humble-actionlib-msgs = "==4.9.2"
+ros-humble-actuator-msgs = "==0.0.1"
+ros-humble-builtin-interfaces = "==1.2.3"
+ros-humble-control-msgs = "==4.9.0"
+ros-humble-controller-manager-msgs = "==2.54.4"
+ros-humble-diagnostic-msgs = "==4.9.2"
+ros-humble-dwb-msgs = "==1.1.20"
+ros-humble-example-interfaces = "==0.9.3"
+ros-humble-foxglove-msgs = "==3.6.3"
+ros-humble-geographic-msgs = "==1.0.6"
+ros-humble-geometry-msgs = "==4.9.2"
+ros-humble-gps-msgs = "==3.1.1"
+ros-humble-lifecycle-msgs = "==1.2.3"
+ros-humble-map-msgs = "==2.1.0"
+ros-humble-moveit-msgs = "==2.2.3"
+ros-humble-nav-2d-msgs = "==1.1.20"
+ros-humble-nav-msgs = "==4.9.2"
+ros-humble-nav2-msgs = "==1.1.20"
+ros-humble-object-recognition-msgs = "==2.0.0"
+ros-humble-octomap-msgs = "==2.0.1"
+ros-humble-pal-statistics-msgs = "==2.8.2"
+ros-humble-pcl-msgs = "==1.0.0"
+ros-humble-rcl-interfaces = "==1.2.3"
+ros-humble-rosbag2-interfaces = "==0.15.17"
+ros-humble-rosgraph-msgs = "==1.2.3"
+ros-humble-sensor-msgs = "==4.9.2"
+ros-humble-shape-msgs = "==4.9.2"
+ros-humble-statistics-msgs = "==1.2.3"
+ros-humble-std-msgs = "==4.9.2"
+ros-humble-stereo-msgs = "==4.9.2"
+ros-humble-tf2-msgs = "==0.25.24"
+ros-humble-trajectory-msgs = "==4.9.2"
+ros-humble-unique-identifier-msgs = "==2.2.1"
+ros-humble-vision-msgs = "==4.1.1"
+ros-humble-visualization-msgs = "==4.9.2"
+
+[feature.msgdb-humble.tasks]
+msgdb-part = "python -I tools/build_msgdb.py part humble build/msgdb/humble.json"
+
+[feature.msgdb-kilted]
+channels = ["robostack-kilted", "conda-forge"]
+
+[feature.msgdb-kilted.dependencies]
+ros-kilted-ackermann-msgs = "==2.0.2"
+ros-kilted-action-msgs = "==2.3.2"
+ros-kilted-actionlib-msgs = "==5.5.3"
+ros-kilted-actuator-msgs = "==0.0.1"
+ros-kilted-builtin-interfaces = "==2.3.2"
+ros-kilted-control-msgs = "==6.10.0"
+ros-kilted-controller-manager-msgs = "==5.19.0"
+ros-kilted-diagnostic-msgs = "==5.5.3"
+ros-kilted-dwb-msgs = "==1.4.2"
+ros-kilted-example-interfaces = "==0.13.1"
+ros-kilted-foxglove-msgs = "==3.6.1"
+ros-kilted-geographic-msgs = "==1.0.6"
+ros-kilted-geometry-msgs = "==5.5.3"
+ros-kilted-gps-msgs = "==3.1.1"
+ros-kilted-lifecycle-msgs = "==2.3.2"
+ros-kilted-map-msgs = "==2.5.0"
+ros-kilted-moveit-msgs = "==2.7.1"
+ros-kilted-nav-2d-msgs = "==1.4.2"
+ros-kilted-nav-msgs = "==5.5.3"
+ros-kilted-nav2-msgs = "==1.4.2"
+ros-kilted-object-recognition-msgs = "==2.0.0"
+ros-kilted-octomap-msgs = "==2.0.1"
+ros-kilted-pal-statistics-msgs = "==2.8.2"
+ros-kilted-pcl-msgs = "==1.0.0"
+ros-kilted-rcl-interfaces = "==2.3.2"
+ros-kilted-rosbag2-interfaces = "==0.32.0"
+ros-kilted-rosgraph-msgs = "==2.3.2"
+ros-kilted-sensor-msgs = "==5.5.3"
+ros-kilted-service-msgs = "==2.3.2"
+ros-kilted-shape-msgs = "==5.5.3"
+ros-kilted-statistics-msgs = "==2.3.2"
+ros-kilted-std-msgs = "==5.5.3"
+ros-kilted-stereo-msgs = "==5.5.3"
+ros-kilted-tf2-msgs = "==0.41.10"
+ros-kilted-trajectory-msgs = "==5.5.3"
+ros-kilted-type-description-interfaces = "==2.3.2"
+ros-kilted-unique-identifier-msgs = "==2.7.1"
+ros-kilted-vision-msgs = "==4.2.0"
+ros-kilted-visualization-msgs = "==5.5.3"
+
+[feature.msgdb-kilted.tasks]
+msgdb-part = "python -I tools/build_msgdb.py part kilted build/msgdb/kilted.json"
+
+[feature.msgdb-lyrical]
+channels = ["robostack-lyrical", "conda-forge"]
+
+[feature.msgdb-lyrical.dependencies]
+ros-lyrical-ackermann-msgs = "==2.0.2"
+ros-lyrical-action-msgs = "==2.4.5"
+ros-lyrical-actuator-msgs = "==0.0.1"
+ros-lyrical-builtin-interfaces = "==2.4.5"
+ros-lyrical-control-msgs = "==6.10.0"
+ros-lyrical-controller-manager-msgs = "==6.10.1"
+ros-lyrical-diagnostic-msgs = "==5.9.3"
+ros-lyrical-dwb-msgs = "==1.5.2"
+ros-lyrical-example-interfaces = "==0.14.1"
+ros-lyrical-foxglove-msgs = "==3.6.0"
+ros-lyrical-geographic-msgs = "==1.0.6"
+ros-lyrical-geometry-msgs = "==5.9.3"
+ros-lyrical-gps-msgs = "==3.1.1"
+ros-lyrical-lifecycle-msgs = "==2.4.5"
+ros-lyrical-map-msgs = "==2.6.1"
+ros-lyrical-moveit-msgs = "==2.7.2"
+ros-lyrical-nav-2d-msgs = "==1.5.2"
+ros-lyrical-nav-msgs = "==5.9.3"
+ros-lyrical-nav2-msgs = "==1.5.2"
+ros-lyrical-object-recognition-msgs = "==2.0.0"
+ros-lyrical-octomap-msgs = "==2.0.1"
+ros-lyrical-pal-statistics-msgs = "==2.8.2"
+ros-lyrical-pcl-msgs = "==1.0.0"
+ros-lyrical-rcl-interfaces = "==2.4.5"
+ros-lyrical-rosbag2-interfaces = "==0.33.4"
+ros-lyrical-rosgraph-msgs = "==2.4.5"
+ros-lyrical-sensor-msgs = "==5.9.3"
+ros-lyrical-service-msgs = "==2.4.5"
+ros-lyrical-shape-msgs = "==5.9.3"
+ros-lyrical-statistics-msgs = "==2.4.5"
+ros-lyrical-std-msgs = "==5.9.3"
+ros-lyrical-stereo-msgs = "==5.9.3"
+ros-lyrical-tf2-msgs = "==0.45.10"
+ros-lyrical-trajectory-msgs = "==5.9.3"
+ros-lyrical-type-description-interfaces = "==2.4.5"
+ros-lyrical-unique-identifier-msgs = "==2.8.1"
+ros-lyrical-vision-msgs = "==4.2.0"
+ros-lyrical-visualization-msgs = "==5.9.3"
+
+[feature.msgdb-lyrical.tasks]
+msgdb-part = "python -I tools/build_msgdb.py part lyrical build/msgdb/lyrical.json"
+
+[feature.msgdb-rolling]
+channels = ["robostack-rolling", "conda-forge"]
+
+[feature.msgdb-rolling.dependencies]
+ros-rolling-ackermann-msgs = "==2.0.2"
+ros-rolling-action-msgs = "==2.5.1"
+ros-rolling-actuator-msgs = "==0.0.1"
+ros-rolling-builtin-interfaces = "==2.5.1"
+ros-rolling-control-msgs = "==6.10.0"
+ros-rolling-controller-manager-msgs = "==6.12.0"
+ros-rolling-diagnostic-msgs = "==5.10.2"
+ros-rolling-example-interfaces = "==0.15.0"
+ros-rolling-foxglove-msgs = "==3.6.1"
+ros-rolling-geographic-msgs = "==1.0.7"
+ros-rolling-geometry-msgs = "==5.10.2"
+ros-rolling-gps-msgs = "==3.1.1"
+ros-rolling-lifecycle-msgs = "==2.5.1"
+ros-rolling-map-msgs = "==2.6.1"
+ros-rolling-moveit-msgs = "==2.7.2"
+ros-rolling-nav-msgs = "==5.10.2"
+ros-rolling-nav2-msgs = "==1.5.2"
+ros-rolling-object-recognition-msgs = "==2.0.0"
+ros-rolling-octomap-msgs = "==2.0.1"
+ros-rolling-pal-statistics-msgs = "==2.8.2"
+ros-rolling-pcl-msgs = "==1.0.0"
+ros-rolling-rcl-interfaces = "==2.5.1"
+ros-rolling-rosbag2-interfaces = "==0.35.0"
+ros-rolling-rosgraph-msgs = "==2.5.1"
+ros-rolling-sensor-msgs = "==5.10.2"
+ros-rolling-service-msgs = "==2.5.1"
+ros-rolling-shape-msgs = "==5.10.2"
+ros-rolling-statistics-msgs = "==2.5.1"
+ros-rolling-std-msgs = "==5.10.2"
+ros-rolling-stereo-msgs = "==5.10.2"
+ros-rolling-tf2-msgs = "==0.46.4"
+ros-rolling-trajectory-msgs = "==5.10.2"
+ros-rolling-type-description-interfaces = "==2.5.1"
+ros-rolling-unique-identifier-msgs = "==2.9.0"
+ros-rolling-vision-msgs = "==4.2.0"
+ros-rolling-visualization-msgs = "==5.10.2"
+
+[feature.msgdb-rolling.tasks]
+msgdb-part = "python -I tools/build_msgdb.py part rolling build/msgdb/rolling.json"
+
+[feature.msgdb.tasks]
+msgdb-part = "python -I tools/build_msgdb.py part jazzy build/msgdb/jazzy.json"
+
+# The tools that build and check the files of a release. hatchling, the build backend, is a default
+# dependency, so `--no-isolation` builds with the versions that pixi.lock pins.
+[feature.release.dependencies]
+python-build = ">=1.2"
+twine = ">=6.1"
+
+# `pixi run -e release build` writes dist/roslurk-VERSION.tar.gz and, from that sdist unpacked, the wheel. So the
+# wheel is built with no Node and no checkout. Then it checks what both hold, and their metadata.
+[feature.release.tasks]
+build = { cmd = "rm -rf dist && python -m build --no-isolation --outdir dist && python -I tools/check_dist.py dist && twine check --strict dist/*", depends-on = ["web-build"] }
+
+[environments]
+bench = ["bench"]
+demo = ["bench", "demo"]
+bench-humble = { features = ["bench-humble"], no-default-feature = true }
+bench-kilted = { features = ["bench-kilted"], no-default-feature = true }
+bench-lyrical = { features = ["bench-lyrical"], no-default-feature = true }
+bench-rolling = { features = ["bench-rolling"], no-default-feature = true }
+msgdb = { features = ["msgdb"], no-default-feature = true }
+msgdb-humble = { features = ["msgdb-humble"], no-default-feature = true }
+msgdb-kilted = { features = ["msgdb-kilted"], no-default-feature = true }
+msgdb-lyrical = { features = ["msgdb-lyrical"], no-default-feature = true }
+msgdb-rolling = { features = ["msgdb-rolling"], no-default-feature = true }
+release = ["release"]

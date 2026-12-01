@@ -1,0 +1,65 @@
+import argparse
+import re
+from pathlib import Path
+
+from roslurk.cli import build_parser
+
+README = Path(__file__).parent.parent / "README.md"
+
+
+def test_f150_readme_names_every_command():
+    text = README.read_text()
+    (commands,) = [a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction)]
+    missing = [name for name in commands.choices if f"roslurk {name}" not in text]
+    assert not missing, missing
+    for form in ("--on 77", "77:lo", "dds:77:lo"):
+        assert form in text, form
+    for code in ("0", "1", "2"):
+        assert re.search(rf"^\| *`?{code}`? *\|", text, re.MULTILINE), f"no table row for exit code {code}"
+
+
+def test_f725_readme_shows_the_trace_commands():
+    text = README.read_text()
+    for command in ("graph", "path", "diff", "watch", "wait"):
+        assert re.search(rf"^### .*\n(?:(?!^### ).*\n)*?.*roslurk {command}\b", text, re.MULTILINE), command
+    assert "--mermaid" in text
+    assert re.search(r"^\| 1, `diff` \|", text, re.MULTILINE), "no diff row in the exit-code table"
+    words = " ".join(text.split())
+    assert "is when roslurk saw the change" in words
+    assert "up to 20 s late" in words
+
+
+def test_f1008_readme_says_which_distributions_were_measured():
+    text = README.read_text()
+    section = text.split("\n## Supported ROS 2 distributions\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")]
+    for distro in ("Humble", "Iron", "Jazzy", "Kilted", "Lyrical", "Rolling"):
+        vendors = {vendor for line in rows if line.startswith(f"| {distro} ")
+                   for vendor in ("Fast DDS", "Cyclone DDS") if f"| {vendor} " in line}
+        assert vendors == {"Fast DDS", "Cyclone DDS"}, distro
+    assert re.search(r"\b20\d\d-\d\d-\d\d\b", section), "no date of the measurement"
+    for words in ("rmw_zenoh", "Connext", "Discovery Server", "ROS_LOCALHOST_ONLY", "ROS_AUTOMATIC_DISCOVERY_RANGE",
+                  "pixi run test-distro"):
+        assert words in section, words
+    # A paragraph that names the localhost variable of Iron and later also names Humble's.
+    for paragraph in text.split("\n\n"):
+        if "ROS_AUTOMATIC_DISCOVERY_RANGE" in paragraph and "```" not in paragraph:
+            assert "ROS_LOCALHOST_ONLY" in paragraph, paragraph[:80]
+
+
+def test_f1037_readme_and_changelog_say_how_the_scan_reports_and_what_its_quick_look_sends():
+    text = README.read_text()
+    scan = " ".join(text.split("\n## What the scan sends, and what it cannot hear\n", 1)[1].split("\n## ", 1)[0].split())
+    for words in ("physical interface", "ROS_DOMAIN_ID", "--passive", "subscribes to no topic"):
+        assert words in scan, words
+    serve = " ".join(text.split("\n## Look at the graph in a browser\n", 1)[1].split("\n## ", 1)[0].split())
+    for words in ("while the scan runs", "Rows from a scan"):
+        assert words in serve, words
+    assert "roslurk scan --json --stream" in text
+    changelog = (README.parent / "CHANGELOG.md").read_text()
+    entry = " ".join(changelog.split("\n## 0.1.0 (unreleased)\n", 1)[1].split("\n## ", 1)[0].split())
+    for words in ("--stream", "physical interface", "while the scan runs"):
+        assert words in entry, words
+    security = " ".join((README.parent / "SECURITY.md").read_text().split())
+    for words in ("physical interface", "scan --passive"):
+        assert words in security, words
