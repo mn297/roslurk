@@ -1,8 +1,8 @@
 /**
  * What the page asks the server for: the topic it inspects, sent at once when it changes, and the topics in its
- * canvas window, sent once the window has held still for 500 ms.
+ * canvas window, sent once the window has held still for 500 ms. It also asks for the service and action types it shows.
  */
-import { WATCH_MAX, inspectText, watchText } from './wire'
+import { WATCH_MAX, defineText, inspectText, watchText } from './wire'
 
 /** ms the page waits after the last pan, zoom or view change before it sends `watch`. */
 export const WATCH_DELAY_MS = 500
@@ -15,6 +15,7 @@ export class PageRequests {
   private asked: string | null = null
   private window: readonly string[] = []
   private sentWindow = '[]'
+  private readonly defined = new Set<string>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private held = false // a past view names no topic; what the page asks meanwhile waits for the live view
 
@@ -24,6 +25,12 @@ export class PageRequests {
     if (topic === this.asked) return
     this.asked = topic
     if (!this.held) this.send(inspectText(topic))
+  }
+
+  /** Ask at once for the parts of a service or action type, also in a past view: it opens no tap. */
+  define(rosType: string) {
+    this.defined.add(rosType)
+    this.send(defineText(rosType))
   }
 
   watch(topics: readonly string[]) {
@@ -39,6 +46,7 @@ export class PageRequests {
   }
 
   resend() {
+    for (const rosType of this.defined) this.send(defineText(rosType))
     if (this.held) {
       this.send(inspectText(null))
       this.send(watchText([]))

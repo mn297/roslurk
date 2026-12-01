@@ -6,7 +6,7 @@ build, test and record is in [plan.md, How to build](plan.md#how-to-build).
 Each task names the module spec that holds its rules. Read the rules there; this file does not copy them. Check a
 box only after you saw the output. Never check an owner box (an H id) yourself: the owner runs those checks.
 
-Done tasks are in [archive/](archive/), one file per slice. The next free task number is 267. Tasks 172 to 179, 215 to 219, 245 and 258 to 259 are not used. ripgrep skips the
+Done tasks are in [archive/](archive/), one file per slice. The next free task number is 269. Tasks 172 to 179, 215 to 219, 245 and 258 to 259 are not used. ripgrep skips the
 archive; search it by path: `rg PATTERN tasks/archive/`. A slice with no open box has no section here.
 
 | Slice | Tasks | Done tasks | Open tasks, below |
@@ -1886,5 +1886,53 @@ The page also holds a `duplicate` finding back for 25 s (`DUPLICATE_HOLD_MS`), w
 **Dependencies:** none
 
 **Files likely touched:** `src/roslurk/scan.py`, `tests/slow/test_scan.py`, `spec/SPEC-scan.md`, `README.md`
+
+**Estimated scope:** Small
+
+### Task 267: R1040 to R1043 definitions of actions and services (step `open`, owner's ask)
+
+**Description:** The owner clicked `/move_action` on 2026-12-01 and saw no definition. The database held `.msg` files
+only, and the panel drew a definition for a topic only
+([ADR-129](../docs/decisions/ADR-129-definitions-of-services-and-actions.md), proposed). The database now also holds
+the parts of 128 services and 38 actions, picked by the hash their endpoints announce; `std_srvs` joins its packages.
+An action's panel shows its goal, result and feedback. A service of a node opens to its request and response.
+
+**Acceptance criteria:**
+- [x] F1040 to F1044, W1040, W1041, B1040 and S1040 pass.
+- [x] S308 and S1011 pass; S1011 names the one service that only Rolling has.
+- [ ] (owner) The look of the action panel and of the service folds, and ADR-129.
+
+**Verification:**
+- [x] Tests pass: `pixi run test` (376), `pixi run web-test` (159), `pixi run e2e` (84)
+- [x] Tests pass: `env -u CYCLONEDDS_URI pixi run -e bench test-slow` (57)
+- [x] Checked by hand on the mock `cell` (domain 92): the three action rows that showed no definition show their
+  parts; 24 of 24 service parts of `move_group` have one; each comes from Jazzy's text.
+
+**Dependencies:** Task 225 (the four distributions)
+
+**Files likely touched:** `tools/build_msgdb.py`, `src/roslurk/definitions.py`, `src/roslurk/server.py`,
+`web/src/TypeBlock.tsx`, `web/src/InspectPanel.tsx`
+
+**Estimated scope:** Medium
+
+### Task 268: R1044 a fresh page moves to a system with activity (step `open`, owner's ask)
+
+**Description:** The owner on 2026-12-01: "we should open main view to the view with activity when launch browser in case
+user see empty and let down at start". A fresh page opens the shell's address and leaves it for the busiest system of
+the scan when its view stays empty for 2 s
+([ADR-130](../docs/decisions/ADR-130-a-fresh-page-moves-to-a-system-with-activity.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1044 and B1044 pass; B1044 fails with the move disabled.
+- [ ] (owner) ADR-130: the 2 s, the busiest row, and that a click or a key ends it.
+
+**Verification:**
+- [x] Tests pass: `pixi run test` (378), `pixi run web-test` (160), `pixi run e2e` (85)
+- [x] Checked by hand with the mock `amr` and `cell` on domains 91 and 92 and an empty domain 0: the first page drew the
+  AMR's 19 cards from 2.6 s on, a second page from 2.0 s on.
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/App.tsx`, `web/src/systems.ts`
 
 **Estimated scope:** Small

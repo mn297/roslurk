@@ -26,7 +26,7 @@ from cyclonedds.topic import Topic
 
 from roslurk.address import Address
 from roslurk.dds_readers import name_matched_reader
-from roslurk.dds_taps import _DdsTaps, takes_announced_type
+from roslurk.dds_taps import _DdsTaps, takes_announced_type, type_hash
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
 from roslurk.observer import TapReport, TapSpec
 
@@ -199,11 +199,12 @@ class DdsObserver:
                 if s.participant_key.bytes == own:
                     continue
                 reliability, durability = _qos(s.qos, direction)
+                user_data = _user_data(s.qos)
                 endpoints.append(
                     RawEndpoint(s.key.bytes, s.participant_key.bytes, direction,
-                                s.topic_name, s.type_name, reliability, durability)
+                                s.topic_name, s.type_name, reliability, durability, type_hash(user_data or b""))
                 )
-                if direction == "pub" and takes_announced_type(s.type_id, _user_data(s.qos)):
+                if direction == "pub" and takes_announced_type(s.type_id, user_data):
                     typed.append((s.key.bytes, s.topic_name, s.type_id))
         self._dds_taps.announce(announced_types(typed))
         alive = {p.guid for p in participants}

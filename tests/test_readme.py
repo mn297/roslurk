@@ -27,6 +27,9 @@ def test_f994_readme_opens_the_browser_page_right_after_the_install_line():
     for words in ("roslurk serve\n", "http://127.0.0.1:8767", "uvx roslurk serve", "serve --on ", "ssh -L 8767:127.0.0.1:8767"):
         assert words in launch, words
     assert "[Open it in a browser](#open-it-in-a-browser)" in text
+    # GitHub draws a block of output like a block of commands, so a sentence must part the two.
+    assert "```text" not in launch
+    assert not re.findall(r"```sh\n(?:(?!```).*\n)*```\n\s*```text\n.*", text)
 
 
 def test_f725_readme_shows_the_trace_commands():

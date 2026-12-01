@@ -1,0 +1,28 @@
+{
+ "loop_seconds": null,
+ "frames": [
+  {
+   "at": 0,
+   "nodes": [
+    {
+     "name": "/arm/move_group",
+     "pubs": {
+      "/move_action/_action/feedback": "moveit_msgs/action/MoveGroup_FeedbackMessage"
+     },
+     "subs": {},
+     "services": {
+      "/get_ik": "moveit_msgs/srv/GetPositionIK",
+      "/stop": "std_srvs/srv/Trigger"
+     }
+    },
+    {
+     "name": "/arm/task",
+     "pubs": {},
+     "subs": {
+      "/move_action/_action/feedback": "moveit_msgs/action/MoveGroup_FeedbackMessage"
+     }
+    }
+   ]
+  }
+ ]
+}

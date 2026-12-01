@@ -436,7 +436,7 @@ General rules, beside those of the snapshot:
   `roslurk.scan` for types only, under `TYPE_CHECKING`.
   It imports no `text.py`, no `cyclonedds` and no `aiohttp`.
 
-**Page to server.** Text frames. `read_page_message(text) -> Inspect | Watch | None`.
+**Page to server.** Text frames. `read_page_message(text) -> Inspect | Watch | Define | None`.
 
 `inspect`, Python `messages.Inspect`: the selected topic.
 
@@ -454,8 +454,17 @@ General rules, beside those of the snapshot:
 | 2 | `schema` | integer | 1 |
 | 3 | `topics` | array of string | ROS names, in the page's order, distinct, at most `WATCH_MAX` = 1000 |
 
+`define`, Python `messages.Define`: a service or action type whose parts the page shows (R1042 in
+[SPEC-web.md](SPEC-web.md)).
+
+| # | Key | JSON type | Meaning and rule |
+|---|---|---|---|
+| 1 | `type` | string | `"define"` |
+| 2 | `schema` | integer | 1 |
+| 3 | `ros_type` | string | The type, for example `"moveit_msgs/action/MoveGroup"`, 1 to 1024 characters |
+
 `read_page_message` returns None, and reads nothing more, when: the text is over 256 KiB; it is not JSON; it is not an
-object; `type` is neither `inspect` nor `watch`; `schema` is not the integer 1 (`true` and `1.0` fail); a name is not
+object; `type` is not `inspect`, `watch` or `define`; `schema` is not the integer 1 (`true` and `1.0` fail); a name is not
 a string that starts with `/`, or is over 1024 characters; `topics` is not an array, holds a repeat, or holds more than
 `WATCH_MAX` names. An unknown key is ignored. Example:
 
@@ -498,7 +507,7 @@ Example:
 ```
 
 **Server to page, `definitions`.** A text frame, once per page per type and source, after an `inspect` of a topic of
-that type (R315, R340). Python `messages.Definitions`, written by `definitions_json`.
+that type (R315, R340), and one per part after a `define` (R1042). Python `messages.Definitions`, written by `definitions_json`.
 
 | # | Key | JSON type | Meaning and rule |
 |---|---|---|---|

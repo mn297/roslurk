@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { definitionsFromBundle, definitionsFromTexts } from './decode'
-import { typeTree, type TypeLine } from './typeTree'
+import { partTypes, typeTree, type TypeLine } from './typeTree'
 
 /** Flatten a tree to `path type`, with ` = value` for a value and a `const ` prefix for a constant. */
 const flat = (line: TypeLine): string[] =>
@@ -53,4 +53,14 @@ test('W316 the type tree shows bytes, bounds, arrays, a nested array, a default 
     'count int32 = 2',
     'const FOO uint8 = 1',
   ])
+})
+
+test('W1040 a service and an action have parts, a message none; a part with no field gives a tree with no line', () => {
+  expect(partTypes('a/srv/B')).toEqual([{ name: 'request', type: 'a/srv/B_Request' }, { name: 'response', type: 'a/srv/B_Response' }])
+  expect(partTypes('a/action/B').map((part) => part.type)).toEqual(['a/action/B_Goal', 'a/action/B_Result', 'a/action/B_Feedback'])
+  expect(partTypes('a/msg/B')).toEqual([])
+  expect(partTypes('B')).toEqual([])
+  expect(typeTree(definitionsFromTexts('a/srv/B_Request', { 'a/srv/B_Request': '' })!).children).toEqual([])
+  const goal = definitionsFromTexts('a/action/B_Goal', { 'a/action/B_Goal': 'Pose to\nbyte flag\n', 'a/msg/Pose': 'float64 x\n' })!
+  expect(flat(typeTree(goal))).toEqual(['to a/msg/Pose', 'to.x float64', 'flag byte'])
 })

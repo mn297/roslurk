@@ -109,6 +109,20 @@ test('W501 a doctor frame reaches onDoctor only, and a snapshot frame onSnapshot
   expect(others).toEqual([])
 })
 
+test('W1041 define goes at once, also while a past view holds the topics, and each type again after a reopen', () => {
+  const sent: string[] = []
+  const requests = new PageRequests((text) => sent.push(text))
+  const define = (type: string) => `{"type":"define","schema":1,"ros_type":"${type}"}`
+  requests.hold(true)
+  sent.length = 0
+  for (const type of ['a/srv/B', 'a/action/C', 'a/srv/B']) requests.define(type)
+  expect(sent).toEqual([define('a/srv/B'), define('a/action/C'), define('a/srv/B')])
+  sent.length = 0
+  requests.resend()
+  expect(sent.slice(0, 2)).toEqual([define('a/srv/B'), define('a/action/C')])
+  expect(sent.slice(2).map((text) => JSON.parse(text).type)).toEqual(['inspect', 'watch'])
+})
+
 test('W303 inspect goes at once, watch 500 ms after the last pan, both again after a reopen', () => {
   vi.useFakeTimers()
   const rates: Rates[] = []

@@ -89,7 +89,7 @@ const LABELS: Record<Field, Label> = {
   panelServices: { text: "A node's services and actions" },
   panelRate: { text: "A topic's rate, bytes per second and matched writers" },
   panelMessage: { text: "A topic's live message" },
-  panelType: { text: "A topic's type as a tree, down to primitives" },
+  panelType: { text: "The type of a topic, action or service as a tree, down to primitives" },
   msgView: { text: 'Show a message as', values: { tree: 'Indented fields', json: 'JSON text' } },
   arrayCap: { text: 'Items shown per array', values: { 20: '20', 100: '100', 0: 'All' } },
   panelLit: { text: 'Light a panel entry while the element under the pointer lights it' },

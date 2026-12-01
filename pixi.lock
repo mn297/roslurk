@@ -2902,6 +2902,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-shape-msgs-5.3.8-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-statistics-msgs-2.0.4-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-msgs-5.3.8-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-srvs-5.3.8-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-stereo-msgs-5.3.8-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-tf2-msgs-0.36.23-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-trajectory-msgs-5.3.8-hb0f4dca_25.conda
@@ -3037,6 +3038,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-spdlog-vendor-1.6.2-np2py312hbe83831_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-statistics-msgs-2.0.4-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-std-msgs-5.3.8-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-std-srvs-5.3.8-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-stereo-msgs-5.3.8-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-tf2-msgs-0.36.23-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-tracetools-8.2.6-np2py312h1bab3cf_25.conda
@@ -3150,6 +3152,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-shape-msgs-4.9.2-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-statistics-msgs-1.2.3-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-std-msgs-4.9.2-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-std-srvs-4.9.2-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-stereo-msgs-4.9.2-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-tf2-msgs-0.25.24-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-trajectory-msgs-4.9.2-hb0f4dca_25.conda
@@ -3266,6 +3269,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-spdlog-vendor-1.3.1-np2py314h1781256_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-statistics-msgs-1.2.3-np2py314h53a0733_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-std-msgs-4.9.2-np2py314h53a0733_25.conda
+      - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-std-srvs-4.9.2-np2py314h53a0733_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-stereo-msgs-4.9.2-np2py314h53a0733_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-tf2-msgs-0.25.24-np2py314h53a0733_25.conda
       - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros2-tracetools-4.1.2-np2py314h53a0733_25.conda
@@ -3395,6 +3399,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-shape-msgs-5.5.3-hb0f4dca_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-statistics-msgs-2.3.2-hb0f4dca_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-std-msgs-5.5.3-hb0f4dca_23.conda
+      - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-std-srvs-5.5.3-hb0f4dca_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-stereo-msgs-5.5.3-hb0f4dca_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-tf2-msgs-0.41.10-hb0f4dca_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-trajectory-msgs-5.5.3-hb0f4dca_23.conda
@@ -3525,6 +3530,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-spdlog-vendor-1.7.0-np2py312h918b84f_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-statistics-msgs-2.3.2-np2py312h2ed9cc7_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-std-msgs-5.5.3-np2py312h2ed9cc7_23.conda
+      - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-std-srvs-5.5.3-np2py312h2ed9cc7_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-stereo-msgs-5.5.3-np2py312h2ed9cc7_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-tf2-msgs-0.41.10-np2py312h2ed9cc7_23.conda
       - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros2-tracetools-8.6.0-np2py312h2ed9cc7_23.conda
@@ -3677,6 +3683,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-shape-msgs-5.9.3-hb0f4dca_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-statistics-msgs-2.4.5-hb0f4dca_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-std-msgs-5.9.3-hb0f4dca_30.conda
+      - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-std-srvs-5.9.3-hb0f4dca_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-stereo-msgs-5.9.3-hb0f4dca_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-tf2-msgs-0.45.10-hb0f4dca_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-trajectory-msgs-5.9.3-hb0f4dca_30.conda
@@ -3815,6 +3822,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-spdlog-vendor-1.8.0-np2py314h1781256_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-statistics-msgs-2.4.5-np2py314h53a0733_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-std-msgs-5.9.3-np2py314h53a0733_30.conda
+      - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-std-srvs-5.9.3-np2py314h53a0733_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-stereo-msgs-5.9.3-np2py314h53a0733_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-tf2-msgs-0.45.10-np2py314h53a0733_30.conda
       - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros2-tracetools-8.10.2-np2py314h53a0733_30.conda
@@ -3965,6 +3973,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-shape-msgs-5.10.2-hb0f4dca_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-statistics-msgs-2.5.1-hb0f4dca_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-std-msgs-5.10.2-hb0f4dca_32.conda
+      - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-std-srvs-5.10.2-hb0f4dca_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-stereo-msgs-5.10.2-hb0f4dca_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-tf2-msgs-0.46.4-hb0f4dca_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-trajectory-msgs-5.10.2-hb0f4dca_32.conda
@@ -4101,6 +4110,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-spdlog-vendor-1.9.0-np2py314h1781256_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-statistics-msgs-2.5.1-np2py314h53a0733_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-std-msgs-5.10.2-np2py314h53a0733_32.conda
+      - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-std-srvs-5.10.2-np2py314h53a0733_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-stereo-msgs-5.10.2-np2py314h53a0733_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-tf2-msgs-0.46.4-np2py314h53a0733_32.conda
       - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros2-tracetools-9.0.0-np2py314h53a0733_32.conda
@@ -10322,6 +10332,14 @@ packages:
   - ros2-distro-mutex 0.12.* humble_*
   size: 2064
   timestamp: 1795174546587
+- conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-std-srvs-4.9.2-hb0f4dca_25.conda
+  sha256: 58e2551ed64a9122786bb50deb715a264aac935fac8ee64e67ec258d3abd937c
+  md5: b2db5f4ff7f26dba8788e89acca154c3
+  depends:
+  - ros2-std-srvs ==4.9.2
+  - ros2-distro-mutex 0.12.* humble_*
+  size: 2063
+  timestamp: 1795174055834
 - conda: https://conda.anaconda.org/robostack-humble/linux-64/ros-humble-stereo-msgs-4.9.2-hb0f4dca_25.conda
   sha256: 3092d94125c235df3861aeb74d749109cbf3f12d523bc2d4fcd5d39ef245648b
   md5: 6bb95ee46fea969fea5a047de7070206
@@ -15091,6 +15109,13 @@ packages:
   - ros2-std-msgs ==5.3.8
   size: 2012
   timestamp: 1791433611635
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-srvs-5.3.8-hb0f4dca_25.conda
+  sha256: 23ace796d4dab5d943aaa03dfc2026019c788b82e6f3d601ead886986f451213
+  md5: f476cad8dd4903e6aa1f7a4d539c9f1a
+  depends:
+  - ros2-std-srvs ==5.3.8
+  size: 2012
+  timestamp: 1791432916235
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-stereo-msgs-5.3.8-hb0f4dca_25.conda
   sha256: f182414b469cafd8fd295b5616647eaf361573651c0945906795983a9648f8df
   md5: e85943188f8ec9a10c4396756c4914d5
@@ -20110,6 +20135,13 @@ packages:
   - ros2-std-msgs ==5.5.3
   size: 2009
   timestamp: 1792514365363
+- conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-std-srvs-5.5.3-hb0f4dca_23.conda
+  sha256: a04be4f6626e8f9baf71fc8d8947bdb880cb673c9a818a23763ff1a528091311
+  md5: e782e20248555ed94c65d8b8da290190
+  depends:
+  - ros2-std-srvs ==5.5.3
+  size: 2010
+  timestamp: 1792512923844
 - conda: https://conda.anaconda.org/robostack-kilted/linux-64/ros-kilted-stereo-msgs-5.5.3-hb0f4dca_23.conda
   sha256: 8f0f85fb81afae3f708e5c875996fe3f22da09ea35f458031d55f7b67af45a36
   md5: 4642b42581860cf92923f40f6ac73d1f
@@ -25232,6 +25264,14 @@ packages:
   - ros2-distro-mutex 0.22.* lyrical_*
   size: 2058
   timestamp: 1792757422611
+- conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-std-srvs-5.9.3-hb0f4dca_30.conda
+  sha256: 72194055ed394702fc0bb45a281fbee903edd037bec9dc655bf1cd1a64f0409a
+  md5: 2e54932f4938a46d916bdf950bf3ba7e
+  depends:
+  - ros2-std-srvs ==5.9.3
+  - ros2-distro-mutex 0.22.* lyrical_*
+  size: 2060
+  timestamp: 1792756390899
 - conda: https://conda.anaconda.org/robostack-lyrical/linux-64/ros-lyrical-stereo-msgs-5.9.3-hb0f4dca_30.conda
   sha256: ad23e874c3495f20aa99a788134c039200d99a3ecf61b81531c7d02c72cb967a
   md5: 3265ed9c65049bd3b2fb874190ce36e0
@@ -30326,6 +30366,14 @@ packages:
   - ros2-distro-mutex 0.23.* rolling_*
   size: 2063
   timestamp: 1792845819253
+- conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-std-srvs-5.10.2-hb0f4dca_32.conda
+  sha256: 7144ceaedb77ba44cf17b2fe9c78ba99a3ba5672da8497eea765f38c07dab494
+  md5: c4df1d0534490879944cb5c31edfe1b4
+  depends:
+  - ros2-std-srvs ==5.10.2
+  - ros2-distro-mutex 0.23.* rolling_*
+  size: 2062
+  timestamp: 1792844971063
 - conda: https://conda.anaconda.org/robostack-rolling/linux-64/ros-rolling-stereo-msgs-5.10.2-hb0f4dca_32.conda
   sha256: ec26edb131030a4c98ff37297e4efab159fadf7db3499e2cbcd46100d965320b
   md5: 2ffacaf3057576b02d16b462cd4f3d2b

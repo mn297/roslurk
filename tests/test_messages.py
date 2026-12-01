@@ -3,6 +3,7 @@ import struct
 
 from roslurk.messages import (
     Budget,
+    Define,
     Definitions,
     Inspect,
     RateEntry,
@@ -51,6 +52,14 @@ def test_f304_read_page_message():
     for text in bad:
         assert read_page_message(text) is None, text[:80]
     assert read_page_message(json.dumps({"type": "watch", "schema": 1, "topics": [f"/t{i}" for i in range(1000)]}))
+
+
+def test_f1043_read_a_define():
+    assert read_page_message('{"type":"define","schema":1,"ros_type":"a/srv/B"}') == Define("a/srv/B")
+    for bad in ('{"type":"define","schema":1}', '{"type":"define","schema":2,"ros_type":"a/srv/B"}',
+                '{"type":"define","schema":1,"ros_type":""}', '{"type":"define","schema":1,"ros_type":["a/srv/B"]}',
+                json.dumps({"type": "define", "schema": 1, "ros_type": "a" * 1025})):
+        assert read_page_message(bad) is None, bad[:60]
 
 
 def test_f305_server_messages(fixtures_dir):
@@ -135,7 +144,7 @@ def test_f801_one_version_per_message_type(small):
 
     assert set(SCHEMAS) == WRITTEN and {kind: n for kind, n in SCHEMAS.items() if n != 1} == {
         "snapshot": 2, "definitions": 2, "scan": 2}
-    assert set(READS) == {"snapshot", "inspect", "watch", "frame", "recording"}
+    assert set(READS) == {"snapshot", "inspect", "watch", "define", "frame", "recording"}
     assert {kind: versions for kind, versions in READS.items() if versions != frozenset({1})} == {
         "snapshot": frozenset({1, 2})}
     assert json.loads(message("doctor"))["schema"] == SCHEMAS["doctor"]

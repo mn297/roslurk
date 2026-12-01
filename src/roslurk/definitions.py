@@ -1,4 +1,7 @@
-"""Find a ROS message type's `.msg` text and every nested type's in `share/` folders, then in a built-in set.
+"""Find a ROS type's text and every nested type's in `share/` folders, then in a built-in set.
+
+A message type's text is its `.msg` file. A service or an action is looked up part by part: `pkg/srv/X_Request` is
+the first section of `X.srv`, and `pkg/action/X_Goal` the first of `X.action`.
 
 The folders are the ones `serve --msgs DIR` names, in order, then `<entry>/share` for each entry
 of `AMENT_PREFIX_PATH`. A named folder with no `<pkg>/msg/` folder, such as a colcon `install/`
@@ -17,6 +20,7 @@ cannot make the server read a file it names.
 import functools
 import gzip
 import json
+import re
 from collections.abc import Collection, Mapping, Sequence
 from importlib import resources
 from pathlib import Path
@@ -27,12 +31,25 @@ PRIMITIVES = frozenset({
     "bool", "byte", "char", "float32", "float64", "int8", "uint8", "int16", "uint16",
     "int32", "uint32", "int64", "uint64", "string", "wstring",
 })
+# The parts of a service and an action in file order, each with the type whose RIHS01 hash the endpoints announce for
+# it: an action's parts travel inside other types, which hold the part whole. `tools/build_msgdb.py` has the same table.
+PARTS = {
+    "srv": (("_Request", "_Request"), ("_Response", "_Response")),
+    "action": (("_Goal", "_SendGoal_Request"), ("_Result", "_GetResult_Response"), ("_Feedback", "_FeedbackMessage")),
+}
 MAX_TYPES = 100  # a type with more nested types than this is cut there
 MAX_FILE_BYTES = 64 * 1024  # a larger .msg file is left out; the largest in the bench Jazzy install is 6351 bytes
 BUILTIN_FILE = "ros_msgs.json.gz"
 BUILTIN_SOURCE = "roslurk's built-in set"
 DISTROS = ("humble", "jazzy", "kilted", "lyrical")  # the distributions of the built-in set, oldest first
 MAX_CANDIDATES = 4  # candidates one `definitions` message carries; four of the largest built-in tree are 112 kB
+
+
+def part_types(ros_type: str) -> list[tuple[str, str]]:
+    """Name each part of a service or action type with the type whose hash its endpoints announce; none for others."""
+    parts = ros_type.split("/")
+    kind = parts[1] if len(parts) == 3 else ""
+    return [(ros_type + suffix, ros_type + announced) for suffix, announced in PARTS.get(kind, ())]
 
 
 def share_folders(msgs: Sequence[str | Path], environ: Mapping[str, str]) -> list[Path]:
@@ -196,13 +213,23 @@ def _read(ros_type: str, folders: Sequence[Path]) -> tuple[str, str] | None:
     parts = ros_type.split("/")
     if len(parts) != 3 or not all(p and p not in (".", "..") for p in parts):
         return None
+    package, kind, name = parts
+    file, at = f"{name}.msg", None
+    for i, (suffix, _) in enumerate(PARTS.get(kind, ())):
+        if name.endswith(suffix):
+            file, at = f"{name.removesuffix(suffix)}.{kind}", i
     for folder in folders:
-        path = folder / parts[0] / parts[1] / f"{parts[2]}.msg"
+        path = folder / package / kind / file
         try:
             if path.stat().st_size > MAX_FILE_BYTES:
                 continue
-            return str(folder), path.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8")
         # ValueError: a file that is not UTF-8, or a NUL in the type name that a writer announced.
         except (OSError, ValueError):
             continue
+        if at is None:
+            return str(folder), text
+        sections = re.split(r"(?m)^---(?:\n|\Z)", text)  # rosidl splits at each line that is exactly `---`
+        if len(sections) == len(PARTS[kind]):
+            return str(folder), sections[at]
     return None

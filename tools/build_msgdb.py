@@ -1,10 +1,11 @@
-"""Write roslurk's built-in message database from the `.msg` files of one ROS 2 install per distribution.
+"""Write roslurk's built-in database from the `.msg`, `.srv` and `.action` files of one ROS 2 install per distribution.
 
 `pixi run msgdb` runs it in two steps. `part DISTRO OUT.json` runs in the msgdb environment of one
 distribution. It reads every `share/<pkg>/msg/<Name>.msg` under the running interpreter's prefix, the
 RIHS01 hash that the `<Name>.json` beside it lists (a Humble install holds no such file), and each
-package's version, licence names and URLs from its `package.xml`. It stops when a type uses a nested
-type that the install does not hold.
+package's version, licence names and URLs from its `package.xml`. Each part of a `.srv` or `.action`
+file is one type, such as `pkg/srv/Name_Request`, with the hash of the type its endpoints announce. It
+stops when a type uses a nested type that the install does not hold.
 
 `merge OUT.json.gz PART.json...` joins the parts, oldest distribution first, into the gzipped JSON
 file that `roslurk.definitions` reads. A type has one entry per distinct text, and each entry names
@@ -24,6 +25,13 @@ PRIMITIVES = frozenset({
     "bool", "byte", "char", "float32", "float64", "int8", "uint8", "int16", "uint16",
     "int32", "uint32", "int64", "uint64", "string", "wstring",
 })
+
+# The parts of a `.srv` and an `.action` file in order, each with the type whose hash a ROS endpoint announces for it:
+# an action's parts travel inside other types. `roslurk.definitions.PARTS` is the same table.
+PARTS = {
+    "srv": (("_Request", "_Request"), ("_Response", "_Response")),
+    "action": (("_Goal", "_SendGoal_Request"), ("_Result", "_GetResult_Response"), ("_Feedback", "_FeedbackMessage")),
+}
 
 
 def nested_types(ros_type: str, text: str) -> list[str]:
@@ -50,8 +58,27 @@ def package_facts(manifest: Path) -> dict:
     return {"version": (root.findtext("version") or "").strip(), "licences": licences, "urls": urls}
 
 
+def part_entries(path: Path, kind: str) -> dict[str, dict]:
+    """Read each part of one `.srv` or `.action` file as a type with its text and its announced hash."""
+    name = f"{path.parent.parent.name}/{kind}/{path.stem}"
+    texts = re.split(r"(?m)^---(?:\n|\Z)", path.read_text(encoding="utf-8"))
+    if len(texts) != len(PARTS[kind]):
+        sys.exit(f"{path}: {len(texts)} parts, not {len(PARTS[kind])}")
+    described = path.with_suffix(".json")
+    if not described.exists():
+        return {name + suffix: {"hash": None, "text": text} for (suffix, _), text in zip(PARTS[kind], texts)}
+    listed = json.loads(described.read_text(encoding="utf-8"))["type_hashes"]
+    hashes = {h["type_name"]: h["hash_string"] for h in listed}
+    entries = {}
+    for (suffix, announced), text in zip(PARTS[kind], texts):
+        if not HASH.fullmatch(hashes[name + announced]):
+            sys.exit(f"{path}: hash {hashes[name + announced]!r} is not RIHS01_<64 hex>")
+        entries[name + suffix] = {"hash": hashes[name + announced], "text": text}
+    return entries
+
+
 def part(prefix: Path, distro: str) -> dict:
-    """Collect each message type's whole `.msg` text and hash under `prefix`, with the facts of each package."""
+    """Collect each type's text and hash under `prefix`, with the facts of each package."""
     types = {}
     for msg in sorted((prefix / "share").glob("*/msg/*.msg")):
         name = f"{msg.parent.parent.name}/msg/{msg.stem}"
@@ -68,6 +95,9 @@ def part(prefix: Path, distro: str) -> dict:
         if not HASH.fullmatch(hashes[name]):
             sys.exit(f"{msg}: hash {hashes[name]!r} is not RIHS01_<64 hex>")
         types[name] = {"hash": hashes[name], "text": text}
+    for kind in PARTS:
+        for path in sorted((prefix / "share").glob(f"*/{kind}/*.{kind}")):
+            types.update(part_entries(path, kind))
     for name, entry in types.items():
         missing = [t for t in nested_types(name, entry["text"]) if t not in types]
         if missing:

@@ -165,6 +165,8 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 | [126](ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md) | A script records the README's GIFs from the real page on the mock systems; a filter in the recorder replaces this machine's names and drops the scan's other systems; the README links each GIF by an absolute raw URL | Proposed (builder's ruling) | 2026-11-30 |
 | [127](ADR-127-readme-images-by-path-full-urls-in-the-package.md) | The README names each image by its path, which GitHub draws in a private repository; the build gives the package's description full raw URLs for PyPI; replaces one ruling of 126 | Proposed (builder's ruling) | 2026-12-01 |
 | [128](ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md) | The README's GIFs are captured at 2x and drawn 1600 px wide; their captions and terminal use JetBrains Mono; adds to 126 | Proposed (builder's ruling) | 2026-12-01 |
+| [129](ADR-129-definitions-of-services-and-actions.md) | A service's and an action's parts are types of the built-in database, picked by the hash their endpoints announce; the page asks for them with `define`; amends 056, 065 and 113 | Proposed (builder's ruling) | 2026-12-01 |
+| [130](ADR-130-a-fresh-page-moves-to-a-system-with-activity.md) | A fresh page whose view stays empty for 2 s moves to the busiest system the scan found, until a click or a key; amends 066 | Proposed (builder's ruling) | 2026-12-01 |
 
 ## Distributions
 

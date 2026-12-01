@@ -46,12 +46,9 @@ On Ubuntu and Debian, pip may refuse with `externally-managed-environment`. Use 
 roslurk serve
 ```
 
-```text
-roslurk: systems list, http://127.0.0.1:8767
-```
-
-Open <http://127.0.0.1:8767>. The page lists the ROS 2 systems it finds; click one to see its live graph. Ctrl-C in
-the terminal stops it. You need no ROS environment, no Node and no build step: the install carries the page.
+Then open <http://127.0.0.1:8767> in your browser. The page lists the ROS 2 systems it finds; click one to see its
+live graph. Ctrl-C in the terminal stops it. You need no ROS environment, no Node and no build step: the install
+carries the page.
 
 | To | Run |
 |---|---|
@@ -444,8 +441,9 @@ the list.
 ## Look at the graph in a browser
 
 `roslurk serve` opens a page with the systems list: every system that `roslurk scan` finds. Beside it the page shows
-the live graph of the shell's own address (`dds:0` when `ROS_DOMAIN_ID` is unset). A click on a row draws the live
-graph of that address. The page updates by itself when a node starts or stops. In a checkout, build the page once,
+the live graph of the shell's own address (`dds:0` when `ROS_DOMAIN_ID` is unset). When that view stays empty for 2 s,
+the page moves to the system of the list with the most processes; a click or a key press stops that. A click on a row
+draws the live graph of that address. The page updates by itself when a node starts or stops. In a checkout, build the page once,
 then serve. An installed roslurk carries the page: there `roslurk serve --port 8767` is the only line you need.
 
 ```sh
@@ -454,6 +452,8 @@ pixi run web-install                        # Node packages for the page, into w
 pixi run web-build                          # builds the page into web/dist
 pixi run roslurk serve --port 8767
 ```
+
+When the page is ready, `serve` prints its address:
 
 ```text
 roslurk: systems list, http://127.0.0.1:8767
@@ -513,9 +513,9 @@ reader as one more best-effort subscription of node `_CREATED_BY_BARE_DDS_APP_`.
 
 The topic you click is counted outside the two caps, and its panel shows its live message. The page decodes the
 message. It takes the definition from the `--msgs` folders, then from the ROS install that `AMENT_PREFIX_PATH` names,
-then from roslurk's built-in set of 440 ROS 2 message types (`control_msgs`, `moveit_msgs`, `nav2_msgs` and the
-common ones, as Humble, Jazzy, Kilted and Lyrical define them), then from a smaller set inside the page. It uses a
-definition only when its type hash equals the hash the writers announce; else it shows the bytes in hex. The hash
+then from roslurk's built-in set of 440 ROS 2 message types, 128 services and 38 actions (`control_msgs`,
+`moveit_msgs`, `nav2_msgs` and the common ones, as Humble, Jazzy, Kilted and Lyrical define them), then from a smaller
+set inside the page. It uses a definition only when its type hash equals the hash the writers announce; else it shows the bytes in hex. The hash
 also picks the distribution's definition from the built-in set. A Humble writer announces no hash, so the page
 decodes it with Humble's definition, unchecked. Images, point clouds and maps are counted only on a click.
 
@@ -546,8 +546,9 @@ opens with every card, at any size; a graph too large to read whole opens at its
 - A click also opens the `Inspect` panel on the right. For a node it lists the namespace, the process (name, PID,
   host, DDS vendor and participant id), the topics it publishes and subscribes, and the services and actions it
   serves and calls. For a topic it lists the types, the writers and readers with their QoS, the rate, the live
-  message (`pause` holds it) and the type's definition down to primitives. A click on an entry selects that element,
-  and `close` clears the selection.
+  message (`pause` holds it) and the type's definition down to primitives. For an action it lists the servers, the
+  clients and the goal, result and feedback definitions; a service of a node opens to its request and response. A
+  click on any other entry selects that element, and `close` clears the selection.
 - A node whose process runs on the machine of `serve` also shows its executable in the panel, and for a Python node
   the script. The page never shows a process's other arguments: they may hold a secret.
 - The findings of [Check the wiring](#check-the-wiring) show in three places: a bar in the finding's colour on each
@@ -611,6 +612,8 @@ A fake source replays a scenario file, so it needs no ROS and no network:
 ```sh
 pixi run roslurk serve --source fake:tests/fixtures/scenario_small.json --port 8767
 ```
+
+It prints:
 
 ```text
 roslurk: fake source, http://127.0.0.1:8767
@@ -801,7 +804,7 @@ hold the page and the licence files.
 ## License
 
 roslurk is licensed under the [Apache License 2.0](https://github.com/mn297/roslurk/blob/main/LICENSE). An installed
-roslurk also holds the npm packages its page is built from and the message definitions of 40 ROS 2 message packages,
+roslurk also holds the npm packages its page is built from and the message definitions of 41 ROS 2 message packages,
 each under its own licence.
 [THIRD_PARTY_NOTICES.md](https://github.com/mn297/roslurk/blob/main/THIRD_PARTY_NOTICES.md) names each one.
 

@@ -9,8 +9,8 @@ its own licence:
 
   - the npm packages that the browser page of "roslurk serve" is built from. One
     of them, elkjs, is distributed under the Eclipse Public License 2.0;
-  - the message definitions (.msg files) of 40 ROS 2 message packages, as four
-    distributions ship them: Humble, Jazzy, Kilted and Lyrical.
+  - the definitions (.msg, .srv and .action files) of 41 ROS 2 message packages, as
+    four distributions ship them: Humble, Jazzy, Kilted and Lyrical.
 
 The file THIRD_PARTY_NOTICES.md names each of them with its version, its licence
 and where its source is, and holds each licence text.

@@ -183,6 +183,9 @@ export class GraphSession extends Emitter {
     this.requests.ask(topic)
   }
 
+  /** Ask the server for the definitions of the parts of a service or action type. */
+  define = (rosType: string) => this.requests.define(rosType)
+
   /** Name the topics in the canvas window from now on, after each drawing, pan and zoom. */
   setWindow(window: Rect, view: CardView, layout: CardLayout) {
     this.drawn = { window, view, layout }

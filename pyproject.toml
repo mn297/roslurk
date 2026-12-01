@@ -1,6 +1,6 @@
 [project]
 name = "roslurk"
-version = "0.1.1"
+version = "0.1.2"
 description = "See the live graph of a running ROS 2 system in the terminal or a browser, without joining it as a node."
 # hatch_build.py sets the readme: README.md with each image path as a full URL, since PyPI loads no relative path.
 dynamic = ["readme"]

@@ -46,6 +46,16 @@ export function systemRows(scan: ScanMessage | null, shell: string): SystemRow[]
   return [{ address: shell, shell: true, processes: '-', hosts: '-', vendors: '-', foundBy: 'shell', labels: [] }, ...rows]
 }
 
+/** Pick the address of the row with the most processes that is not in `tried`, the first of equals; null for none. */
+export function nextAddress(rows: readonly SystemRow[], tried: ReadonlySet<string>): string | null {
+  let best: { address: string; count: number } | null = null
+  for (const { address, processes } of rows) {
+    const count = Number(processes) // NaN for the `-` of a shell row that no scan filled
+    if (count > (best?.count ?? 0) && !tried.has(address)) best = { address, count }
+  }
+  return best?.address ?? null
+}
+
 /** One choice of the header picker: the address it opens and the text the list shows for it. */
 export type PickerOption = { address: string; label: string }
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  formAddress, pickerOptions, scanSentence, serverLines, startPicks, systemRows, unreadLines,
+  formAddress, nextAddress, pickerOptions, scanSentence, serverLines, startPicks, systemRows, unreadLines,
 } from './systems'
 import { START, loadScan } from './testFixtures'
 
@@ -48,4 +48,15 @@ test('W407 the header picker offers the scan rows first, then the page address, 
   expect(labels('dds:71:eno1', '  ')).toEqual(four)
   expect(labels('dds:0:lo', '', systemRows(loadScan(), 'dds:0:lo'))).toEqual(
     ['dds:0:eno1 · 1 process', 'dds:0:lo · this shell, 3 processes', 'dds:71:eno1 · 2 processes'])
+})
+
+test('W1044 the next address is the busiest row not tried yet, and none without a row that has a process', () => {
+  const rows = systemRows(loadScan(), 'dds:5')
+  const tried = new Set<string>()
+  for (const address of ['dds:0:lo', 'dds:71:eno1', 'dds:0:eno1']) {
+    expect(nextAddress(rows, tried)).toBe(address)
+    tried.add(address)
+  }
+  expect(nextAddress(rows, tried)).toBeNull()
+  expect(nextAddress(systemRows(null, 'dds:5'), new Set())).toBeNull()
 })

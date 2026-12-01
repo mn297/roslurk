@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { card, cardDrawn, hook, row, shot } from './helpers'
-import { INSPECT } from './servers'
+import { INSPECT, SERVICES } from './servers'
 
 // A click on the title lands on the card itself, not on one of its rows.
 const clickCard = (page: Page, id: string) => card(page, id).locator('.roslurk-card-title').click()
@@ -294,6 +294,45 @@ test('B310 a topic panel ends with its type as a tree of folds down to the primi
   await row(page, 'node:/robot/state_publisher', '/joint_states').click()
   await expect(page.getByTestId('message')).toContainText('position', { timeout: 5000 })
   await expect(page.getByTestId('type-tree')).toHaveCount(0)
+})
+
+test('B1040 an action shows its goal, result and feedback, a service its request and response once its fold opens', async ({ page }) => {
+  await page.goto(SERVICES)
+  await cardDrawn(page)
+  await row(page, 'node:/arm/move_group', '/move_action').click()
+  const panel = page.getByTestId('inspect')
+  const trees = panel.getByTestId('type-tree')
+  await expect(panel).toHaveAttribute('data-panel', 'action')
+  await expect(trees).toHaveCount(3)
+  await expect(trees.nth(0)).toContainText("from roslurk's built-in set (Humble)")
+  await expect(trees.nth(0).locator('[data-field="request"]')).toContainText('moveit_msgs/msg/MotionPlanRequest')
+  await expect(trees.nth(0).locator('[data-field="request.group_name"]')).toBeHidden()
+  await expect(trees.nth(2)).toBeInViewport()
+  await expect(trees.nth(1).locator('[data-field="error_code"]')).toContainText('moveit_msgs/msg/MoveItErrorCodes')
+  await expect(trees.nth(2).locator('[data-field="state"]')).toContainText('string')
+  await page.screenshot({ path: shot('inspect', 'action-parts-light') })
+
+  await clickCard(page, 'node:/arm/move_group')
+  await expect(panel).toHaveAttribute('data-panel', 'node')
+  await expect(trees).toHaveCount(0)
+  await panel.locator('[data-service="/get_ik"] > summary').click()
+  await expect(trees).toHaveCount(2)
+  await expect(trees.nth(0).locator('[data-field="ik_request"]')).toContainText('moveit_msgs/msg/PositionIKRequest')
+  await expect(trees.nth(1).locator('[data-field="solution"]')).toContainText('moveit_msgs/msg/RobotState')
+  await page.screenshot({ path: shot('inspect', 'service-parts-light') })
+  await panel.locator('[data-service="/stop"] > summary').click()
+  await expect(trees.nth(2)).toContainText('no field')
+  await panel.locator('[data-service="/get_ik"] > summary').click()
+  await expect(trees).toHaveCount(2)
+
+  await page.goto(SERVICES + '?panelType=false')
+  await cardDrawn(page)
+  await row(page, 'node:/arm/move_group', '/move_action').click()
+  await expect(panel).toContainText('moveit_msgs/action/MoveGroup')
+  await expect(trees).toHaveCount(0)
+  await clickCard(page, 'node:/arm/move_group')
+  await expect(panel).toContainText('/get_ik')
+  await expect(panel.locator('[data-service]')).toHaveCount(0)
 })
 
 test('B991 the status bar stays one line in a narrow window, with a topic selected and without', async ({ page }) => {

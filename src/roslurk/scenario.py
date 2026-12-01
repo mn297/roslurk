@@ -30,12 +30,15 @@ def frames(scenario: dict) -> list[tuple[float, RawGraph]]:
             participants.append(
                 RawParticipant(guid, (("__Hostname", FAKE_HOST), ("__Pid", str(1000 + i)), ("__ProcessName", short)))
             )
-            ends = [("pub", t, ty) for t, ty in sorted(node["pubs"].items())]
-            ends += [("sub", t, ty) for t, ty in sorted(node["subs"].items())]
+            ends = [("pub", dds_topic(t), dds_type(ty)) for t, ty in sorted(node["pubs"].items())]
+            ends += [("sub", dds_topic(t), dds_type(ty)) for t, ty in sorted(node["subs"].items())]
+            # A node serves a service by reading its requests; the reply writer adds no fact to the graph.
+            ends += [("sub", f"rq{name}Request", dds_type(ty + "_Request"))
+                     for name, ty in sorted(node.get("services", {}).items())]
             owned = []
             for counter, (direction, topic, type_name) in enumerate(ends, start=1):
                 end_guid = guid[:12] + counter.to_bytes(3, "big") + (b"\x03" if direction == "pub" else b"\x04")
-                endpoints.append(RawEndpoint(end_guid, guid, direction, dds_topic(topic), dds_type(type_name),
+                endpoints.append(RawEndpoint(end_guid, guid, direction, topic, type_name,
                                              "reliable", "volatile"))
                 owned.append(end_guid)
             claims.append(RawNodeClaim(guid, namespace or "/", short, frozenset(owned)))

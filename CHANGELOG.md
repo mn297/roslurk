@@ -2,6 +2,15 @@
 
 Each release of roslurk, the newest first.
 
+## 0.1.2 (2026-12-01)
+
+- A click on an action shows its goal, result and feedback types in the panel, and each service in a node's panel
+  opens to its request and response types. The built-in definitions now also hold 128 services and 38 actions, and
+  `--msgs` folders are read for `.srv` and `.action` files.
+- A fresh page whose view stays empty moves to the system with the most processes that the scan found, until you
+  click or press a key.
+- The README no longer shows a line that `roslurk serve` prints in a box that looks like a command.
+
 ## 0.1.1 (2026-12-01)
 
 The README opens with how to launch the browser page, and says what to do when pip refuses on Ubuntu or Debian.

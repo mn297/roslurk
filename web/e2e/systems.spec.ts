@@ -303,3 +303,30 @@ test('B412 a fresh page with no address opens the shell address beside the list 
   await expect(page.getByTestId('no-address')).toHaveCount(0)
   expect(await page.evaluate(() => history.length)).toBe(length)
 })
+
+test('B1044 a fresh page leaves an empty view for the busiest system, and stays after a key press', async ({ page }) => {
+  await listOnly(page)
+  const empty = { type: 'snapshot', schema: 2, seq: 0, source: { transport: 'dds', domain: 5 }, participants: [], nodes: [], topics: [],
+    services: [], actions: [], local: null }
+  const opened: string[] = []
+  await page.routeWebSocket(/\/ws\?on=dds(%3A|:)(5|0(%3A|:)lo)$/, (ws) => {
+    opened.push(new URL(ws.url()).searchParams.get('on')!)
+    ws.send(JSON.stringify(empty))
+  })
+  await page.goto(SYSTEMS)
+  const length = await page.evaluate(() => history.length)
+  await expect(page.locator('.roslurk-empty')).toContainText('Looking for a system that is running')
+  await expect.poll(() => query(page).get('on'), { timeout: 15000 }).toBe('dds:71:eno1')
+  expect(opened).toEqual(['dds:5', 'dds:0:lo'])
+  await expect(card(page, 'node:/demo/talker')).toBeVisible({ timeout: 5000 })
+  expect(query(page).get('systems')).toBe('1')
+  await expect(page.getByTestId('systems')).toBeVisible()
+  expect(await page.evaluate(() => history.length)).toBe(length)
+
+  await page.goto(SYSTEMS)
+  await expect(page.locator('.roslurk-empty')).toContainText('Looking for a system that is running')
+  await page.keyboard.press('Shift')
+  await expect(page.locator('.roslurk-empty')).toContainText('roslurk scan')
+  await page.waitForTimeout(4000)
+  expect(query(page).get('on')).toBe('dds:5')
+})

@@ -5,7 +5,7 @@ from importlib import resources
 from pathlib import Path
 
 from roslurk.definitions import (
-    DISTROS, MAX_FILE_BYTES, builtin_choice, builtin_text, builtin_types, find_definitions, nested_types,
+    DISTROS, MAX_FILE_BYTES, builtin_choice, builtin_text, builtin_types, find_definitions, nested_types, part_types,
     share_folders,
 )
 
@@ -148,7 +148,7 @@ def test_f320_database_entries_are_whole_hashed_and_closed():
                 missing = [n for n in nested_types(name, entry["text"]) if builtin_text(n, distro) is None]
                 assert missing == [], (name, distro)
     assert {distro: sum(distro in facts for facts in raw["packages"].values()) for distro in DISTROS} == {
-        "humble": 38, "jazzy": 40, "kilted": 40, "lyrical": 39}
+        "humble": 39, "jazzy": 41, "kilted": 41, "lyrical": 40}
     packages = {name.split("/")[0] for name in database}
     assert {"control_msgs", "controller_manager_msgs", "moveit_msgs", "pal_statistics_msgs", "trajectory_msgs",
             "tf2_msgs", "visualization_msgs", "diagnostic_msgs", "nav2_msgs"} <= packages
@@ -265,3 +265,51 @@ def test_f983_an_announced_hash_sends_every_source_in_order_and_no_hash_keeps_th
         write(folder, state, f"# {i}\n{humble}")
     many = find_definitions(state, folders, environ, [hash_of(state)])
     assert 1 + len(many.others) == 4 and all(isinstance(o, Texts) for o in many.others)
+
+
+def test_f1040_a_service_and_an_action_are_found_part_by_part_in_a_folder(tmp_path):
+    share = tmp_path / "share"
+    write(share, "arm/msg/Pose", "float64 x\n")
+    for kind, name, text in (("srv", "Get", "# ask\nPose at\n---\nbool ok  # --- is no separator here\n"),
+                             ("srv", "Empty", "---\n"), ("srv", "Cut", "bool ok\n"), ("srv", "End", "bool ok\n---"),
+                             ("action", "Move", "Pose to\n---\nint32 code\n---\narm/Pose now\n")):
+        (share / "arm" / kind).mkdir(parents=True, exist_ok=True)
+        (share / "arm" / kind / f"{name}.{kind}").write_text(text)
+
+    def texts(ros_type):
+        found = find_definitions(ros_type, [share], {})
+        assert found.source == str(share), ros_type
+        return dict(found.texts)
+
+    assert part_types("arm/srv/Get") == [("arm/srv/Get_Request",) * 2, ("arm/srv/Get_Response",) * 2]
+    assert part_types("arm/action/Move") == [
+        ("arm/action/Move_Goal", "arm/action/Move_SendGoal_Request"),
+        ("arm/action/Move_Result", "arm/action/Move_GetResult_Response"),
+        ("arm/action/Move_Feedback", "arm/action/Move_FeedbackMessage")]
+    assert part_types("arm/msg/Pose") == part_types("Pose") == []
+    pose = {"arm/msg/Pose": "float64 x\n"}
+    assert texts("arm/srv/Get_Request") == {"arm/srv/Get_Request": "# ask\nPose at\n", **pose}
+    assert texts("arm/srv/Get_Response") == {"arm/srv/Get_Response": "bool ok  # --- is no separator here\n"}
+    assert texts("arm/srv/Empty_Request") == {"arm/srv/Empty_Request": ""}
+    assert texts("arm/srv/End_Response") == {"arm/srv/End_Response": ""}
+    assert texts("arm/action/Move_Goal") == {"arm/action/Move_Goal": "Pose to\n", **pose}
+    assert texts("arm/action/Move_Result") == {"arm/action/Move_Result": "int32 code\n"}
+    assert texts("arm/action/Move_Feedback") == {"arm/action/Move_Feedback": "arm/Pose now\n", **pose}
+    for missing in ("arm/srv/Get", "arm/srv/Cut_Request", "arm/action/Move_SendGoal", "arm/srv/../Get_Request"):
+        assert find_definitions(missing, [share], {}).source is None, missing
+
+
+def test_f1041_the_database_holds_the_parts_of_services_and_actions():
+    for ros_type in ("moveit_msgs/action/MoveGroup", "moveit_msgs/srv/GetPositionIK", "std_srvs/srv/Trigger"):
+        for part, _ in part_types(ros_type):
+            assert {distro for entry in builtin_types()[part] for distro in entry["in"]} == set(DISTROS), part
+    goal = dict(find_definitions("moveit_msgs/action/MoveGroup_Goal", [], {}).texts)
+    assert "MotionPlanRequest request" in goal["moveit_msgs/action/MoveGroup_Goal"]
+    assert "moveit_msgs/msg/MotionPlanRequest" in goal
+    assert dict(find_definitions("std_srvs/srv/Trigger_Request", [], {}).texts) == {"std_srvs/srv/Trigger_Request": ""}
+
+    result = "nav2_msgs/action/NavigateToPose_Result"
+    humble, jazzy = (builtin_text(result, distro) for distro in ("humble", "jazzy"))
+    assert "error_code" in jazzy and "error_code" not in humble
+    assert dict(find_definitions(result, [], {}).texts)[result] == humble
+    assert dict(find_definitions(result, [], {}, (hash_of(result),)).texts)[result] == jazzy

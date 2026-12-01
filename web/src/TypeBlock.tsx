@@ -1,11 +1,11 @@
 /**
- * The inspect panel's type tree: the selected topic's type as folds of its fields, down to the primitives, with where
- * its definition came from and how far it is checked.
+ * The inspect panel's type trees: the selected topic's type, or each part of a service or action, as folds of its
+ * fields, down to the primitives, with where its definition came from and how far it is checked.
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { checkText } from './decode'
 import { Block } from './PanelBlock'
-import { typeTree, type TypeLine } from './typeTree'
+import { partTypes, typeTree, type TypeLine } from './typeTree'
 import { useStores } from './useSession'
 
 function TypeText({ line }: { line: TypeLine }) {
@@ -18,14 +18,14 @@ function TypeText({ line }: { line: TypeLine }) {
 }
 
 /** Draw a field with no nested type as one line, and one with a nested type as a fold that holds its fields. */
-function TypeLines({ lines }: { lines: TypeLine[] }) {
+function TypeLines({ lines, open }: { lines: TypeLine[]; open: boolean }) {
   return (
     <>
       {lines.map((line) =>
         line.children.length > 0 ? (
-          <details key={line.path} open data-field={line.path} className="roslurk-type-fold">
+          <details key={line.path} open={open} data-field={line.path} className="roslurk-type-fold">
             <summary><TypeText line={line} /></summary>
-            <div className="roslurk-type-children"><TypeLines lines={line.children} /></div>
+            <div className="roslurk-type-children"><TypeLines lines={line.children} open={open} /></div>
           </details>
         ) : (
           <div key={line.path} data-field={line.path} className={line.constant ? 'roslurk-type-line roslurk-muted' : 'roslurk-type-line'}>
@@ -37,16 +37,17 @@ function TypeLines({ lines }: { lines: TypeLine[] }) {
   )
 }
 
-/**
- * Show the selected topic's type as a tree of its fields, down to the primitives, from the definition the message block
- * uses; before the first message, from the first candidate, unchecked.
- */
-export function TypeBlock({ topic, rosType }: { topic: string; rosType: string }) {
-  const { samples, definitions: store } = useStores()
-  const subscribe = useCallback((listener: () => void) => samples.subscribe(topic, listener), [samples, topic])
-  const newest = useSyncExternalStore(subscribe, () => samples.latest(topic))
-  const type = newest?.header.ros_type ?? rosType
-  const hash = newest?.header.type_hash ?? null
+type DefinitionProps = {
+  name: string
+  type: string
+  hash: string | null
+  unread: string | null // why no message checks the definition; null when one does
+  open: boolean // whether the nested types start unfolded
+}
+
+/** Draw one type's tree under `name`, with where its definition came from. */
+function Definition({ name, type, hash, unread, open }: DefinitionProps) {
+  const { definitions: store } = useStores()
   const key = useSyncExternalStore(store.subscribe, () => store.keyOf(type, hash))
   useEffect(() => {
     void store.pick(type, hash)
@@ -59,16 +60,53 @@ export function TypeBlock({ topic, rosType }: { topic: string; rosType: string }
   else if (choice !== null) {
     const from = choice.fromServer ? `from ${choice.source ?? 'the server'}` : 'from the bundled Jazzy set'
     // The writer's own type needs no message to check it against.
-    const check = newest === undefined ? 'not checked: no message yet' : checkText(choice.pick, type, choice.announced)
+    const check = unread !== null ? `not checked: ${unread}` : checkText(choice.pick, type, choice.announced)
     head = choice.announced ? from : `${from} · ${check}`
   }
   return (
-    <Block name="definition">
+    <Block name={name}>
       <div data-testid="type-tree" className="roslurk-type-tree">
         <div><code>{type}</code></div>
         <div className={choice !== null && choice.pick.definitions === null ? 'roslurk-warn' : 'roslurk-muted'}>{head}</div>
-        {tree !== null && <TypeLines lines={tree.children} />}
+        {tree !== null && <TypeLines lines={tree.children} open={open} />}
+        {tree?.children.length === 0 && <div className="roslurk-type-line roslurk-muted">no field</div>}
       </div>
     </Block>
+  )
+}
+
+/**
+ * Show the selected topic's type as a tree of its fields, down to the primitives, from the definition the message block
+ * uses; before the first message, from the first candidate, unchecked.
+ */
+export function TypeBlock({ topic, rosType }: { topic: string; rosType: string }) {
+  const { samples } = useStores()
+  const subscribe = useCallback((listener: () => void) => samples.subscribe(topic, listener), [samples, topic])
+  const newest = useSyncExternalStore(subscribe, () => samples.latest(topic))
+  return (
+    <Definition
+      name="definition"
+      type={newest?.header.ros_type ?? rosType}
+      hash={newest?.header.type_hash ?? null}
+      unread={newest === undefined ? 'no message yet' : null}
+      open
+    />
+  )
+}
+
+/**
+ * Ask the server for a service or action type, and show each of its parts as a tree of its fields.
+ *
+ * Nested types start folded: the goal of `moveit_msgs/action/MoveGroup` would push its result off the panel.
+ */
+export function PartBlocks({ rosType }: { rosType: string }) {
+  const { define } = useStores()
+  useEffect(() => define(rosType), [define, rosType])
+  return (
+    <>
+      {partTypes(rosType).map(({ name, type }) => (
+        <Definition key={type} name={name} type={type} hash={null} unread="no message read" open={false} />
+      ))}
+    </>
   )
 }

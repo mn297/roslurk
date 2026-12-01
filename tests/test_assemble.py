@@ -1,7 +1,8 @@
+import dataclasses
 import json
 
 from roslurk import host
-from roslurk.assemble import assemble
+from roslurk.assemble import announced_hashes, assemble
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, to_wire
 
 SRC = Source("dds", 71)
@@ -174,3 +175,17 @@ def test_empty_graph_snapshot():
     obj = json.loads(to_wire(assemble(RawGraph(), Source("fake", None), 0)))
     assert obj["seq"] == 0 and obj["source"] == {"transport": "fake", "domain": None}
     assert all(obj[k] == [] for k in ("participants", "nodes", "topics", "services", "actions"))
+
+
+def test_f1042_announced_hashes_by_ros_type_and_a_snapshot_without_them():
+    p = guid("010f", 1)
+    feedback, request = "arm::action::dds_::Move_FeedbackMessage_", "arm::srv::dds_::Get_Request_"
+    plain = [end(guid("010f", 2), p, "pub", "rt/move/_action/feedback", feedback),
+             end(guid("010f", 3), p, "sub", "rt/move/_action/feedback", feedback),
+             end(guid("010f", 4), p, "sub", "rq/getRequest", request),
+             end(guid("010f", 5), p, "pub", "rt/chatter")]
+    hashed = [dataclasses.replace(e, type_hash=h) for e, h in zip(plain, ("RIHS01_b", "RIHS01_a", "RIHS01_c", None))]
+    assert announced_hashes(RawGraph(endpoints=tuple(hashed))) == {
+        "arm/action/Move_FeedbackMessage": ("RIHS01_a", "RIHS01_b"), "arm/srv/Get_Request": ("RIHS01_c",)}
+    assert announced_hashes(RawGraph(endpoints=tuple(plain))) == {}
+    assert assemble(RawGraph(endpoints=tuple(hashed)), SRC, 1) == assemble(RawGraph(endpoints=tuple(plain)), SRC, 1)

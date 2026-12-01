@@ -366,6 +366,37 @@ def test_f1005_the_announced_hash_picks_the_built_in_text_and_a_later_hash_sends
     run(scenario, observer=TapObserver())
 
 
+def test_f1044_a_define_sends_the_parts_of_a_service_or_action_of_the_graph():
+    from roslurk.definitions import builtin_text, builtin_types
+
+    action, service = "nav2_msgs/action/NavigateToPose", "std_srvs/srv/Trigger"
+    feedback = action + "_FeedbackMessage"
+    graph = frames({"frames": [{"at": 0, "nodes": [{
+        "name": "/n", "pubs": {"/go/_action/feedback": feedback}, "subs": {}, "services": {"/stop": service}}]}]})[0][1]
+    announced = next(e["in"]["jazzy"] for e in builtin_types()[action + "_Feedback"] if "jazzy" in e["in"])
+    hashed = dataclasses.replace(graph, endpoints=tuple(
+        dataclasses.replace(e, type_hash=announced) if "feedback" in e.dds_topic else e for e in graph.endpoints))
+
+    async def scenario(client, observer):
+        observer.report(hashed)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        for ros_type in ("nav2_msgs/action/Wait", action, service):  # no server of the graph has the first type
+            await ws.send_str(json.dumps({"type": "define", "schema": 1, "ros_type": ros_type}))
+        got = [await next_text(ws, "definitions") for _ in range(5)]
+        with pytest.raises((AssertionError, asyncio.TimeoutError)):
+            await next_text(ws, "rates", timeout=3 * ROUND)
+        await ws.close()
+        assert [message["ros_type"] for message in got] == [
+            action + "_Goal", action + "_Result", action + "_Feedback", service + "_Request", service + "_Response"]
+        part = got[2]
+        assert (part["source"], part["texts"][part["ros_type"]]) == (
+            "roslurk's built-in set (Jazzy, Kilted)", builtin_text(part["ros_type"], "jazzy"))
+        assert got[4]["texts"] == {service + "_Response": builtin_text(service + "_Response", "humble")}
+
+    run(scenario)
+
+
 START = Start(None, "dds:5", (Interface("eno1", True), Interface("lo", False)), True, 10)
 
 

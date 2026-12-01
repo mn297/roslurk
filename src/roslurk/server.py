@@ -9,7 +9,8 @@ socket gets the `history` message, every socket the `changes` message of each ne
 topics on its socket: its selected topic (`inspect`) and the topics in its canvas window
 (`watch`). The server taps those topics inside the rate budget, sends
 each naming page its rates once per second, the definitions of its selected topic's type once,
-and at most 10 samples per second of that topic. Every other inbound frame is dropped.
+and at most 10 samples per second of that topic. It answers a `define` of a service or action type
+of the graph with the definitions of its parts. Every other inbound frame is dropped.
 """
 
 import asyncio
@@ -28,8 +29,9 @@ from typing import TextIO, cast
 from aiohttp import WSCloseCode, WSMsgType, hdrs, web
 
 from roslurk.address import Address, format_address, parse_address
+from roslurk.assemble import announced_hashes
 from roslurk.budget import Held, Request, admit
-from roslurk.definitions import find_definitions
+from roslurk.definitions import find_definitions, part_types
 from roslurk.doctor import CHECKS, diagnose
 from roslurk.feed import HISTORY_COUNT, History, SnapshotFeed
 from roslurk.host import processes_of
@@ -37,6 +39,7 @@ from roslurk.messages import (
     PAGE_TEXT_MAX,
     REFUSED_TEXT_MAX,
     Budget,
+    Define,
     Definitions,
     Inspect,
     RateEntry,
@@ -352,13 +355,14 @@ class _Ledger:
 class _TapDesk:
     """Choose the taps a hub's pages name inside what the ledger leaves, and pace each page's rates and samples."""
 
-    def __init__(self, observer: Observer, snapshot: Callable[[], Snapshot], ledger: _Ledger,
+    def __init__(self, observer: Observer, snapshot: Callable[[], Snapshot], raw: Callable[[], RawGraph], ledger: _Ledger,
                  spawn: Callable[[Coroutine], asyncio.Task], msgs: Sequence[str], subscribe: bool,
                  environ: Mapping[str, str], *, rates_every: float, samples_every: float):
         can_tap = hasattr(observer, "set_taps") and hasattr(observer, "tap_report")
         self.taps: TopicTaps | None = cast(TopicTaps, observer) if subscribe and can_tap else None
         self.pages: dict[web.WebSocketResponse, _Page] = {}  # in connection order
         self._snapshot = snapshot  # the hub's newest snapshot
+        self._raw = raw  # the hub's newest raw graph, which holds the hashes the endpoints announce
         self._ledger = ledger
         self._spawn = spawn
         self._rates_every = rates_every
@@ -383,10 +387,13 @@ class _TapDesk:
         self._ledger.close(self)
 
     def on_page_message(self, ws: web.WebSocketResponse, text: str) -> None:
-        """Keep a valid `inspect` or `watch` as the socket's request, admit again and answer it at once."""
+        """Keep a valid `inspect` or `watch` as the socket's request, admit again and answer it; answer a `define`."""
         message = read_page_message(text)
         page = self.pages.get(ws)
         if message is None or page is None:
+            return
+        if isinstance(message, Define):
+            self._send_parts(page, message.ros_type)
             return
         if isinstance(message, Inspect):
             if message.topic != page.request.selected:
@@ -449,14 +456,27 @@ class _TapDesk:
         else:
             # The hashes the topic's writers announce pick the built-in text; a Humble writer announces none.
             tap = self._report.taps.get(topic.name)
-            key = ros_type, tap.type_hashes if tap else ()
-            if key not in self._definitions:
-                self._definitions[key] = find_definitions(ros_type, self._msgs, self._environ, key[1])
-            definitions = self._definitions[key]
+            definitions = self._find(ros_type, tap.type_hashes if tap else ())
         if page.sent_types.get(ros_type) == definitions:
             return
         page.sent_types[ros_type] = definitions
         page.outbox.put(f"definitions {ros_type}", definitions_json(definitions))
+
+    def _send_parts(self, page: _Page, ros_type: str) -> None:
+        """Send the definitions of each part of a service or action type, when the snapshot holds that type."""
+        snapshot = self._snapshot()
+        if not any(ros_type in item.types for item in (*snapshot.services, *snapshot.actions)):
+            return
+        hashes = announced_hashes(self._raw())
+        for part, announced in part_types(ros_type):
+            definitions = self._find(part, hashes.get(announced, ()))
+            page.outbox.put(f"definitions {part}", definitions_json(definitions))
+
+    def _find(self, ros_type: str, hashes: tuple[str, ...]) -> Definitions:
+        key = ros_type, hashes
+        if key not in self._definitions:
+            self._definitions[key] = find_definitions(ros_type, self._msgs, self._environ, hashes)
+        return self._definitions[key]
 
     def send_samples(self) -> None:
         """Send each page the newest sample of its selected topic, when the tap holds one it has not sent."""
@@ -571,7 +591,7 @@ class _Hub:
         self._raw = RawGraph()
         self._timer: asyncio.TimerHandle | None = None
         self._tasks: set[asyncio.Task] = set()
-        self.desk = _TapDesk(observer, lambda: self.snapshot, ledger, self._spawn, msgs, subscribe, environ,
+        self.desk = _TapDesk(observer, lambda: self.snapshot, lambda: self._raw, ledger, self._spawn, msgs, subscribe, environ,
                              rates_every=rates_every, samples_every=samples_every)
 
     def replay(self, recording: str, frames: Sequence[tuple[float, Snapshot]]) -> None:

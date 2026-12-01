@@ -6,14 +6,14 @@
  * entry under the pointer sets the light store's hover, as a row on the canvas does, and an entry lights while the
  * hovered element lights what it names.
  */
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { ActionItem, CardRef, EndFacts, NamedType, PanelFacts, ProcessBlock, Qos, TopicItem } from './facts'
 import { MessageBlock } from './MessageBlock'
 import { Block } from './PanelBlock'
 import { bytesText, rateText } from './rates'
 import type { Settings } from './settings'
 import { plural } from './text'
-import { TypeBlock } from './TypeBlock'
+import { PartBlocks, TypeBlock } from './TypeBlock'
 import { useStores } from './useSession'
 
 /** px, the width of the side column while the panel shows, by `panelWidth`. */
@@ -118,15 +118,30 @@ function Actions({ name, items }: { name: string; items: ActionItem[] }) {
   )
 }
 
-function Named({ name, items }: { name: string; items: NamedType[] }) {
+/** Draw one service as a closed fold; the server is asked for its types only once it opens. */
+function ServiceFold({ item }: { item: NamedType }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="roslurk-fact-item roslurk-type-fold" data-service={item.name} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary><code>{item.name}</code> <span className="roslurk-muted">{item.type}</span></summary>
+      {open && item.type.split(', ').map((type) => <PartBlocks key={type} rosType={type} />)}
+    </details>
+  )
+}
+
+function Services({ name, items, types }: { name: string; items: NamedType[]; types: boolean }) {
   if (items.length === 0) return null
   return (
     <Block name={name}>
-      {items.map((item) => (
-        <div key={item.name} className="roslurk-fact-item">
-          <code>{item.name}</code> <span className="roslurk-muted">{item.type}</span>
-        </div>
-      ))}
+      {items.map((item) =>
+        types ? (
+          <ServiceFold key={item.name} item={item} />
+        ) : (
+          <div key={item.name} className="roslurk-fact-item">
+            <code>{item.name}</code> <span className="roslurk-muted">{item.type}</span>
+          </div>
+        ),
+      )}
     </Block>
   )
 }
@@ -169,8 +184,8 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Topics name="subscribes" items={facts.subscribes} />
           {facts.services !== null && (
             <>
-              <Named name="serves" items={facts.services.serves} />
-              <Named name="calls" items={facts.services.calls} />
+              <Services name="serves" items={facts.services.serves} types={settings.panelType} />
+              <Services name="calls" items={facts.services.calls} types={settings.panelType} />
               <Actions name="action server" items={facts.services.actionsServed} />
               <Actions name="action client" items={facts.services.actionsCalled} />
             </>
@@ -223,6 +238,7 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Block name="type">{facts.types.map((type) => <div key={type}><code>{type}</code></div>)}</Block>
           <Titles name="servers" titles={facts.servers} />
           <Titles name="clients" titles={facts.clients} />
+          {settings.panelType && facts.types.length > 0 && <PartBlocks key={facts.name} rosType={facts.types[0]} />}
         </>
       )
     case 'pair':
@@ -242,8 +258,8 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
 }
 
 /**
- * Show the facts of the selected element, with a close button that clears the selection; a topic also shows its rate
- * and its live message from the page's stores, while their settings are on.
+ * Show the facts of the selected element, with a close button that clears the selection; a topic also shows its rate,
+ * its live message and its type, and an action its parts, from the page's stores, while their settings are on.
  */
 export function InspectPanel({ facts, settings, onSelect, onClose }: PanelProps) {
   const lit = settings.panelLit

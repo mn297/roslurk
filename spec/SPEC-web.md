@@ -28,6 +28,8 @@ keeps a history of its snapshots, the page draws their changes on a timeline and
 Specified for `early-rows` on 2026-11-30: `GET /api/scan` streams the scan's partial results, `serve` remembers the
 last finished scan, and the systems list fills as the scan finds things (R1030 to R1036,
 [ADR-123](../docs/decisions/ADR-123-serve-streams-the-scan-and-remembers-the-last-one.md)).
+Specified for `release` on 2026-12-01: an action's panel and a node's services show their definitions (R1040 to R1043,
+[ADR-129](../docs/decisions/ADR-129-definitions-of-services-and-actions.md)).
 [../tasks/plan.md](../tasks/plan.md) lists the steps of each slice.
 
 ## Objective
@@ -568,7 +570,8 @@ Rules:
     `distros`, `["humble", "jazzy", "kilted", "lyrical"]`; `packages`, each package name to its `version`,
     `licences` and `urls` per distribution; and `types`, each `pkg/msg/Name` to a list with one entry per distinct
     `.msg` text. An entry has the whole `text` and `in`: each distribution with that text, mapped to the RIHS01 hash
-    it gives the type, or null for Humble, which has no hashes. 440 types, 485 texts, 103 253 bytes.
+    it gives the type, or null for Humble, which has no hashes. 440 types, 485 texts, 103 253 bytes; from
+    R1041 also 256 parts of 128 services and 114 parts of 38 actions, 950 texts and 145 163 bytes in all.
   - `builtin_choice(ros_type, hashes)` names the distributions whose text fits the RIHS01 hashes that the topic's
     writers announce, oldest first: those that give the type one of the hashes; with a hash that none gives, the
     newest distribution that holds the type; with no hash, the oldest that holds it. Humble's writers announce no
@@ -1111,6 +1114,64 @@ the candidate it took. With no announced hash the page takes the first candidate
 | W983 | a `definitions` message whose first candidate is `int32 data` and whose `others` holds `string data`, both `std_msgs/msg/String`; the announced Jazzy hash of `String` | `DefinitionStore.pick` | the second candidate, `fromServer` true, its source; with no hash, the first | R983 |
 | B991 | the server on port 8797, a window 1100 px wide; then 960 px wide | read the box of each part of the status bar; click the `/chatter` row of the talker; read them again | each part is at most 24 px high and `fit` ends inside the window, before and after the click; the counts are as wide after the click as before; at 960 px the counts' text is wider than their box, and `fit` still ends inside the window | R991 |
 
+### Definitions of services and actions (R1040 to R1043, `release`)
+
+Specified 2026-12-01, on the owner's report that `/move_action` shows no definition. The ruling is
+[ADR-129](../docs/decisions/ADR-129-definitions-of-services-and-actions.md), proposed.
+
+**Parts.** `definitions.PARTS` lists the parts of each kind with the type whose hash the endpoints announce, and
+`part_types(ros_type)` names them; it is empty for a message type:
+
+| Type | Part, as shown | Part's type | Type whose hash the endpoints announce |
+|---|---|---|---|
+| `pkg/srv/X` | `request` | `pkg/srv/X_Request` | the same |
+| `pkg/srv/X` | `response` | `pkg/srv/X_Response` | the same |
+| `pkg/action/X` | `goal` | `pkg/action/X_Goal` | `pkg/action/X_SendGoal_Request` |
+| `pkg/action/X` | `result` | `pkg/action/X_Result` | `pkg/action/X_GetResult_Response` |
+| `pkg/action/X` | `feedback` | `pkg/action/X_Feedback` | `pkg/action/X_FeedbackMessage` |
+
+**Lookup (R1040).** In a folder, a part is a section of `<folder>/pkg/srv/X.srv` or `<folder>/pkg/action/X.action`,
+split at each line that is exactly `---`, as rosidl splits it. A file with another number of sections is passed over.
+A bare nested name is `pkg/msg/Name`. The order of the sources and the rules on hashes are those of R335, R983 and
+R1006.
+
+**Database (R1041).** `tools/build_msgdb.py` also reads every `srv/*.srv` and `action/*.action` of the packages. A
+part's entry holds its section's text and the hash of the fourth column above, which the `.json` of its file lists;
+null for Humble. It stops on a file with another number of sections. `std_srvs` joins the packages.
+
+**Asking (R1042).** `RawEndpoint.type_hash` is the RIHS01 hash the endpoint announces, or None.
+`assemble.announced_hashes(raw)` maps each endpoint's ROS type to the hashes announced for it, sorted. On
+`define {ros_type}` the server sends one `definitions` message per part, with the candidates of R983 for the hashes
+of the part's announced type. It sends nothing when no service and no action of its snapshot has that type. A
+`define` opens no tap and does not make the page one that gets `rates`.
+
+**Panel (R1043).** While `panelType` is on, an action's panel ends with one block per part of its first type, named
+`goal`, `result` and `feedback`: the part's type, where its definition came from, and its tree, with each nested type
+a fold closed at the start. A part with no field says `no field`. In a node's panel each entry of `serves` and `calls` is a closed fold; open, it holds the blocks
+`request` and `response` of each of the service's types. The page sends `define` when a block first draws, and again
+after each reopen of the socket. With `panelType` off, both look as before.
+
+#### Requirements and tests of services and actions
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1040 | **Lookup of a part.** `find_definitions` SHALL find a part's text and its nested types in the folders' `.srv` and `.action` files and in the built-in database, by the rules of Design | F1040 | built, passing (F1040) 2026-12-01 |
+| R1041 | **Parts in the database.** The database SHALL hold the parts of every `.srv` and `.action` file of its packages, `std_srvs` among them, with the hash Design names | F1041, F320, S308, S1011, S1040 | built, passing (F1041, F320, S308, S1011, S1040) 2026-12-01 |
+| R1042 | **Asking.** On a `define` of a type of its snapshot the server SHALL send one `definitions` message per part, picked by the hashes the endpoints announce, and SHALL send nothing for any other type | F1042, F1043, F1044, S1040 | built, passing (F1042, F1043, F1044, S1040) 2026-12-01 |
+| R1043 | **Panel.** The page SHALL draw an action's and a service's parts as Design says, and SHALL send `define` again after a reopen | W1040, W1041, B1040 | built, passing (W1040, W1041, B1040) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1040 | a temp `share/` folder with a `.srv`, an `.action` with a nested message, and a `.srv` with no `---` | `part_types`; `find_definitions` of each part; of `pkg/srv/X` itself | each part's own section, the nested message, `source` the folder; nothing for the file with no `---` nor for `pkg/srv/X` | R1040 |
+| F1041 | the database | the parts of `moveit_msgs/action/MoveGroup`, `moveit_msgs/srv/GetPositionIK`, `std_srvs/srv/Trigger`; `nav2_msgs/action/NavigateToPose_Result` by the announced hash | each held with its nested types; Humble's and Jazzy's text of the result differ, and Jazzy's announced hash picks Jazzy's | R1041 |
+| F1042 | a raw graph with endpoints of one service and one action, with and without hashes | `announced_hashes`; `assemble` | the hashes by ROS type, sorted; the snapshot equals that of the same graph with no hash | R1042 |
+| F1043 | page texts | `read_page_message` of a `define`, and of ones with no `ros_type`, an empty, a long and a non-string one | `Define`; None for the others | R1042 |
+| F1044 | a hub whose graph holds an action and a service, its feedback endpoint announcing Jazzy's hash | `define` of the action, of the service and of a type not in the graph | three and two `definitions`, the feedback from Jazzy's text; none for the third; no `rates` | R1042 |
+| W1040 | the types of an action, a service and a message; the texts of `std_srvs/srv/Trigger_Request` | `partTypes`; `definitionsFromTexts` and `typeTree` | the parts by name; none for the message; a tree with no field | R1043 |
+| W1041 | `PageRequests` | `define` twice, then `resend` | each `define` sent at once, and each type once more on the resend, before `inspect` | R1043 |
+| B1040 | `scenario_services.json` on port 8789: a node that serves `/get_ik` (`moveit_msgs/srv/GetPositionIK`) and the action `/move_action` | click the action's row; click the node's card and open the fold; the same with `panelType=false` | `goal`, `result`, `feedback` in one window, with `request moveit_msgs/msg/MotionPlanRequest` folded; `request` and `response` only after the click; no fold and no part | R1043 |
+| S1040 | bench domain 71: the Fibonacci action server on Cyclone DDS, the talker on Fast DDS | `serve --on 71`; `define` of `rcl_interfaces/srv/DescribeParameters`; then an observer reads the endpoints | `definitions` of the request and the response, `source` `roslurk's built-in set (Jazzy, Kilted, Lyrical)`; each service and action endpoint of both vendors has a RIHS01 `type_hash` | R1041, R1042 |
+
 ### Wire types (R22)
 
 `wire.ts` holds the snapshot types of [SPEC-snapshot.md](SPEC-snapshot.md) in TypeScript, with the same snake_case
@@ -1599,7 +1660,7 @@ and no elkjs. The first value of each row is the default.
 | `panelServices` | `true`, `false` | the panel's services and actions of a node |
 | `panelRate` | `true`, `false` | the panel's rate line of a topic |
 | `panelMessage` | `true`, `false` | the panel's live message of a topic |
-| `panelType` | `true`, `false` | the panel's type tree of a topic, down to primitives (R333) |
+| `panelType` | `true`, `false` | the panel's type tree of a topic, down to primitives (R333), and of an action's and a service's parts (R1043) |
 | `msgView` | `tree`, `json` | a message as indented fields, or as JSON text |
 | `arrayCap` | `20`, `100`, `0` | the items shown per array; 0 shows all |
 | `panelLit` | `true`, `false` | a panel entry lights while the element under the pointer lights it (R331) |
@@ -2063,7 +2124,7 @@ ten after `minimapSize`, in the settings panel's last group, `Inspect`. The firs
 | `panelServices` | `true`, `false` | a node's services and actions |
 | `panelRate` | `true`, `false` | a topic's rate, bytes per second and matched writers |
 | `panelMessage` | `true`, `false` | a topic's live message |
-| `panelType` | `true`, `false` | a topic's type as a tree of its fields, down to primitives (R333, after `panelMessage`) |
+| `panelType` | `true`, `false` | a topic's type as a tree of its fields, down to primitives (R333, after `panelMessage`); from R1043 also an action's and a service's parts |
 | `msgView` | `tree`, `json` | a message as indented fields, or as JSON text |
 | `arrayCap` | `20`, `100`, `0` | the items shown per array; 0 shows all |
 | `panelLit` | `true`, `false` | a panel entry lights while the element under the pointer lights it (R331) |
@@ -2362,6 +2423,15 @@ on a `serve` whose `start.address` is null opens `start.shell` in the main area 
 it rewrites its URL with `history.replaceState` to hold `on=<shell>` and `systems=1`, every other key kept, so Back
 has no extra entry and a reload shows the same page. The list shows beside the graph and starts its scan, as before.
 In a shell with no `ROS_DOMAIN_ID` and no `CYCLONEDDS_URI`, `start.shell` is `dds:0`.
+
+Move to activity (R1044, [ADR-130](../docs/decisions/ADR-130-a-fresh-page-moves-to-a-system-with-activity.md)). The owner
+on 2026-12-01: "we should open main view to the view with activity when launch browser in case user see empty and let
+down at start". A page that R431 opened seeks until its view shows a node or a topic, a pointer goes down or a key is
+pressed. While it seeks and its view has been empty for 2 s, it moves to `nextAddress(rows, tried)`: of the rows with a
+process, the one with the most that it has not shown, the first of equals. With none left and no scan running, it
+returns to the shell's address. A view is empty when it shows no node and no topic, or is refused. A move rewrites the
+URL in place (`on`, `systems=1`). While the page seeks and may still move, the empty view reads
+`Nothing seen on SOURCE yet. Looking for a system that is running.`
 
 Refused (R422). On a `refused` message the page draws no graph. It shows a notice, `data-testid="refused"`, with the
 message's `text` and a button `Systems list` that shows the left panel. For `busy`, the page keeps the 2 s reconnect
@@ -3140,6 +3210,7 @@ Risks and their guards:
 | R429 | **Header picker.** The graph page's header SHALL show its address as a button that opens a text field and a list whose top choices are the systems table's rows, SHALL switch the graph in place to a picked option or to a typed text on Enter, SHALL stay usable while a scan runs, and SHALL start the first scan when it opens | W407, B410, B411 | built, passing (W407, B410, B411) 2026-11-23 |
 | R430 | **The panel stays.** When the user clicks a row's address or presses `Open`, the page SHALL keep the left panel shown, also on a page that had no address | B409 | built, passing (B409) 2026-11-23 |
 | R431 | **Open on the shell.** When a page with no `on` loads on a `serve` whose `start.address` is null, the page SHALL rewrite its URL in place to hold `on=<start.shell>` and `systems=1` and SHALL show the graph of `start.shell` beside the systems list | B409, B412 | built, passing (B409, B412) 2026-11-23 |
+| R1044 | **Move to activity.** A fresh page whose view stays empty SHALL move in place to the busiest system of the scan it has not shown, by the rules of Design, and SHALL stay where it is after a click or a key press, or once its view is not empty | W1044, B1044 | built, passing (W1044, B1044) 2026-12-01 |
 | R432 | **Give way.** If a socket names an address on a domain that an open hub with another key holds, and that hub has no socket, then the server SHALL stop that hub at once and open the named address. A later socket on the start key SHALL open it again as the start hub | F420, S404, B413 | built, passing (F420, S404, B413) 2026-11-23 ([ADR-067](../docs/decisions/ADR-067-idle-hub-gives-way.md)) |
 | R433 | **Busy wait.** If the hub that holds the domain has a socket, then the server SHALL wait up to `BUSY_WAIT_SECONDS` for its last socket to close and SHALL open the named address when it does, before it answers `busy` | F421, B413 | built, passing (F421, B413) 2026-11-23 |
 | R434 | **Waiting state.** From a `busy` frame to the next snapshot, `connect` SHALL report the state `waiting`, and the status bar SHALL read `waiting for the domain, retrying every 2 s` | W408 | built, passing (W408) 2026-11-23 |
@@ -3299,7 +3370,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | F317 | no `--msgs` folder and no `AMENT_PREFIX_PATH`; then F313's temp folders | `find_definitions("control_msgs/msg/JointTrajectoryControllerState", ...)` | the folders alone lack it; with the database: `source` `roslurk's built-in Jazzy set`; `texts` hold the type and its nine nested types (`std_msgs/msg/Header`, `builtin_interfaces/msg/Time`, `builtin_interfaces/msg/Duration`, `trajectory_msgs/msg/JointTrajectoryPoint`, `trajectory_msgs/msg/MultiDOFJointTrajectoryPoint`, and `Transform`, `Twist`, `Vector3`, `Quaternion` of `geometry_msgs`), each text equal to the database's | R315, R335 |
 | F318 | a temp `share/` folder with its own `std_msgs/msg/Header.msg` and `control_msgs/msg/JointTrajectoryControllerState.msg` | `find_definitions` of that type; then of `sensor_msgs/msg/Imu` | the type and `Header` come from the folder, `source` the folder; `builtin_interfaces/msg/Time` and the other nested types from the database. `Imu`: `source` `roslurk's built-in Jazzy set`, with the folder's `Header` | R335 |
 | F319 | the database's cache cleared; F318's folder | `find_definitions` of a type the folder holds with all its nested types; then of two database types | no read of the file after the first call; one read after the other two | R335 |
-| F320 | the database file | load it as the package carries it (`importlib.resources`) | `schema` 2 and the four `distros`; over 400 types; each type's entries have distinct texts and name each distribution once; a hash is null for Humble and a `RIHS01_<64 hex>` for the others; every `nested_types` of an entry is held by each of the entry's distributions; `packages` holds 38, 40, 40 and 39 packages (changed with R1006); every text is under 64 KiB; it holds the packages `control_msgs`, `controller_manager_msgs`, `moveit_msgs`, `pal_statistics_msgs`, `trajectory_msgs`, `tf2_msgs`, `visualization_msgs`, `diagnostic_msgs`, `nav2_msgs` | R336 |
+| F320 | the database file | load it as the package carries it (`importlib.resources`) | `schema` 2 and the four `distros`; over 400 types; each type's entries have distinct texts and name each distribution once; a hash is null for Humble and a `RIHS01_<64 hex>` for the others; every `nested_types` of an entry is held by each of the entry's distributions; `packages` holds 39, 41, 41 and 40 packages (changed with R1006 and R1041); every text is under 64 KiB; it holds the packages `control_msgs`, `controller_manager_msgs`, `moveit_msgs`, `pal_statistics_msgs`, `trajectory_msgs`, `tf2_msgs`, `visualization_msgs`, `diagnostic_msgs`, `nav2_msgs` | R336 |
 | F321 | the database; `tests/fixtures/type_hashes.json` | compare the hash of each type the table holds | all 203 types are entries; each Jazzy hash equals the table's | R336 |
 | F1003 | the database | `builtin_choice` and `find_definitions` of `sensor_msgs/msg/Range` with no hash, with Jazzy's hash, with a hash of 64 zeros; `builtin_choice` of `nav2_msgs/msg/Trajectory` and of an unknown type; `find_definitions` of `control_msgs/msg/PidState` with Jazzy's and with Kilted's hash | Humble's text, with no `float32 variance`, from `roslurk's built-in set (Humble)`; Jazzy's text from `(Jazzy, Kilted, Lyrical)`; the newest, `(Lyrical)`; `("kilted",)` and `()`; `(Jazzy)` with `p_error` and `(Kilted, Lyrical)` without | R1006 |
 | F1004 | the database | `find_definitions` of `control_msgs/msg/JointTrajectoryControllerState` with no hash and with Jazzy's hash | every text of the first is Humble's, every text of the second Jazzy's, and the two root texts differ | R1006 |
@@ -3307,7 +3378,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | F322 | temp folders: an isolated install (`install/a/share/a/msg/A.msg`, `install/b/share/b/msg/B.msg`, a file `install/setup.bash`); a merged install (`merged/share/c/msg/C.msg`); a plain `share/` folder; an empty folder | `share_folders`; `find_definitions("b/msg/B", [install])` | `[install/a/share, install/b/share]`; `[merged/share]`; the plain folder as given; the empty folder as given; then the `AMENT_PREFIX_PATH` folders; `B` found with `source` `install/b/share` | R337 |
 | F324 | `TapObserver`; topic `/a` of `std_msgs/msg/String` | `inspect /a`; read `definitions`; then set the tap report's `definitions` to `{std_msgs/msg/String: ((std_msgs/msg/String, "string data\n"),)}`; read for 4 rounds, then 3 rounds more | first the built-in set's texts with `announced` false; then the writer's texts with `source` `the type the writer announces` and `announced` true; then no third `definitions` | R340 |
 | S308 | the four `msgdb` environments | `tools/build_msgdb.py part DISTRO` in each with `pixi run -e ENVIRONMENT`, then `merge` into a temp file | the file equals `src/roslurk/ros_msgs.json.gz` byte for byte (changed with R1006: one environment and `jazzy_msgs.json.gz` before) | R336, R1006 |
-| S1011 | the `msgdb-rolling` environment | `part rolling`; compare each type's hash with the hashes the database holds for the type | over 400 types, and none with a hash the database lacks | R1006 |
+| S1011 | the `msgdb-rolling` environment | `part rolling`; compare each type's hash with the hashes the database holds for the type | over 400 types, and none with a hash the database lacks but the two parts of `rosbag2_interfaces/srv/GetSubscribedTopics`, a service only Rolling has (changed with R1041) | R1006 |
 | S309 | bench domain 71: the talker; `serve --on 71 --msgs <bench prefix>` with no `AMENT_PREFIX_PATH`; then `serve --on 71` with no `--msgs` and no `AMENT_PREFIX_PATH` | a WebSocket client sends `inspect "/chatter"` to each | first a `definitions` of `std_msgs/msg/String` whose `source` is `<bench prefix>/share`; then one whose `source` is `roslurk's built-in set (Jazzy, Kilted, Lyrical)` (the name changed with R1006), with the same text as the bench's `String.msg` | R335, R337 |
 | C301 | bench domain 72: one plain `cyclonedds` process writing 50 topics at 100 Hz that announce the tap's own layout, a type with no field (R334 of SPEC-observer), so they match, each message a `sequence<uint8>` of bytes; `serve --on 72` as a child; a client watching the 50 topics | 10 s after 5 s of warm-up | record the CPU percent of one core of the `serve` process, from `/proc/<pid>/stat`; no threshold. The spike's counting alone took 2.0% at 5000 msg/s | [ADR-055](../docs/decisions/ADR-055-rate-budget.md) |
 | C303 | S304's setup | the client sends `inspect "/chatter"` | record the ms to the first `sample` frame; no threshold. The talker publishes once per second, so it likely reads up to about 1000 | R314 |
@@ -3376,6 +3447,8 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | B407 | the server on port 8799, `/?systems=1`, the settings panel open | drag `resize-left` 100 px right; drag `resize-right` 80 px left; press ArrowRight on `resize-right`; double-click both handles | the left panel 540 px wide; the side column 340 px; then 324 px; then 440 px and 260 px; the canvas fills the rest each time | R428 |
 | B409 | the server on port 8796, its `/api/start` answer changed in the browser to `address` null, as a `serve` with no `--on` answers | open `/`; click `dds:71:eno1` in the list | the left panel and the graph of `dds:5` show first (before R431: `no-address`); after the click the URL holds `on=dds:71:eno1` and `systems=1`, the left panel still shows, the cards draw and the picker holds `dds:71:eno1` | R430 |
 | B412 | B409's server and changed `/api/start`; `?layout=tiles` | open `/?layout=tiles`; read the URL and the history length; go Back | the URL holds `on=dds:5`, `systems=1` and `layout=tiles`; the picker holds `dds:5`; the cards of `scenario_small.json` draw beside the list; no `no-address`; the scan sentence shows; the history length is the one at load, so Back leaves the page | R431 |
+| W1044 | `systemRows` of `scan_networks.json` with shell `dds:5` | `nextAddress` with nothing tried; with each answer tried in turn; with no scan | `dds:0:lo` (3 processes), `dds:71:eno1` (2), `dds:0:eno1` (1), then null; null | R1044 |
+| B1044 | B409's server and changed `/api/start`; the sockets of `dds:5` and `dds:0:lo` answered in the browser with an empty snapshot | open `/` and touch nothing; then again with a key press on the empty view | the view of `dds:5` says `Looking for a system that is running`; then `dds:0:lo`, then `dds:71:eno1` with the cards drawn, `systems=1` and the history length at load; with the key press the URL still holds `on=dds:5` after 4 s and the view names `roslurk scan` | R1044 |
 | B410 | the server on port 8796, `/?on=dds:71:eno1`, the panel hidden | click the header's address; pick `dds:0:eno1`; open the picker, type `abc` and Enter; open it, type `dds:0` and click the option `dds:0:eno1` | the list's options read `dds:5 · this shell`, `dds:0:eno1 · 1 process`, `dds:0:lo · 3 processes`, `dds:71:eno1 · 2 processes`, the last `aria-selected`; the pick draws the cards of `dds:0:eno1`, the URL holds no `systems` and the panel stays hidden; `abc` shows `bad address 'abc'` and the button reads `abc`; typing `dds:0` leaves two options, `dds:0:eno1` and `dds:0:lo`; the pick draws the cards again | R429 |
 | B411 | the server on port 8796, `/?on=dds:71:eno1`; the browser holds each `/api/scan` answer until the test lets it go | wait 1 s; click the header's address; pick `dds:5` while the scan runs; let the scan go; pick `dds:0:eno1` | no `/api/scan` before the click, one after it; `scanning` shows; the options are `dds:5 · this shell` and `dds:71:eno1`; the pick draws the cards of `dds:5` while `scanning` still shows; after the scan, four options and no `scanning`; the second pick draws its cards; one `/api/scan` in all | R429 |
 | B408 | the server on port 8796, `/?systems=1` | mark `window`; click `dds:71:eno1`; then `dds:0:eno1`; then go Back | each click draws cards, the header names its address, the mark stays (no reload), the panel shows its rows, and the page sent one `GET /api/scan` in all; Back shows `dds:71:eno1` | R427 |

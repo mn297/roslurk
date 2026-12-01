@@ -12,9 +12,10 @@ import { GraphSession } from './session'
 import { patchHook } from './testHook'
 import type { TimelineStore } from './timelineStore'
 
-/** The stores one graph page reads: the session's five and the page's light store. */
+/** The stores one graph page reads, the session's five and the page's light store, and how a panel asks for a type. */
 export type PageStores = {
   rates: RateStore; samples: SampleStore; definitions: DefinitionStore; doctor: DoctorStore; timeline: TimelineStore; lights: LightStore
+  define: (rosType: string) => void
 }
 
 /** The graph page's stores; each card, row, slot, table row, panel and legend entry reads its own through it. */

@@ -100,6 +100,15 @@ def assemble(raw: RawGraph, source: Source, seq: int) -> Snapshot:
     )
 
 
+def announced_hashes(raw: RawGraph) -> dict[str, tuple[str, ...]]:
+    """Map each endpoint's ROS type, such as `pkg/srv/X_Request`, to the RIHS01 hashes announced for it, sorted."""
+    found: dict[str, set[str]] = defaultdict(set)
+    for ep in raw.endpoints:
+        if ep.type_hash is not None:
+            found[ros_type(ep.dds_type)].add(ep.type_hash)
+    return {name: tuple(sorted(hashes)) for name, hashes in found.items()}
+
+
 def participant(raw: RawParticipant) -> Participant:
     props = dict(raw.properties)
     host = props.get("__Hostname")

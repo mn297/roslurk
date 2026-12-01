@@ -1,7 +1,7 @@
 """Every JSON document beside the snapshot: what a page sends, what the server sends back, and what `--json` prints.
 
-A page sends `inspect` (its selected topic) and `watch` (the topics in its canvas window) as
-JSON text. The server answers with `rates` and `definitions` as JSON text, and with each sample of
+A page sends `inspect` (its selected topic), `watch` (the topics in its canvas window) and
+`define` (a service or action type it shows) as JSON text. The server answers with `rates` and `definitions` as JSON text, and with each sample of
 the selected topic as one binary frame: a 4-byte header length, a JSON header and the message's
 CDR bytes untouched. Before it opens, a page reads `start` from `GET /api/start`; a socket the
 server will not serve gets one `refused` frame, then closes. The command line prints `summary`,
@@ -40,7 +40,7 @@ SCHEMAS: dict[str, int] = {
 }
 # The versions roslurk takes of each message type it reads: a saved file or a page may be older than this roslurk.
 READS: dict[str, frozenset[int]] = {
-    "snapshot": SNAPSHOT_READS, "inspect": frozenset({1}), "watch": frozenset({1}), "frame": frozenset({1}),
+    "snapshot": SNAPSHOT_READS, "inspect": frozenset({1}), "watch": frozenset({1}), "define": frozenset({1}), "frame": frozenset({1}),
     "recording": frozenset({1}),
 }
 
@@ -68,6 +68,13 @@ class Watch:
     """The topics drawn in a page's canvas window, nearest its centre first."""
 
     topics: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Define:
+    """A service or action type whose parts a page shows."""
+
+    ros_type: str
 
 
 @dataclass(frozen=True)
@@ -181,8 +188,8 @@ def _name(value) -> bool:
     return isinstance(value, str) and value.startswith("/") and len(value) <= NAME_MAX
 
 
-def read_page_message(text: str) -> Inspect | Watch | None:
-    """Read one text frame from a page as `Inspect` or `Watch`, or return None for anything else, never raising.
+def read_page_message(text: str) -> Inspect | Watch | Define | None:
+    """Read one text frame from a page as `Inspect`, `Watch` or `Define`, or return None for anything else, never raising.
 
     Strict on every field it reads, lax on unknown keys: a page message steers subscriptions.
     """
@@ -207,6 +214,9 @@ def read_page_message(text: str) -> Inspect | Watch | None:
         if len(set(topics)) != len(topics):
             return None
         return Watch(tuple(topics))
+    if obj.get("type") == "define":
+        ros_type = obj.get("ros_type")
+        return Define(ros_type) if isinstance(ros_type, str) and 0 < len(ros_type) <= NAME_MAX else None
     return None
 
 

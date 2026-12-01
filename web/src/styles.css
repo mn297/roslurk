@@ -356,6 +356,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-type-tree code { font-family: ui-monospace, monospace; }
 .roslurk-type-name { color: var(--text-muted); font-family: ui-monospace, monospace; }
 .roslurk-type-fold > summary { cursor: pointer; }
+.roslurk-type-fold .roslurk-fact { display: block; margin: 4px 0 4px 14px; }
 .roslurk-type-line { padding-left: 14px; }
 .roslurk-type-children { margin-left: 16px; border-left: 1px solid var(--box-border); padding-left: 2px; }
 

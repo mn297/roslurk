@@ -52,7 +52,7 @@ export const CHOICES = {
   panelServices: [true, false],
   panelRate: [true, false],
   panelMessage: [true, false],
-  panelType: [true, false], // the type tree of a topic, down to primitives
+  panelType: [true, false], // the type trees of a topic, an action and a service, down to primitives
   msgView: ['tree', 'json'],
   arrayCap: [20, 100, 0], // items shown per array; 0 shows all
   panelLit: [true, false],

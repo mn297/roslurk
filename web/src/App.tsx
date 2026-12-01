@@ -5,8 +5,8 @@
  *
  * The page reads `GET /api/start` first. Its URL's `on` names the address it shows, and a click in the list or a pick
  * in the header's picker switches it in place; `systems=1` shows the panel. A server that opens on the list names no
- * address, so a URL with none gets the shell's address and `systems=1` in place. The
- * page holds the scan, so the list and the picker show the same systems. While the table setting is on, the topic
+ * address, so a URL with none gets the shell's address and `systems=1` in place, and leaves an empty view for the busiest
+ * system of the scan. The page holds the scan, so the list and the picker show the same systems. While the table setting is on, the topic
  * table sits under the cards.
  * One light store lights the cards, the table and the mini-map, so a click or a hover in one shows in all three. The
  * inspect panel shows the same selection.
@@ -31,7 +31,7 @@ import { cardSelectionText } from './selection'
 import { SettingsPanel } from './SettingsPanel'
 import { StatusBar, type Picker } from './StatusBar'
 import { SystemsList, useScan } from './SystemsList'
-import { systemRows } from './systems'
+import { nextAddress, systemRows, type SystemRow } from './systems'
 import { pastSelection, pastText, replayText } from './timeline'
 import { TimelineStrip } from './TimelineStrip'
 import { useTimeline } from './useTimeline'
@@ -41,14 +41,63 @@ import { Stores, useGraphSession } from './useSession'
 import { isStart, type StartMessage } from './wire'
 
 const NOTHING: ReadonlySet<string> = new Set() // the search set while the field is empty
+const SEEK_MS = 2000 // a view stays empty this long before a fresh page leaves it; a busier row may come meanwhile
 
 /**
  * Give a URL with no address the shell's, with the list shown, in place: a serve that opens on the systems list names
- * no address of its own, and the page then shows the shell's graph beside the list.
+ * no address of its own, and the page then shows the shell's graph beside the list. Return whether it did.
  */
-function openOnShell(start: StartMessage | null) {
-  if (start === null || start.address !== null || readPage(location.search).on !== null) return
+function openOnShell(start: StartMessage | null): boolean {
+  if (start === null || start.address !== null || readPage(location.search).on !== null) return false
   replaceQuery(writePage(location.search, { on: start.shell, systems: true }))
+  return true
+}
+
+/**
+ * Move a fresh page whose view stays empty to the busiest system of the scan that it has not shown, until a view shows
+ * something, a pointer goes down or a key is pressed. `searching` says that it may still move.
+ */
+function useSeek(shell: string | null, on: string | null, rows: SystemRow[], scanning: boolean, move: (address: string) => void) {
+  const [seeking, setSeeking] = useState(false)
+  const [empty, setEmpty] = useState(false)
+  const [tried, setTried] = useState<ReadonlySet<string>>(NOTHING)
+  useEffect(() => {
+    if (!seeking) return
+    const stop = () => setSeeking(false)
+    addEventListener('pointerdown', stop, true)
+    addEventListener('keydown', stop, true)
+    return () => {
+      removeEventListener('pointerdown', stop, true)
+      removeEventListener('keydown', stop, true)
+    }
+  }, [seeking])
+  const onEmpty = useCallback((now: boolean) => {
+    setEmpty(now)
+    if (!now) setSeeking(false)
+  }, [])
+  const target = seeking ? (nextAddress(rows, tried) ?? (scanning ? null : shell)) : null
+  const wanted = empty && target !== null && target !== on
+  const newest = useRef(target)
+  useLayoutEffect(() => {
+    newest.current = target
+  })
+  useEffect(() => {
+    if (!wanted) return
+    // A busier row that comes meanwhile changes the target and not the wait.
+    const timer = setTimeout(() => {
+      const address = newest.current
+      if (address === null) return
+      setTried((old) => new Set(old).add(address))
+      setEmpty(false) // until the new view says what it shows
+      move(address)
+    }, SEEK_MS)
+    return () => clearTimeout(timer)
+  }, [wanted, on, move])
+  const seek = useCallback((from: string) => {
+    setTried(new Set([from]))
+    setSeeking(true)
+  }, [])
+  return { seek, onEmpty, searching: seeking && (scanning || wanted) }
 }
 
 /** Read the server's start facts once, then lay out the systems panel and the graph by the page's URL. */
@@ -59,17 +108,6 @@ export function App() {
   const [leftWidth, setLeftWidth] = useState(PANELS.left.start)
   const [rightWidth, setRightWidth] = useState<number | null>(null) // null: the start rule of the side column
   useEffect(() => {
-    fetch('/api/start')
-      .then((answer) => (answer.ok ? answer.json() : null))
-      .then((value: unknown) => {
-        const facts = isStart(value) ? value : null
-        openOnShell(facts) // before the first graph, so no socket opens with no address
-        setPlace(readPage(location.search))
-        setStart(facts)
-      })
-      .catch(() => setStart(null))
-  }, [])
-  useEffect(() => {
     const back = () => {
       if (start !== undefined) openOnShell(start)
       setPlace(readPage(location.search)) // Back and Forward show the address and the panel of their URL
@@ -79,6 +117,22 @@ export function App() {
   }, [start])
   const scanning = useScan(start?.scan === true)
   const rows = useMemo(() => (start ? systemRows(scanning.scan, start.shell) : []), [start, scanning.scan])
+  const move = useCallback((address: string) => {
+    replaceQuery(writePage(location.search, { on: address, systems: true }))
+    setPlace(readPage(location.search))
+  }, [])
+  const { seek, onEmpty, searching } = useSeek(start?.shell ?? null, place.on, rows, scanning.running, move)
+  useEffect(() => {
+    fetch('/api/start')
+      .then((answer) => (answer.ok ? answer.json() : null))
+      .then((value: unknown) => {
+        const facts = isStart(value) ? value : null
+        if (openOnShell(facts)) seek(facts!.shell) // before the first graph, so no socket opens with no address
+        setPlace(readPage(location.search))
+        setStart(facts)
+      })
+      .catch(() => setStart(null))
+  }, [seek])
   // A switch pushes its URL, so Back returns to the last address; showing or hiding the panel only rewrites the URL.
   // A switch from the list writes `systems=1`, so the list stays shown; the header's picker leaves the panel as it is.
   const go = useCallback((query: string) => {
@@ -110,7 +164,7 @@ export function App() {
       )}
       {/* A new address starts a new graph page: no selection, fold or search carries over; the URL keeps the settings. */}
       <GraphPage key={place.on ?? ''} start={start} on={place.on} systems={panel} onSystems={start === null ? null : showSystems}
-        picker={picker} rightWidth={rightWidth} onRightWidth={setRightWidth} />
+        picker={picker} rightWidth={rightWidth} onRightWidth={setRightWidth} onEmpty={onEmpty} searching={searching} />
     </div>
   )
 }
@@ -123,10 +177,12 @@ type GraphProps = {
   picker: Picker | null // the header's address picker; null when the server has no systems list
   rightWidth: number | null // px from a drag, or null for the start rule
   onRightWidth: (width: number | null) => void
+  onEmpty: (empty: boolean) => void // told what the view shows once the first snapshot or a refusal came
+  searching: boolean // a fresh page may still leave this view for a system with activity
 }
 
 /** Draw the live graph of one address: the page's `on`, or the server's start hub when the page names none. */
-function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightWidth }: GraphProps) {
+function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightWidth, onEmpty, searching }: GraphProps) {
   const session = useGraphSession(on)
   const { state, snapshot, refused } = useSyncExternalStore(session.subscribe, session.view)
   const { doctor } = session
@@ -142,7 +198,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const stores = useMemo(
     () => ({
       rates: session.rates, samples: session.samples, definitions: session.definitions, doctor: session.doctor, timeline: session.timeline,
-      lights,
+      lights, define: session.define,
     }),
     [session, lights],
   )
@@ -220,6 +276,12 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const source = drawn ? sourceLabel(drawn.source) : null
   const address = on ?? start?.address ?? source
   const counts = drawn && { ...visibleCounts(drawn, settings.infra), processes: drawn.participants.length }
+  const bare = counts !== null && counts.nodes === 0 && counts.topics === 0 && past === null
+  const known = refused !== null || counts !== null
+  const empty = refused !== null || bare
+  useEffect(() => {
+    if (known) onEmpty(empty)
+  }, [known, empty, onEmpty])
   useEffect(() => {
     document.title = address ? `roslurk - ${address}` : 'roslurk'
   }, [address])
@@ -249,10 +311,11 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
     )
   } else if (!drawn) {
     body = <p className="roslurk-empty">{state === 'disconnected' ? 'Cannot reach the roslurk server.' : 'Waiting for the first snapshot...'}</p>
-  } else if (counts!.nodes === 0 && counts!.topics === 0 && past === null) {
+  } else if (bare) {
     body = (
       <p className="roslurk-empty">
-        Nothing seen on {source} yet. Start the system, or run <code>roslurk scan</code> to find the address of one.
+        Nothing seen on {source} yet.{' '}
+        {searching ? 'Looking for a system that is running.' : <>Start the system, or run <code>roslurk scan</code> to find the address of one.</>}
       </p>
     )
   } else {

@@ -28,6 +28,7 @@ export const SERVERS = {
   doctor: { port: 8794, scenario: 'scenario_doctor.json' }, // a type clash, a near name, a silent topic
   timeline: { port: 8793, scenario: 'scenario_timeline.json' }, // six nodes, then /demo/doomed gone at 3 s, no loop
   stale: { port: 8791, scenario: 'scenario_stale.json' }, // the talker's process ends at 2.5 s, still announced
+  services: { port: 8789, scenario: 'scenario_services.json' }, // a node that serves two services and an action
   replay: { port: 8792, from: 'recording_old.ndjson' }, // four frames 60 s apart in May 2026: the late node comes, goes, comes
 } as const satisfies Record<string, Server>
 
@@ -41,4 +42,5 @@ export const EARLY = url(SERVERS.early)
 export const DOCTOR = url(SERVERS.doctor)
 export const TIMELINE = url(SERVERS.timeline)
 export const STALE = url(SERVERS.stale)
+export const SERVICES = url(SERVERS.services)
 export const REPLAY = url(SERVERS.replay)

@@ -60,8 +60,9 @@ the Java sources at https://github.com/eclipse-elk/elk .
 
 ## The message database (`roslurk/ros_msgs.json.gz`)
 
-The database holds the `.msg` files of 40 ROS 2 message packages, unchanged, as RoboStack packages
-them for ROS 2 Humble, Jazzy, Kilted and Lyrical. The Version column gives a package's version in each
+The database holds the definitions of 41 ROS 2 message packages, as RoboStack packages them for ROS 2
+Humble, Jazzy, Kilted and Lyrical: each `.msg` file whole, and each `.srv` and `.action` file cut into its parts
+at its `---` lines, with no other change. The Version column gives a package's version in each
 distribution that has it. The installs they were read from hold no licence file for them and name no
 copyright holder. So the Licence column is what each `package.xml` declares, the same in every distribution,
 and the copyright of each package is with its authors.
@@ -103,6 +104,7 @@ Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own fil
 | `shape_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/shape_msgs/ |
 | `statistics_msgs` | 1.2.3 (Humble); 2.0.4 (Jazzy); 2.3.2 (Kilted); 2.4.5 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/statistics_msgs/ |
 | `std_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/std_msgs/ |
+| `std_srvs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/std_srvs/ |
 | `stereo_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/stereo_msgs/ |
 | `tf2_msgs` | 0.25.24 (Humble); 0.36.23 (Jazzy); 0.41.10 (Kilted); 0.45.10 (Lyrical) | BSD | copyright the package's authors | http://www.ros.org/wiki/tf2_msgs ; https://index.ros.org/p/tf2_msgs/ |
 | `trajectory_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/trajectory_msgs/ |
@@ -118,7 +120,7 @@ Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own fil
 Message packages that declare this licence: `action_msgs`, `actionlib_msgs`, `actuator_msgs`,
 `builtin_interfaces`, `diagnostic_msgs`, `example_interfaces`, `geometry_msgs`, `lifecycle_msgs`, `nav2_msgs`,
 `nav_msgs`, `rcl_interfaces`, `rmw_dds_common`, `rosbag2_interfaces`, `rosgraph_msgs`, `sensor_msgs`,
-`service_msgs`, `shape_msgs`, `statistics_msgs`, `std_msgs`, `stereo_msgs`, `trajectory_msgs`,
+`service_msgs`, `shape_msgs`, `statistics_msgs`, `std_msgs`, `std_srvs`, `stereo_msgs`, `trajectory_msgs`,
 `type_description_interfaces`, `vision_msgs`, `visualization_msgs`.
 
 The same text as `LICENSE`.

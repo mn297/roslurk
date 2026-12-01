@@ -26,6 +26,7 @@ class RawEndpoint:
     dds_type: str  # for example "std_msgs::msg::dds_::String_"
     reliability: str  # "reliable" or "best_effort"
     durability: str  # "volatile", "transient_local", "transient" or "persistent"
+    type_hash: str | None = None  # the RIHS01 hash it announces; the snapshot does not carry it
 
 
 @dataclass(frozen=True)

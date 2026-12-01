@@ -35,6 +35,12 @@ function arraySuffix(field: MessageDefinitionField): string {
   return '[]'
 }
 
+const PARTS: Partial<Record<string, readonly string[]>> = { action: ['Goal', 'Result', 'Feedback'], srv: ['Request', 'Response'] }
+
+/** Name the parts of a service or action type, such as `goal` and `pkg/action/X_Goal`; none for a message type. */
+export const partTypes = (rosType: string): { name: string; type: string }[] =>
+  (PARTS[rosType.split('/')[1]] ?? []).map((part) => ({ name: part.toLowerCase(), type: `${rosType}_${part}` }))
+
 /** Return the tree of a parsed type: the root names the type, and its children are the fields, then the constants. */
 export function typeTree(definitions: Definitions): TypeLine {
   const byName = new Map(definitions.definitions.map((d) => [d.name ?? '', d]))

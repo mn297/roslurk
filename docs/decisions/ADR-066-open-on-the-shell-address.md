@@ -2,6 +2,7 @@
 
 ## Status
 Accepted. Amends [ADR-060](ADR-060-serve-opens-the-systems-list.md): the main area no longer waits for a pick.
+Amended by [ADR-130](ADR-130-a-fresh-page-moves-to-a-system-with-activity.md): a fresh page leaves an empty view.
 
 ## Date
 2026-11-23

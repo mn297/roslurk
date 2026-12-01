@@ -129,6 +129,9 @@ export type Sample = { header: SampleHeader; bytes: Uint8Array }
 /** Write the `inspect` message, keys in the wire schema's order. */
 export const inspectText = (topic: string | null) => JSON.stringify({ type: 'inspect', schema: 1, topic })
 
+/** Write the `define` message, which asks for the parts of a service or action type. */
+export const defineText = (rosType: string) => JSON.stringify({ type: 'define', schema: 1, ros_type: rosType })
+
 /** Write the `watch` message, keys in the wire schema's order. */
 export const watchText = (topics: readonly string[]) => JSON.stringify({ type: 'watch', schema: 1, topics })
 
