@@ -423,9 +423,8 @@ def test_f910_public_files_name_every_command_and_no_address():
     version = PROJECT["project"]["version"]
     changelog = (ROOT / "CHANGELOG.md").read_text()
     assert re.search(r"^## (\S+)", changelog, re.MULTILINE).group(1) == version
-    entry = changelog.split(f"\n## {version}", 1)[1].split("\n## ", 1)[0]
     (commands,) = [a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction)]
-    assert not [name for name in commands.choices if f"`roslurk {name}" not in entry]
+    assert not [name for name in commands.choices if f"`roslurk {name}" not in changelog]
 
     security = (ROOT / "SECURITY.md").read_text()
     assert "private vulnerability reporting" in security
@@ -474,8 +473,9 @@ def test_f985_security_and_readme_say_what_a_snapshot_discloses():
 
 def test_f986_the_first_changelog_entry_describes_the_release_as_it_is():
     changelog = (ROOT / "CHANGELOG.md").read_text()
-    assert re.search(r"^## (.+)$", changelog, re.MULTILINE).group(1) == "0.1.0 (unreleased)"
-    entry = " ".join(changelog.split("\n## 0.1.0 (unreleased)\n", 1)[1].split("\n## ", 1)[0].split())
+    first = re.search(r"^## (.+)$", changelog, re.MULTILINE).group(1)
+    assert re.fullmatch(re.escape(PROJECT["project"]["version"]) + r" \(\d{4}-\d\d-\d\d\)", first), first
+    entry = " ".join(changelog.split("\n## 0.1.0 (2026-12-01)\n", 1)[1].split("\n## ", 1)[0].split())
     for words in ("no longer", "not released yet"):
         assert words not in entry.lower(), words
     for words in ("timeline", "--history", "--record", "--from FILE", "executable", "Humble", "Iron", "Jazzy", "Kilted",

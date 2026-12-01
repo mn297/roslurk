@@ -2,7 +2,11 @@
 
 Each release of roslurk, the newest first.
 
-## 0.1.0 (unreleased)
+## 0.1.1 (2026-12-01)
+
+The README opens with how to launch the browser page, and says what to do when pip refuses on Ubuntu or Debian.
+
+## 0.1.0 (2026-12-01)
 
 The first public release. `pip install roslurk` gives the command and the browser page; no ROS install is needed.
 roslurk only listens: it joins a DDS domain as a read-only participant and adds no node.

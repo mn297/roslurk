@@ -1,16 +1,16 @@
 # roslurk
 
-roslurk shows the graph of a running ROS 2 system: its nodes, topics, services and actions, and who talks to whom.
-It only listens: it adds no node and no topic, and it needs no ROS install.
+roslurk shows the graph of a running ROS 2 system in your browser: its nodes, topics, services and actions, and who
+talks to whom. It only listens: it adds no node and no topic, and it needs no ROS install.
 
 ![The page of roslurk serve draws a live robot cell as cards in data-flow order; the pointer zooms, pans, lights one topic, folds a process into one box and fits the graph](docs/media/graph.gif)
 
+- **See it live in a browser.** `roslurk serve` draws each node as a card, in the order data flows, with the live
+  rate of each topic in view and the live message of the topic you click.
 - **Find every system.** `roslurk scan` lists the DDS systems this machine can reach, on all 233 domains and every
   network interface, each with an address to copy.
 - **Read a graph in the terminal.** `ls`, `show`, `graph`, `path`, `diff`, `watch` and `wait` answer one question
   each, as text or JSON, on a live system or a saved snapshot.
-- **See it live in a browser.** `roslurk serve` draws each node as a card, in the order data flows, with the live
-  rate of each topic in view and the live message of the topic you click.
 - **Catch wiring mistakes.** `roslurk doctor` flags the QoS pairs that never deliver, a topic with two types,
   duplicate node names and likely typos.
 - **Scrub back in time.** The page keeps the last 1000 graphs. A click on its timeline shows the graph just before
@@ -23,9 +23,9 @@ discovery. A ROS 2 tool such as `ros2 node list` makes a node; roslurk does not.
 the topics an open page shows or selects, best effort, while the page shows them. `serve --no-subscribe` turns that
 off.
 
-**On this page:** [Install](#install) · [What it shows](#what-it-shows) ·
-[Find a system](#find-a-system-then-look-at-it) · [Addresses](#addresses) · [Commands](#commands) ·
-[The browser page](#look-at-the-graph-in-a-browser) · [Exit codes](#exit-codes) ·
+**On this page:** [Install](#install) · [Open it in a browser](#open-it-in-a-browser) ·
+[What it shows](#what-it-shows) · [Find a system](#find-a-system-then-look-at-it) · [Addresses](#addresses) ·
+[Commands](#commands) · [The browser page](#look-at-the-graph-in-a-browser) · [Exit codes](#exit-codes) ·
 [Distributions](#supported-ros-2-distributions) ·
 [What the scan sends](#what-the-scan-sends-and-what-it-cannot-hear) · [Contributing](#contributing)
 
@@ -35,26 +35,50 @@ roslurk needs Linux and Python 3.12 or 3.13. Install it from PyPI:
 
 ```sh
 pip install roslurk
-roslurk scan     # the DDS systems this machine can reach, each with an address
-roslurk serve    # the systems list and the live graph, at http://127.0.0.1:8767
 ```
 
-Or run it once, with nothing left installed:
+On Ubuntu and Debian, pip may refuse with `externally-managed-environment`. Use `uv tool install roslurk` or
+`pipx install roslurk` there.
+
+### Open it in a browser
 
 ```sh
-pipx run roslurk scan
-uvx roslurk scan
+roslurk serve
 ```
 
-`pipx install roslurk` and `uv tool install roslurk` keep the command. `roslurk --version` prints the installed
-version. The install carries the browser page, so `roslurk serve` needs no Node and no build step.
+```text
+roslurk: systems list, http://127.0.0.1:8767
+```
+
+Open <http://127.0.0.1:8767>. The page lists the ROS 2 systems it finds; click one to see its live graph. Ctrl-C in
+the terminal stops it. You need no ROS environment, no Node and no build step: the install carries the page.
+
+| To | Run |
+|---|---|
+| Try it with nothing installed | `uvx roslurk serve` |
+| Open one system at once, by its domain | `roslurk serve --on 42` |
+| Use another port | `roslurk serve --port 9000` |
+| Watch a robot from your laptop | `roslurk serve` on the robot, `ssh -L 8767:127.0.0.1:8767 ROBOT` on the laptop, then open the same URL |
+
+More: [Look at the graph in a browser](#look-at-the-graph-in-a-browser).
+
+### Other ways to run it
+
+Run it once, with nothing left installed:
+
+```sh
+pipx run roslurk serve
+uvx roslurk scan     # in the terminal: the DDS systems this machine can reach, each with an address
+```
+
+`roslurk --version` prints the installed version.
 
 Is your system's Python 3.14, as on Ubuntu 26.04? pip cannot install `cyclonedds` there, since PyPI has no
 ready-built file of it for 3.14. Run roslurk on a Python 3.13 instead: `uvx` fetches one by itself, and `pipx` takes
 one that is installed.
 
 ```sh
-uvx --python 3.13 roslurk scan
+uvx --python 3.13 roslurk serve
 pipx install --python python3.13 roslurk   # needs python3.13 on the machine
 ```
 

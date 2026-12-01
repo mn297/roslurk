@@ -18,6 +18,17 @@ def test_f150_readme_names_every_command():
         assert re.search(rf"^\| *`?{code}`? *\|", text, re.MULTILINE), f"no table row for exit code {code}"
 
 
+def test_f994_readme_opens_the_browser_page_right_after_the_install_line():
+    text = README.read_text()
+    install = text.split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
+    before, launch = install.split("\n### Open it in a browser\n", 1)
+    assert "pip install roslurk\n" in before and "\n### " not in before
+    launch = launch.split("\n### ", 1)[0]
+    for words in ("roslurk serve\n", "http://127.0.0.1:8767", "uvx roslurk serve", "serve --on ", "ssh -L 8767:127.0.0.1:8767"):
+        assert words in launch, words
+    assert "[Open it in a browser](#open-it-in-a-browser)" in text
+
+
 def test_f725_readme_shows_the_trace_commands():
     text = README.read_text()
     for command in ("graph", "path", "diff", "watch", "wait"):
@@ -57,7 +68,7 @@ def test_f1037_readme_and_changelog_say_how_the_scan_reports_and_what_its_quick_
         assert words in serve, words
     assert "roslurk scan --json --stream" in text
     changelog = (README.parent / "CHANGELOG.md").read_text()
-    entry = " ".join(changelog.split("\n## 0.1.0 (unreleased)\n", 1)[1].split("\n## ", 1)[0].split())
+    entry = " ".join(changelog.split("\n## 0.1.0 (2026-12-01)\n", 1)[1].split("\n## ", 1)[0].split())
     for words in ("--stream", "physical interface", "while the scan runs"):
         assert words in entry, words
     security = " ".join((README.parent / "SECURITY.md").read_text().split())
