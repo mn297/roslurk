@@ -46,7 +46,7 @@ stories U1, U2, U43 and U44 are in [SPEC-scan.md](SPEC-scan.md).
 | U25 | Block until the system is up, then go on | `roslurk wait /controller --timeout 60` |
 | U26 | What died at 14:02? | `roslurk watch --json > log.ndjson`, read later. The time is when roslurk saw the change |
 | U29 | Keep the graph of each release and compare releases | `roslurk dump > v1.2.json`, then `roslurk diff v1.2.json v1.3.json` |
-| U30 | Which process, PID and host own this node? | `roslurk show /node` and the node rows of `ls`. DDS only: rmw_zenoh sends no PID |
+| U30 | Which process, PID and host own this node? | `roslurk show /node` and the node rows of `ls`. On rmw_zenoh (from `zenoh`, specified): the host from the router, and the PID only for a process of roslurk's own user on roslurk's host (R1117 of [SPEC-observer.md](SPEC-observer.md)) |
 | U34 | Which machine hosts which nodes? | The process label `NAME[PID] on HOST` in each node row. No `--by host` grouping yet |
 | U35 | Show counts per namespace, not 300 lines | The namespace table of the summary |
 | U37 | Hide `/rosout`, `/parameter_events`, `/clock`, TF and parameter services unless I ask | The default. `--all` shows them |
@@ -54,7 +54,7 @@ stories U1, U2, U43 and U44 are in [SPEC-scan.md](SPEC-scan.md).
 | U39 | Give me JSON for `jq`, a script or an agent | `--json` on every graph command and on `scan` |
 | U40 | Now show me the picture | `roslurk serve` ([SPEC-web.md](SPEC-web.md)) |
 | U41 | Let my `ros2` commands see the same networks as roslurk | `eval "$(roslurk env ADDR)"` |
-| U42 | Work with no ROS sourced, on any distro, across DDS vendors | True for DDS. Zenoh is parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)) |
+| U42 | Work with no ROS sourced, on any distro, across DDS vendors | True for DDS. Zenoh: built in `zenoh` (R1125 to R1131); measured on Jazzy only, rmw_zenoh 0.2.11 on the bench and 0.2.13 on the owner's stack ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)) |
 
 Done when:
 
@@ -219,7 +219,8 @@ worse. The document and the text are functions, so a command builds only the one
    ([SPEC-snapshot.md](SPEC-snapshot.md)). `FILE` `-` means standard input. No network is used. An `OSError` from the
    read and a `ValueError` from `from_wire` become a `CliError`: `cannot read a snapshot from NAME: ERROR`.
 3. Otherwise the address is `parse_address` of `--on`, or `Address("dds", ROS_DOMAIN_ID or 0, ())` when `--on` is
-   absent. The command observes that address for `--seconds` and takes the last snapshot.
+   absent; from `zenoh`, `Address("zenoh", ROS_DOMAIN_ID or 0, ())` when `RMW_IMPLEMENTATION` is `rmw_zenoh_cpp`
+   (R1125). The command observes that address for `--seconds` and takes the last snapshot.
 
 `--from` accepts snapshots only. A selection message is rejected, because its `type` is not `"snapshot"`
 ([ADR-031](../docs/decisions/ADR-031-ls-json-is-a-selection.md)).
@@ -328,7 +329,7 @@ exit 2
 ```
 
 The first command ran with `2>&1`, so the export line came first. It is longer than 78 characters, so `head -c 78` ends
-inside it.
+inside it. From `zenoh` the third command reads the router at `127.0.0.1:7447` (R1126); this output is from before.
 
 ### serve
 
@@ -688,7 +689,8 @@ on Iron, Jazzy and Kilted and the Fast DDS node only on Lyrical; with that varia
 - `env` checks the interfaces before it prints anything, so `eval "$(roslurk env 77:nosuch0)"` changes nothing. F142
   also asserts the empty standard output.
 - `env` prints nothing about `RMW_IMPLEMENTATION` and nothing for Fast DDS shells. Those lines are untested
-  ([ADR-033](../docs/decisions/ADR-033-env-prints-two-variables.md)).
+  ([ADR-033](../docs/decisions/ADR-033-env-prints-two-variables.md)). From `zenoh`, a `zenoh:` address prints
+  `RMW_IMPLEMENTATION=rmw_zenoh_cpp` (R1127, [ADR-153](../docs/decisions/ADR-153-env-lines-for-a-zenoh-address.md)).
 - `env` never prints `unset`. After `eval "$(roslurk env 72:lo)"`, a later `eval "$(roslurk env 77)"` changes the domain
   and leaves the old `CYCLONEDDS_URI` in the shell. The README names this limit.
 - `VALUE` follows `interface_config` ([SPEC-observer.md](SPEC-observer.md)). With `lo` the config also has
@@ -723,7 +725,7 @@ defined at its first use. It states:
   listens");
 - that `roslurk env` never unsets `CYCLONEDDS_URI`, so a shell keeps an interface choice until the user unsets it;
 - what `scan` cannot hear: Fast DDS Discovery Server, shared-memory-only systems, Zenoh, and local systems of another
-  user. It says "tested on one host";
+  user. From `zenoh` (R1129): Zenoh routers on other hosts or ports, in place of Zenoh. It says "tested on one host";
 - the commands: `pixi install`, `pixi run roslurk scan`, `pixi run roslurk --on ADDR`, `ls`, `show`, `dump`, `env`,
   `serve`, and the two test commands; from `doctor`, `roslurk doctor` with its checks, `--fail-on error`, `--skip`,
   `--ignore` and its row in the exit-code table (R516 in [SPEC-doctor.md](SPEC-doctor.md));
@@ -1532,6 +1534,9 @@ after its text, and still exits 1. The README gives "The scan cannot hear" a hea
 roslurk: heard no DDS system in 10 s. Try a longer --seconds, or name the domain and interface: roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a scan misses
 ```
 
+From `zenoh`, this line is the one of `scan --passive`; a scan that asked a Zenoh router starts it with `found no DDS
+or Zenoh system` (R1131).
+
 **`--scan-file` (R984).** `serve --scan-file PATH` shows a saved `roslurk scan --json` message in the systems list in
 place of a scan. It is a seam for the browser tests (`web/e2e/servers.ts`), so `serve --help` does not list it; the
 option still works.
@@ -1625,7 +1630,7 @@ address of a clicked row.
 | F978 | a recording file | `serve --from FILE --history 5` | 2 and the line of Design; `server.run` not called | R978 |
 | F979 | `snapshot_small.json` with a newline after `/demo/talker`, `fake-host` and the process name `talker`, and a carriage return in `/chatter`; a scan result with a newline in a process name | the bare command, `ls`, `show` of the node and the topic, `show` of a near name, `graph`, `graph --mermaid`, `path`, `doctor`, `diff` against the plain file; `scan_text(result, True)`; `base_line` | no line of standard output or standard error starts with `FORGED`; `\x0aFORGED` stands in the output; no carriage return is printed | R979 |
 | F980 | a walk whose node names hold `"` and `#` | `mermaid_text` | `n0["/a#quot;b#35;c"]`; the arrow label escaped the same way | R980 |
-| F981 | `scan.scan` replaced by one that returns no tranche, then one tranche | `main(["scan", "--seconds", "3"])` | 1 and the line of Design with `3 s`; then 0 and no such line | R981 |
+| F981 | `scan.scan` replaced by one that returns no tranche, then one tranche | `main(["scan", "--passive", "--seconds", "3"])` | 1 and the line of Design with `3 s`; then 0 and no such line | R981 |
 | F984 | the parser | `serve --help` text; `parse_args(["serve", "--scan-file", "x"])` | no `--scan-file` in the help; `scan_file` is `x` | R984 |
 | F985 | `SECURITY.md`, the README | read them | `SECURITY.md` names the host name, the executable paths, `dump`, `--record` and sharing; the README's text after "Save a snapshot and read it later" names the host name, the executable and `--record` | R985 |
 | F986 | `CHANGELOG.md`, `pyproject.toml` | read the first heading and the 0.1.0 entry | the version and a date; the heading `## 0.1.0 (2026-12-01)`; no `no longer` and no `not released yet`; the words of R986 | R986 |
@@ -1801,6 +1806,130 @@ sdist takes only `src` and `README.md`, and the wheel only the package, so neith
 |---|---|---|---|---|
 | F1092 | `docs/media/dark/`, `tools/promo.py`, `web/promo/scenes.spec.ts` | list the dark GIFs, read each one's header, size and width; parse no option, then `--theme dark`, then `--theme sepia`; read the scenes | one `GIF89a` per scene and no other, each at most 4 MB and at least 1400 px wide, at most 24 MB together; `light` into `docs/media/`, `dark` into `docs/media/dark/`, `sepia` refused; the scenes' URLs carry `theme=${RUN.theme}` | R1092 |
 
+### Zenoh addresses on the command line (R1125 to R1129, R1131, `zenoh`)
+
+Specified 2026-12-01. The owner's stack runs on `rmw_zenoh_cpp`, domain 80; a shell that runs it sets
+`RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ROS_DOMAIN_ID=80`. This section says how the commands take a `zenoh:`
+address ([SPEC-scan.md](SPEC-scan.md), R1100) and what `env` prints for one. The rulings are
+[ADR-145](../docs/decisions/ADR-145-the-default-address-follows-rmw-implementation.md),
+[ADR-153](../docs/decisions/ADR-153-env-lines-for-a-zenoh-address.md) and
+[ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md), all proposed.
+
+**Default address (R1125).** `resolve_address(None, environ)`:
+
+- If `RMW_IMPLEMENTATION` is `rmw_zenoh_cpp`, the address is `Address("zenoh", ROS_DOMAIN_ID or 0, ())`: the
+  router at `127.0.0.1:7447`. Any other value, or none, keeps `Address("dds", ROS_DOMAIN_ID or 0, ())`.
+- The `ROS_DOMAIN_ID` check and its error do not change.
+- `serve` writes this address as `shell` in its `start` message, so the systems list tags `zenoh:80` as `this shell`
+  and a fresh page opens it ([SPEC-web.md](SPEC-web.md), R1121).
+- roslurk reads no `ZENOH_CONFIG_OVERRIDE` and no `ZENOH_SESSION_CONFIG_URI`. A router elsewhere is named in the
+  address.
+
+Example: with `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ROS_DOMAIN_ID=80`, `roslurk ls` reads `zenoh:80`.
+
+**Every command (R1126).** Each command that takes `--on` takes a `zenoh:` address: the bare command, `ls`, `show`,
+`dump`, `doctor`, `graph`, `path`, `diff --on`, `watch`, `wait` and `serve`. `cli.observe` and `live_follower`
+open its observer through `sources.open_observer` ([SPEC-observer.md](SPEC-observer.md), R1109); nothing else in a
+command changes.
+
+- `dump --on` and `serve --on` print the `CYCLONEDDS_URI` export line for a DDS address only. For a `zenoh:` address
+  they print no such line and do not call `dds_config`.
+- Empty graph on Zenoh (R1128). When a command that prints the R123 line found nothing on a `zenoh:` address,
+  `warn_if_empty` says whether a router answered, from the observer's `answered` (R1109 in
+  [SPEC-observer.md](SPEC-observer.md)). The exit code stays 1, as for any empty graph. With the default router and
+  `--seconds 4`:
+
+  ```text
+  roslurk: nothing seen on zenoh:80 in 4 s; no Zenoh router answered at 127.0.0.1:7447.
+  roslurk: nothing seen on zenoh:80 in 4 s; the Zenoh router at 127.0.0.1:7447 answered. Run 'roslurk scan' to find active systems.
+  ```
+
+  The first line is for no router, the second for a router whose domain holds no token. `cli.open_observer`, which
+  `observe` and `live_follower` call, keeps each observer it opens by address; `warn_if_empty` reads the `answered`
+  of the observer of `--on`'s address. The fakes of `observe` keep their three arguments. `watch`, `wait` and `serve` keep
+  retrying, as their observer does (R1110 in [SPEC-observer.md](SPEC-observer.md)).
+- F107's first case moves to an invalid Zenoh text, since `zenoh:73` now opens a session:
+  `roslurk: bad address 'zenoh:73:robot-pc:0': port must be a number from 1 to 65535`.
+- The real output of `find-and-look` step 1 above, `zenoh is not supported yet`, is from before `zenoh`.
+
+**env (R1127).** `env_text(address, environ)` for a `zenoh:` address prints, on standard output:
+
+```text
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+export ROS_DOMAIN_ID=80
+```
+
+For `zenoh:D:HOST` and `zenoh:D:HOST:PORT` it prints a third line, with the port 7447 when the address names none,
+and one hint on standard error:
+
+```text
+export ZENOH_CONFIG_OVERRIDE='connect/endpoints=["tcp/robot-pc:7447"]'
+roslurk: ZENOH_CONFIG_OVERRIDE was checked on rmw_zenoh_cpp 0.2.11; older releases may ignore it
+```
+
+- The value is `shlex.quote` of `connect/endpoints=["tcp/HOST:PORT"]`, as `export_line` quotes a Cyclone config.
+- `env` prints no `CYCLONEDDS_URI` line and no `unset` for a `zenoh:` address. The page's `GET /api/env` uses the
+  same text ([SPEC-web.md](SPEC-web.md), R426).
+- Measured 2026-12-01: the bench's rmw_zenoh nodes connected to `tcp/127.0.0.1:17447` with
+  `ZENOH_CONFIG_OVERRIDE='connect/endpoints=["tcp/127.0.0.1:17447"]'`. S1127 checks the lines with `ros2 node list`.
+  The bench's `rmw_zenoh_cpp` is 0.2.11 (`share/rmw_zenoh_cpp/package.xml` of the `bench` environment, read
+  2026-12-02), so the hint names 0.2.11; the owner's stack runs 0.2.13, where H1127 is open.
+
+**A scan that hears nothing (R1131).** A scan with `passive` false asks the router as well as listening, so when it
+finds no tranche the R981 line starts with `found no DDS or Zenoh system` in place of `heard no DDS system`; the rest
+of the line does not change. `scan --passive` asks no router and keeps the R981 line. The line names no router: the
+`not checked` line above it already says that routers on other hosts or ports were not asked. Real output,
+2026-12-02, with no tranche in reach (`ROSLURK_ZENOH_ROUTER` on a closed port, since this host's 7447 is the owner's
+router):
+
+```text
+roslurk: found no DDS or Zenoh system in 10 s. Try a longer --seconds, or name the domain and interface: roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a scan misses
+```
+
+**README, NOTICE and CHANGELOG (R1129).** The docs task of `zenoh` (Task 309) changes the README and the CHANGELOG
+with the behaviour. `NOTICE` changed in Task 296, with the manifests that make `eclipse-zenoh` a dependency, so it
+stays true:
+
+- README: `--on zenoh:80` and `zenoh:80:HOST:PORT`; that roslurk joins a Zenoh system as a client session that
+  declares nothing; that `RMW_IMPLEMENTATION=rmw_zenoh_cpp` picks the default; the `env` lines; that `scan` asks the
+  router at `127.0.0.1:7447`; and in what `scan` cannot hear, `Zenoh routers on other hosts or ports` in place of
+  `Zenoh`. The section `Supported ROS 2 distributions` names `rmw_zenoh_cpp` on Jazzy as measured (0.2.11 on the
+  bench, 0.2.13 on the owner's stack), and the other distributions' rmw_zenoh as not measured; the word `rmw_zenoh` stays, so F1008 holds.
+- README's install section and `NOTICE`: three runtime dependencies that pip installs and the wheel does not hold,
+  `cyclonedds`, `eclipse-zenoh` (EPL-2.0 OR Apache-2.0) and `aiohttp`. `THIRD_PARTY_NOTICES.md` does not change: it
+  names what the wheel holds.
+- `pyproject.toml` and `pixi.toml` ask for `eclipse-zenoh>=1.10,<2`; F971 checks it beside `cyclonedds`.
+- CHANGELOG: one entry for the release that holds `zenoh`.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1125 | **Default address.** If `--on` is absent and `RMW_IMPLEMENTATION` is `rmw_zenoh_cpp`, then the address SHALL be `zenoh:<ROS_DOMAIN_ID or 0>`, and `serve` SHALL write it as `shell` in its `start` message. Otherwise the R104 default SHALL hold. Example: `RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID=80` gives `zenoh:80` | F1125 | built, passing (2026-12-01) |
+| R1126 | **Every command.** Every command that takes `--on` SHALL take a `zenoh:` address, and `dump --on` and `serve --on` SHALL print no `CYCLONEDDS_URI` line for it. Example: `roslurk ls --on zenoh:80` lists the stack's nodes | F1126, S1109 | built, passing (2026-12-01) |
+| R1127 | **env of a Zenoh address.** `roslurk env zenoh:D` SHALL print `export RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `export ROS_DOMAIN_ID=D`; with a router part it SHALL also print `export ZENOH_CONFIG_OVERRIDE='connect/endpoints=["tcp/HOST:PORT"]'`, with port 7447 when none is named, and the hint line of Design on standard error | F1127, S1127, H1127 | built, passing (2026-12-01); the hint names the bench's 0.2.11 (2026-12-02); owner check H1127 open |
+| R1128 | **Empty graph on Zenoh.** If a command that prints the R123 line found nothing on a `zenoh:` address, then the line SHALL say whether a router answered: `roslurk: nothing seen on LABEL in S s; no Zenoh router answered at HOST:PORT.` when none did, and `roslurk: nothing seen on LABEL in S s; the Zenoh router at HOST:PORT answered. Run 'roslurk scan' to find active systems.` when one did. The exit code SHALL be 1, as R123 says. Example: `roslurk ls --on zenoh:80` with no router prints `... no Zenoh router answered at 127.0.0.1:7447.` | F1128 | built, passing (2026-12-01) |
+| R1129 | **Docs and dependency.** The README, `NOTICE`, the install section and the CHANGELOG SHALL say what Design says; `pyproject.toml` and `pixi.toml` SHALL ask for `eclipse-zenoh>=1.10,<2` | F1129, F971, F1008 | built, passing (F1129, F971, F1008, 2026-12-02) |
+| R1131 | **A scan that hears nothing names Zenoh.** If `roslurk scan` without `--passive` finds no tranche, then the R981 line SHALL start `roslurk: found no DDS or Zenoh system in S s`; with `--passive` it SHALL stay the R981 line. Example: `roslurk scan --seconds 3` with nothing in reach prints `roslurk: found no DDS or Zenoh system in 3 s. Try a longer --seconds, ...` | F1131 | built, passing (F1131, 2026-12-02) |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1125 | `environ` with `RMW_IMPLEMENTATION` `rmw_zenoh_cpp` and `ROS_DOMAIN_ID` 80; with `rmw_zenoh_cpp` and no domain; with `rmw_cyclonedds_cpp` and 80; with no RMW and 80; with `rmw_zenoh_cpp` and `abc` | `resolve_address(None, environ)`; `cmd_serve`'s `start` message with the first `environ` and a stub server | `zenoh:80`; `zenoh:0`; `dds:80`; `dds:80`; the `ROS_DOMAIN_ID` error; `shell` `zenoh:80` | R1125 |
+| F1126 | `sources.open_observer` as `cli` imports it replaced by a factory of stand-in observers with `source` `Source("zenoh", 80)` and `answered` true, one of which delivers a graph with one node; `dds_config` replaced by a function that raises if called | `main(["ls", "--on", "zenoh:80", "--seconds", "0"])`; `main(["dump", "--on", "zenoh:80:robot-pc", "--seconds", "0"])`; `main(["serve", "--on", "zenoh:80", ...])` up to its `start` message with a stub server; `main(["dump", "--on", "zenoh:73:robot-pc:0"])` | the node row and exit 0; dump's snapshot with nothing on standard error; serve prints no export line; `dds_config` never called; exit 2 with the port reason (the new first case of F107) | R1126 |
+| F1128 | F1126's factory: an observer that delivers nothing with `answered` true; one with `answered` false | `main(["ls", "--on", "zenoh:80", "--seconds", "0"])` with each; `main(["ls", "--on", "zenoh:80:robot-pc:7448", "--seconds", "0", "--json"])` with the second | `roslurk: nothing seen on zenoh:80 in 0 s; the Zenoh router at 127.0.0.1:7447 answered. Run 'roslurk scan' to find active systems.`, exit 1; `roslurk: nothing seen on zenoh:80 in 0 s; no Zenoh router answered at 127.0.0.1:7447.`, exit 1; the selection with four empty lists on standard output, then `... no Zenoh router answered at robot-pc:7448.`, exit 1 | R1128 |
+| F1127 | `zenoh:80`; `zenoh:80:robot-pc`; `zenoh:80:10.0.0.5:7448` | `main(["env", ADDR])` with `capsys` | the two lines; three lines with `tcp/robot-pc:7447` and the hint on standard error; three lines with `tcp/10.0.0.5:7448`; each line passes `shlex.split` as one `export NAME=VALUE`; no `CYCLONEDDS_URI` | R1127 |
+| F1129 | the repository | read `pyproject.toml`, `pixi.toml`, `NOTICE` and the README | `eclipse-zenoh>=1.10,<2` in both manifests; `NOTICE` and the install section name `eclipse-zenoh` and EPL-2.0 or Apache-2.0 and say three packages; the README names `zenoh:80` and `Zenoh routers on other hosts or ports` | R1129 |
+| F1131 | `scan.scan` replaced by one that returns no tranche, then one tranche | `main(["scan", "--seconds", "3"])` and the same with `--passive` | 1 and `roslurk: found no DDS or Zenoh system in 3 s. Try a longer --seconds, ...`; 1 and the R981 line; then 0 and no such line | R1131 |
+| S1127 | the Zenoh bench of [SPEC-observer.md](SPEC-observer.md) | `eval "$(roslurk env zenoh:71:127.0.0.1:17447)"` in a bench shell, then `ros2 node list` | the five bench nodes | R1127 |
+| H1127 | the owner's stack up; optional | `bash -c 'eval "$(pixi run roslurk env zenoh:80)" && ros2 node list' > /tmp/roslurk-h1127.txt 2>&1` in a shell with a ROS install that has `rmw_zenoh_cpp` | the stack's nodes, `/foxglove_bridge` among them | R1127 |
+
+**Builder's rules for `zenoh` (command line)**
+
+| Gap | Ruling | Cost if wrong |
+|---|---|---|
+| How `warn_if_empty` learns whether a router answered | The observer's `answered`, handed on by `observe`; the plumbing is the builder's | none: one flag |
+| A missing router as an error | No: exit 1 as for any empty graph, with the router named (the brief, D3). Exit 2 was considered and dropped | A script cannot tell "no router" from "empty domain" by the exit code; the line tells it |
+| `serve --on zenoh:...` | Prints nothing about the address on standard error | A user who expected an export line sees none; `roslurk env` prints the Zenoh lines |
+| The hint's version | rmw_zenoh_cpp 0.2.11, the bench's, where S1127 checks the override | An older rmw_zenoh may read the override; the hint then warns for nothing |
+
 ### Import boundaries
 
 | Module | May import from roslurk |
@@ -1847,7 +1976,7 @@ sdist takes only `src` and `README.md`, and the wheel only the package, so neith
 - Counts: 100 fast tests passed at `find-and-look` step 6, and 14 slow tests at the `find-and-look` step 5 gate. A
   re-run on 2026-11-21 gave 100 passed, 15 deselected; the 15th slow test is the observer's S9
   ([SPEC-observer.md](SPEC-observer.md)). The full slow run of 2026-11-21 passed 15 of 15.
-- Test ids: F13, F106 to F108, F110 to F129, C101, F142, S103, F150, H102, H103, H1.
+- Test ids: F13, F106 to F108, F110 to F129, C101, F142, S103, F150, H102, H103, H1. From `zenoh`: F1125 to F1129, F1131, S1127, H1127.
 - **`trace`.** Every test command that reads a live source passes `--on 71`, so none names domain 0.
   The fast tests F701 to F710, F717 to F727 and C701, C702 and C704 read the two snapshot
   fixtures, hand-built snapshots and the two frames of `scenario_small.json`. The `watch` and `wait` tests replace
@@ -1885,7 +2014,7 @@ nodes under `/perception`, and no infrastructure name. Both files end with one n
 |---|---|---|---|
 | R14 | **Dump** (`skeleton`). When `roslurk dump --on ADDR --seconds S` runs, the CLI SHALL watch that address for the given seconds and print the last snapshot as one JSON text. The default domain SHALL be `ROS_DOMAIN_ID` if set, else 0. The `skeleton` slice wrote `dump --domain N`; `find-and-look` replaced the flag with `--on` (R104, [ADR-026](../docs/decisions/ADR-026-address-option.md)) | F13, S5 ([SPEC-observer.md](SPEC-observer.md)) | built, passing |
 | R45 | **README** (`clickable-graph`). The file `README.md` SHALL give the verification commands of the `skeleton` and `clickable-graph` slices for install, serve, fake source and tests. R136 already created the file, so R45 means editing it | H1 | built (README edited 2026-11-21; F150 passes); H1 open (`clickable-graph` step 3) |
-| R104 | **One option.** The commands `dump` and `serve` SHALL take `--on ADDR` and SHALL NOT accept `--domain` or `--iface`. When `--on` is absent, the address SHALL be domain `ROS_DOMAIN_ID` or 0, with no interface | F107, S5 ([SPEC-observer.md](SPEC-observer.md)) | built, passing |
+| R104 | **One option.** The commands `dump` and `serve` SHALL take `--on ADDR` and SHALL NOT accept `--domain` or `--iface`. When `--on` is absent, the address SHALL be domain `ROS_DOMAIN_ID` or 0, with no interface | F107, S5 ([SPEC-observer.md](SPEC-observer.md)) | built, passing; the default is amended by R1125 (`zenoh`): `RMW_IMPLEMENTATION=rmw_zenoh_cpp` gives `zenoh:` |
 | R105 | **Config.** When the address names interfaces, `dds_config` SHALL return `interface_config` of those names. When it names none, `dds_config` SHALL return `pick_config(environ)`. If a name is not an interface of this host, then `dds_config` SHALL raise `CliError` that lists the unknown names and the known ones | F106 | built, passing |
 | R106 | **Errors.** If a `CliError` or a `ValueError` from `parse_address` reaches `main`, then `main` SHALL print one line `roslurk: MESSAGE` on standard error and return 2 | F107 | built, passing |
 | R107 | **Export line.** When the address names interfaces, `dump` SHALL print the line `export CYCLONEDDS_URI='...'` on standard error, as the `skeleton` slice did | F108 | built, passing |
@@ -1905,7 +2034,7 @@ nodes under `/perception`, and no infrastructure name. Both files end with one n
 | R121 | **Bare command.** When the user runs `roslurk` with no command, the command SHALL print the summary text, or with `--json` the summary message. While the summary has at most 12 visible nodes and `--json` is absent, the command SHALL then print one blank line and the `list_text` of the visible selection. Where `--all` is given, infrastructure SHALL count as visible | F122, F123, F124 | built, passing; owner check H102 open |
 | R122 | **show.** When the user runs `roslurk show NAME`, the command SHALL add a leading `/` to a `NAME` that has none, and print the detail text, or with `--json` the selection message of `describe`. If nothing has that name, then the command SHALL print `roslurk: nothing is named NAME.` on standard error, followed by ` Close names: A, B` when `difflib.get_close_matches` finds up to 5 names, and return 1 | F126, F127 | built, passing; owner check H102 open |
 | R123 | **Empty graph.** If the snapshot has no participant and no node, then the bare command and `ls` SHALL print `roslurk: nothing seen on LABEL in S s. Run 'roslurk scan' to find active systems.` on standard error and return 1, where LABEL is the source label and S is the `--seconds` value in the format `g` (4.0 gives `4`). With `--from`, the line SHALL be `roslurk: the snapshot is empty.` | F128, F129 | built, passing |
-| R135 | **env.** When the user runs `roslurk env ADDR`, the command SHALL print `export ROS_DOMAIN_ID=N`, and, if the address names interfaces, a second line `export CYCLONEDDS_URI=VALUE`, where `VALUE` is `shlex.quote` of the config that `dds_config` gives. With that second line, it SHALL also print one hint line on standard error: `roslurk: CYCLONEDDS_URI applies to shells that use rmw_cyclonedds_cpp` | F142, S103 | built, passing; owner check H103 open. Amended by R1004 (`distros`): `VALUE` holds the shell form of the config |
+| R135 | **env.** When the user runs `roslurk env ADDR`, the command SHALL print `export ROS_DOMAIN_ID=N`, and, if the address names interfaces, a second line `export CYCLONEDDS_URI=VALUE`, where `VALUE` is `shlex.quote` of the config that `dds_config` gives. With that second line, it SHALL also print one hint line on standard error: `roslurk: CYCLONEDDS_URI applies to shells that use rmw_cyclonedds_cpp` | F142, S103 | built, passing; owner check H103 open. Amended by R1004 (`distros`): `VALUE` holds the shell form of the config. Amended by R1127 (`zenoh`): a `zenoh:` address prints other lines |
 | R1004 | **Shell config** (`distros`). The `CYCLONEDDS_URI` line of `roslurk env` and of `roslurk dump` SHALL hold the config without `InitialLocatorPruneDelay`, the one element Cyclone DDS 0.10 refuses. If `CYCLONEDDS_URI` holds such a config, then `pick_config` SHALL return it with that element back ([ADR-114](../docs/decisions/ADR-114-two-localhost-configs-and-a-shell-config.md)) | F1002, F142, S1007 | built, passing (F1002, F142; S1007 on all six distributions) 2026-11-30. Before, S1007 failed on Kilted with `unknown element` |
 | R136 | **README.** The file `README.md` SHALL show, in code, each command name that `cli.build_parser()` defines, the three address forms `77`, `77:lo` and `dds:77:lo`, and the three exit codes | F150 | built, passing |
 | R424 | **Serve modes.** The `serve` command SHALL pass `make_app` the start hub, `start` message, opener and scanner of the mode table of serve: none and the systems list with no `--on`; X with `--on X`; the fake source with `--source fake:PATH` | F418 | built, passing (F418) 2026-11-22 |
@@ -1945,7 +2074,7 @@ Tests:
 |---|---|---|---|---|
 | F13 | environments with and without `ROS_DOMAIN_ID=42` | `default_domain` | 42; 0 | R14 |
 | F106 | `("lo",)`; `()` with `ROS_LOCALHOST_ONLY=1`; `("lo", "nosuch0")` | `dds_config` | `interface_config(["lo"])`; `LOCALHOST_XML`; `CliError` whose text holds `nosuch0` | R105 |
-| F107 | `main(["dump", "--on", "zenoh:73"])`; `main(["dump", "--on", "71:nosuch0"])`; `main(["dump"])` with `ROS_DOMAIN_ID=abc`; `main(["dump", "--domain", "71"])` | run with `capsys` | the first three return 2 with one `roslurk: ` line on standard error and nothing on standard output; the first line is `roslurk: bad address 'zenoh:73': zenoh is not supported yet`; the last raises `SystemExit` with code 2 | R104, R106 |
+| F107 | `main(["dump", "--on", "zenoh:73"])`; `main(["dump", "--on", "71:nosuch0"])`; `main(["dump"])` with `ROS_DOMAIN_ID=abc`; `main(["dump", "--domain", "71"])` | run with `capsys` | the first three return 2 with one `roslurk: ` line on standard error and nothing on standard output; the first line is `roslurk: bad address 'zenoh:73': zenoh is not supported yet`; the last raises `SystemExit` with code 2. From `zenoh` the first case is `zenoh:73:robot-pc:0`, whose line is `roslurk: bad address 'zenoh:73:robot-pc:0': port must be a number from 1 to 65535` (F1126): `zenoh:73` would open a session on port 7447 | R104, R106 |
 | F108 | `cli.observe` replaced by a function that returns the empty snapshot and records its address | `main(["dump", "--on", "71:lo"])`; `main(["dump"])` with `ROS_DOMAIN_ID=42` | the first prints one `export CYCLONEDDS_URI=` line on standard error and one snapshot line on standard output, and `observe` got `Address("dds", 71, ("lo",))`; the second prints no export line, and `observe` got `Address("dds", 42, ())` | R104, R107 |
 | F110 | `snapshot_small.json` | `select(s)`; `select(s, show_hidden=True)` | 5 nodes and 3 topics, no `/rosout`; then 4 topics | R108 |
 | F111 | `snapshot_small.json` | `select` with `/perception`, `/camera`, `talk`, `/demo/*er`, `/chat` | nodes detector and tracker, no topic; node `/camera/driver` and topic `/camera/image_raw`; node `/demo/talker` only; nodes `/demo/listener` and `/demo/talker`; nothing | R109, R111 |
@@ -2063,9 +2192,10 @@ The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
   list for greenwave's launch file. Not built; parked.
 - A ROS package and a `ros2 eye` command next to the standalone program. Parked.
 - A terminal dashboard. Parked.
-- Zenoh addresses (`zenoh:73` exits 2 now). Parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
-- `env` lines for Fast DDS shells and `RMW_IMPLEMENTATION` ([ADR-033](../docs/decisions/ADR-033-env-prints-two-variables.md)).
-  Parked.
+- Zenoh addresses: built in `zenoh` (R1125 to R1131)
+  ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)).
+- `env` lines for Fast DDS shells, and `RMW_IMPLEMENTATION` for a DDS address
+  ([ADR-033](../docs/decisions/ADR-033-env-prints-two-variables.md)). Parked. A `zenoh:` address prints it (R1127).
 - Asking a running `roslurk serve` for its snapshot instead of waiting `--seconds`. Parked.
 - One command that installs and runs roslurk: built in `release` (R901 to R910). `pipx run roslurk` and `uvx roslurk`
   from PyPI are untested until the upload ([../tasks/todo.md](../tasks/todo.md), Task 191).
@@ -2160,3 +2290,6 @@ here, in this form. Open for the owner.
 - [ADR-084](../docs/decisions/ADR-084-a-change-is-one-fact-keyed-by-names.md) A change is one fact keyed by names; the text folds
 - [ADR-085](../docs/decisions/ADR-085-watch-settles-then-prints-changes.md) `watch` settles, prints a base line, then each change
 - [ADR-086](../docs/decisions/ADR-086-diff-and-wait-exit-codes.md) `diff` exits as Unix `diff`; `wait` exits 1 on a timeout
+- [ADR-145](../docs/decisions/ADR-145-the-default-address-follows-rmw-implementation.md) `RMW_IMPLEMENTATION=rmw_zenoh_cpp` makes the default address `zenoh:` (`zenoh`, proposed)
+- [ADR-153](../docs/decisions/ADR-153-env-lines-for-a-zenoh-address.md) `env` lines for a Zenoh address (`zenoh`, proposed)
+- [ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md) `eclipse-zenoh` is a dependency (`zenoh`, proposed)

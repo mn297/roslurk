@@ -146,12 +146,13 @@ def test_s402_unread_domain_and_discovery_servers():
             "ports": []} in message["servers"], message
 
 
-def stream_scan(seconds: int, env: dict) -> tuple[subprocess.Popen, list[tuple[float, dict]], threading.Thread]:
+def stream_scan(seconds: int, env: dict,
+                *args: str) -> tuple[subprocess.Popen, list[tuple[float, dict]], threading.Thread]:
     """Start `roslurk scan --json --stream` as a child, and stamp each line it prints with the s since its start."""
     stamped: list[tuple[float, dict]] = []
     start = time.monotonic()
     child = subprocess.Popen(
-        [sys.executable, "-m", "roslurk.cli", "scan", "--json", "--stream", "--seconds", str(seconds)],
+        [sys.executable, "-m", "roslurk.cli", "scan", "--json", "--stream", "--seconds", str(seconds), *args],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
     def stamp() -> None:

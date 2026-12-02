@@ -15,7 +15,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
 
 from roslurk import host, scan, sources
-from roslurk.address import DEMOS, MAX_DOMAIN, Address, format_address, parse_address
+from roslurk.address import DEMOS, MAX_DOMAIN, Address, format_address, parse_address, zenoh_router
 from roslurk.assemble import assemble
 from roslurk.changes import OPS, diff, listed
 from roslurk.doctor import CHECKS, DEFAULT_CHECKS, SEVERITIES, diagnose
@@ -77,7 +77,11 @@ def dds_config(interfaces: tuple[str, ...], environ: Mapping[str, str]) -> str |
 
 
 def resolve_address(on: str | None, environ: Mapping[str, str]) -> Address:
-    """Parse `--on`, or fall back to domain `ROS_DOMAIN_ID` with no interface named."""
+    """Parse `--on`, or fall back to domain `ROS_DOMAIN_ID` of the shell's RMW with no interface or router named.
+
+    A shell whose `RMW_IMPLEMENTATION` is `rmw_zenoh_cpp` gets the Zenoh domain behind the router at
+    `127.0.0.1:7447`; any other shell gets the DDS domain.
+    """
     if on is not None:
         try:
             return parse_address(on)
@@ -86,7 +90,8 @@ def resolve_address(on: str | None, environ: Mapping[str, str]) -> Address:
     value = environ.get("ROS_DOMAIN_ID") or "0"
     if not (value.isascii() and value.isdecimal() and int(value) <= MAX_DOMAIN):
         raise CliError(f"ROS_DOMAIN_ID is '{value}'; it must be a number from 0 to {MAX_DOMAIN}")
-    return Address("dds", default_domain(environ), ())
+    transport = "zenoh" if environ.get("RMW_IMPLEMENTATION") == "rmw_zenoh_cpp" else "dds"
+    return Address(transport, default_domain(environ), ())
 
 
 FOLLOW_THROTTLE = 0.25  # s between two snapshots of `watch`, the pace at which `serve` sends them to a page
@@ -282,10 +287,18 @@ def export_line(config: str) -> str:
 def env_text(address: Address, environ: Mapping[str, str]) -> str:
     """Return the `export` lines that put a shell's ROS 2 tools on the address, as `roslurk env` prints them.
 
-    Raise `ValueError` for an interface or IPv4 address this host lacks, and for a demo, which has no domain.
+    A Zenoh address also puts the shell on rmw_zenoh, and on its router when it names one. Raise `ValueError` for an
+    interface or IPv4 address this host lacks, and for a demo, which has no domain.
     """
     if address.transport in DEMOS:
         raise ValueError(f"{address.transport} is a mock robot built into roslurk; no shell joins it")
+    if address.transport == "zenoh":
+        text = f"export RMW_IMPLEMENTATION=rmw_zenoh_cpp\nexport ROS_DOMAIN_ID={address.domain}\n"
+        if address.interfaces:
+            host, port = zenoh_router(address)
+            override = f'connect/endpoints=["tcp/{host}:{port}"]'
+            text += f"export ZENOH_CONFIG_OVERRIDE={shlex.quote(override)}\n"
+        return text
     # Checked before any text is built, so `eval "$(roslurk env ...)"` changes nothing when the address is bad.
     config = sources.dds_config(address.interfaces, environ) if address.interfaces else None
     text = f"export ROS_DOMAIN_ID={address.domain}\n"
@@ -317,12 +330,18 @@ def _file_scanner(path: str, pause: float = 0.0):
     return scanner
 
 
+# The observers this command opened, by address: the empty-graph line asks a Zenoh one whether its router answered.
+_opened: dict[Address, Observer] = {}
+
+
 def open_observer(address: Address, environ: Mapping[str, str]) -> Observer:
     """Build the observer of `sources.open_observer`, raising `CliError` for an interface this host lacks."""
     try:
-        return sources.open_observer(address, environ)
+        observer = sources.open_observer(address, environ)
     except ValueError as error:
         raise CliError(str(error)) from None
+    _opened[address] = observer
+    return observer
 
 
 def observe(address: Address, seconds: float, environ: Mapping[str, str], cmdline: bool = False) -> Snapshot:
@@ -378,14 +397,24 @@ def doctor_checks(check: list[str], skip: list[str]) -> tuple[CheckName, ...]:
 
 
 def warn_if_empty(snapshot: Snapshot, args: argparse.Namespace) -> bool:
-    """Explain on standard error that the graph holds no participant and no node, and say whether it did."""
+    """Explain on standard error that the graph holds no participant and no node, and say whether it did.
+
+    On a Zenoh address the line also says whether its router answered.
+    """
     if snapshot.participants or snapshot.nodes:
         return False
+    seen = f"roslurk: nothing seen on {source_label(snapshot.source)} in {args.seconds:g} s"
     if args.from_file is not None:
         warn("roslurk: the snapshot is empty.")
+    elif snapshot.source.transport == "zenoh":
+        address = resolve_address(args.on, os.environ)
+        host, port = zenoh_router(address)
+        if getattr(_opened.get(address), "answered", False):
+            warn(f"{seen}; the Zenoh router at {host}:{port} answered. Run 'roslurk scan' to find active systems.")
+        else:
+            warn(f"{seen}; no Zenoh router answered at {host}:{port}.")
     else:
-        warn(f"roslurk: nothing seen on {source_label(snapshot.source)} in {args.seconds:g} s. "
-             "Run 'roslurk scan' to find active systems.")
+        warn(f"{seen}. Run 'roslurk scan' to find active systems.")
     return True
 
 
@@ -612,7 +641,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 def cmd_dump(args: argparse.Namespace) -> int:
     """Watch the address for `--seconds` and print its last snapshot as one JSON line."""
     address = resolve_address(args.on, os.environ)
-    if address.interfaces and (config := dds_config(address.interfaces, os.environ)) is not None:
+    if address.transport == "dds" and address.interfaces and (
+            config := dds_config(address.interfaces, os.environ)) is not None:
         warn(export_line(config))
     say(ascii_json(to_wire(observe(address, args.seconds, os.environ))))
     return 0
@@ -640,7 +670,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
     args.answer = 0 if result.tranches else 1
     say(ascii_json(scan_json(result)) if args.json else scan_text(result, args.verbose))
     if not result.tranches:
-        warn(f"roslurk: heard no DDS system in {args.seconds:g} s. Try a longer --seconds, or name the domain and "
+        # A scan that is not passive also asked a Zenoh router.
+        found = "heard no DDS system" if args.passive else "found no DDS or Zenoh system"
+        warn(f"roslurk: {found} in {args.seconds:g} s. Try a longer --seconds, or name the domain and "
              'interface: roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a '
              "scan misses")
     return args.answer
@@ -654,7 +686,9 @@ def cmd_env(args: argparse.Namespace) -> int:
     except ValueError as error:
         raise CliError(str(error)) from None
     say(text, end="")
-    if address.interfaces:
+    if address.transport == "zenoh" and address.interfaces:
+        warn("roslurk: ZENOH_CONFIG_OVERRIDE was checked on rmw_zenoh_cpp 0.2.11; older releases may ignore it")
+    elif address.interfaces:
         warn("roslurk: CYCLONEDDS_URI applies to shells that use rmw_cyclonedds_cpp")
     return 0
 
@@ -719,9 +753,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
             observer, address_text, label = None, None, "systems list"
         else:
             address = resolve_address(args.on, environ)
-            config = dds_config(address.interfaces, environ)
-            if address.interfaces and config is not None:
-                say(export_line(config))
+            # A Zenoh session takes no Cyclone config; its router is in the address.
+            if address.transport != "zenoh":
+                config = dds_config(address.interfaces, environ)
+                if address.interfaces and config is not None:
+                    say(export_line(config))
             observer = sources.open_observer(address, environ)
             address_text = label = format_address(address)
     else:

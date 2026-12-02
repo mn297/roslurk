@@ -16,8 +16,8 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 | [004](ADR-004-fresh-code.md) | Fresh code: copy nothing from `ros2graph_explorer`, use it as a feature checklist only | Accepted | 2026-11-19 |
 | [005](ADR-005-spec-driven-docs.md) | Docs follow the spec-driven layout: `spec/`, `tasks/`, `docs/decisions/`, `docs/research/`, `CONSTRAINTS.md` | Accepted | 2026-11-21 |
 | [048](ADR-048-inspect-after-readable-graph.md) | `inspect` comes right after `readable-graph`, ahead of `doctor` and `trace`; it needs nothing from `trace` | Accepted; order amended by 058 | 2026-11-21 |
-| [052](ADR-052-subscribe-to-named-topics.md) | In `inspect`, `serve` subscribes to the topics the page names, best effort and with no node, only while the page names them; amends 001 | Accepted; amended by 069 | 2026-11-22 |
-| [058](ADR-058-networks-next-zenoh-parked.md) | `networks` comes right after `inspect`; `networks-and-zenoh` splits, and Zenoh is parked; amends the order of 048 | Accepted | 2026-11-22 |
+| [052](ADR-052-subscribe-to-named-topics.md) | In `inspect`, `serve` subscribes to the topics the page names, best effort and with no node, only while the page names them; amends 001 | Accepted; amended by 069; extended to Zenoh by 147 | 2026-11-22 |
+| [058](ADR-058-networks-next-zenoh-parked.md) | `networks` comes right after `inspect`; `networks-and-zenoh` splits, and Zenoh is parked; amends the order of 048 | Accepted; superseded in part by 143 | 2026-11-22 |
 | [076](ADR-076-product-named-roslurk.md) | The product is `roslurk`: the command, the package, the page and every doc; `roseye` is retired with no alias | Accepted | 2026-11-23 |
 | [077](ADR-077-groundwork-before-trace.md) | A slice `groundwork` runs before `trace`: phases A, B and C of the two design audits now, phase D inside the slice that first uses each item | Accepted | 2026-11-25 |
 
@@ -25,13 +25,13 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 
 | ADR | Decision | Status | Date |
 |---|---|---|---|
-| [006](ADR-006-native-observers.md) | Python backend with pixi; native observers (a plain Cyclone participant, later a plain Zenoh session), no rclpy | Accepted | 2026-11-19 |
-| [007](ADR-007-wire-schema-boundary.md) | The wire schema is the boundary between backend and readers | Accepted | 2026-11-19 |
+| [006](ADR-006-native-observers.md) | Python backend with pixi; native observers (a plain Cyclone participant, later a plain Zenoh session), no rclpy | Accepted; PID point answered by 149 | 2026-11-19 |
+| [007](ADR-007-wire-schema-boundary.md) | The wire schema is the boundary between backend and readers | Accepted; open point answered by 146 | 2026-11-19 |
 | [008](ADR-008-full-snapshot-per-change.md) | The server sends a full snapshot per change, at most one per 250 ms | Accepted | 2026-11-19 |
 | [009](ADR-009-node-id-is-full-name.md) | A node id is its fully qualified name; duplicates merge into one node with several participants | Accepted | 2026-11-19 |
 | [010](ADR-010-poll-alive-set.md) | The observer polls the alive set every 200 ms | Accepted | 2026-11-19 |
 | [011](ADR-011-never-drop-node-claims.md) | The observer never drops a node claim | Accepted; in part superseded by 109 (proposed) | 2026-11-19 |
-| [012](ADR-012-no-participant-index.md) | The observer takes no participant index (`ParticipantIndex none`) | Accepted | 2026-11-19 |
+| [012](ADR-012-no-participant-index.md) | The observer takes no participant index (`ParticipantIndex none`) | Accepted; scoped to DDS by 148 | 2026-11-19 |
 | [013](ADR-013-loopback-systems.md) | Systems bound to `lo` are read by an observer bound to `lo` with a `localhost` peer | Accepted; amended by 041 | 2026-11-19 |
 | [014](ADR-014-aiohttp.md) | `aiohttp` serves HTTP, WebSocket and static files | Accepted | 2026-11-19 |
 | [025](ADR-025-shared-fixtures.md) | Fixtures come from one Python generator and both sides test against them | Accepted | 2026-11-19 |
@@ -76,14 +76,14 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 
 | ADR | Decision | Status | Date |
 |---|---|---|---|
-| [026](ADR-026-address-option.md) | One option `--on ADDR` replaces `--domain` and `--iface`; a bare number is a domain | Accepted; amended by 068 and 138 | 2026-11-20 |
-| [027](ADR-027-no-saved-context.md) | No saved context: with no `--on`, roslurk follows `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` | Accepted; amended by 060 | 2026-11-20 |
+| [026](ADR-026-address-option.md) | One option `--on ADDR` replaces `--domain` and `--iface`; a bare number is a domain | Accepted; amended by 068, 138 and 144 | 2026-11-20 |
+| [027](ADR-027-no-saved-context.md) | No saved context: with no `--on`, roslurk follows `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` | Accepted; amended by 060 and 145 | 2026-11-20 |
 | [028](ADR-028-exit-codes.md) | Exit codes: 0 found, 1 found nothing, 2 could not run | Accepted; amended by 072 for `doctor`, by 078, by 085 for `watch --json` and by 086 for `diff` | 2026-11-20 |
 | [029](ADR-029-ascii-output.md) | All program text is ASCII | Accepted; its sentence on names superseded by 107 (proposed) | 2026-11-20 |
 | [030](ADR-030-name-patterns.md) | A pattern with a leading `/` matches at part boundaries; any other pattern matches anywhere | Accepted | 2026-11-20 |
 | [031](ADR-031-ls-json-is-a-selection.md) | `ls --json` prints a selection, not a snapshot; `--from` accepts snapshots only | Accepted | 2026-11-20 |
 | [032](ADR-032-summary-lists-small-graphs.md) | The summary also lists every node and topic while the graph has at most 12 visible nodes | Accepted | 2026-11-20 |
-| [033](ADR-033-env-prints-two-variables.md) | `env` prints `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` only | Accepted | 2026-11-20 |
+| [033](ADR-033-env-prints-two-variables.md) | `env` prints `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` only | Accepted; amended by 153 | 2026-11-20 |
 | [034](ADR-034-rates.md) | Rates: not in the CLI for now (greenwave_monitor does them); the browser measures visible topics inside a budget | Accepted; amended by 055 | 2026-11-20 |
 | [055](ADR-055-rate-budget.md) | The rate budget: the topics in the canvas window, up to 5000 msg/s and 4 MB/s in sum, set by `serve` options; large types on a click; amends 034 | Accepted | 2026-11-22 |
 | [060](ADR-060-serve-opens-the-systems-list.md) | `serve` with no `--on` opens the systems list; the shell's address is one row of it; amends 027 for `serve` | Accepted; amended by 064 and 066 | 2026-11-22 |
@@ -190,3 +190,22 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 | [113](ADR-113-one-message-database-for-four-distributions.md) | One built-in message database for Humble, Jazzy, Kilted and Lyrical; the announced hash picks the text, and no hash picks Humble's; amends 065 | Proposed | 2026-11-30 |
 | [114](ADR-114-two-localhost-configs-and-a-shell-config.md) | The range variable gets a config on the default interface, `ROS_LOCALHOST_ONLY` the `lo` config; the env lines leave out the element Cyclone DDS 0.10 refuses; amends 013 and 041 | Proposed | 2026-11-30 |
 | [115](ADR-115-fast-dds-3-machine-id-is-this-host.md) | A Fast DDS 3 process that announces this host's machine ID reads with this host's name | Proposed | 2026-11-30 |
+
+## Zenoh
+
+The `zenoh` slice, specified 2026-12-01.
+
+| ADR | Decision | Status | Date |
+|---|---|---|---|
+| [143](ADR-143-zenoh-leaves-the-parked-list.md) | `zenoh` leaves the Parked list as slice 15, with the scope of 058; supersedes 058 in part | Accepted (the owner) | 2026-12-01 |
+| [144](ADR-144-zenoh-address-names-one-router.md) | A `zenoh:` address names one domain behind one router: `zenoh:D` (router `127.0.0.1:7447`), `zenoh:D:HOST`, `zenoh:D:HOST:PORT`; amends 026 | Proposed (builder's ruling) | 2026-12-01 |
+| [145](ADR-145-the-default-address-follows-rmw-implementation.md) | With no `--on`, `RMW_IMPLEMENTATION=rmw_zenoh_cpp` makes the default address `zenoh:<ROS_DOMAIN_ID>`; amends 027 | Proposed (builder's ruling) | 2026-12-01 |
+| [146](ADR-146-zenoh-tokens-become-one-raw-graph.md) | A Zenoh observer, a client session with shared memory off, turns the liveliness tokens into one raw graph in DDS spelling; `assemble` has no Zenoh branch; answers 007's open point | Proposed (builder's ruling) | 2026-12-01 |
+| [147](ADR-147-zenoh-taps-read-through-a-ring.md) | A Zenoh tap is one plain subscriber per named topic, read through a bounded ring from roslurk's own thread; extends 052 | Proposed (builder's ruling) | 2026-12-01 |
+| [148](ADR-148-constraints-a-zenoh-floor.md) | CONSTRAINTS.md gains a Zenoh floor: a client that declares nothing, taps through a ring, an unchanged token set; no test talks to port 7447; scopes 012 | Proposed (builder's ruling) | 2026-12-01 |
+| [149](ADR-149-zenoh-processes-from-the-routers-admin-space.md) | A Zenoh process gets its host from the router's admin space and its PID from this host's TCP socket table; no PID is a normal outcome | Proposed (builder's ruling) | 2026-12-01 |
+| [150](ADR-150-the-scan-asks-the-local-router.md) | The scan asks the router at `127.0.0.1:7447` for every domain at its start, one row `zenoh:D` per domain, found by `router` | Proposed (builder's ruling) | 2026-12-01 |
+| [151](ADR-151-zenoh-in-the-server-and-the-page.md) | `serve` opens a Zenoh address as any other; its exclusive key is the full address; the page needs a label and nothing else | Proposed (builder's ruling) | 2026-12-01 |
+| [152](ADR-152-doctor-qos-checks-are-quiet-on-zenoh.md) | On a Zenoh snapshot the doctor checks `reliability` and `durability` find nothing; narrows 070 | Proposed (builder's ruling) | 2026-12-01 |
+| [153](ADR-153-env-lines-for-a-zenoh-address.md) | `env` of a Zenoh address prints `RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, and for a named router `ZENOH_CONFIG_OVERRIDE`; amends 033 | Proposed (builder's ruling) | 2026-12-01 |
+| [154](ADR-154-eclipse-zenoh-is-a-dependency.md) | `eclipse-zenoh>=1.10,<2` is a dependency, imported only when a Zenoh session opens | Proposed (builder's ruling) | 2026-12-01 |

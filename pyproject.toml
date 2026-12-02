@@ -1,6 +1,6 @@
 [project]
 name = "roslurk"
-version = "0.2.0"
+version = "0.3.0"
 description = "See the live graph of a running ROS 2 system in the terminal or a browser, without joining it as a node."
 # hatch_build.py sets the readme: README.md with each image path as a full URL, since PyPI loads no relative path.
 dynamic = ["readme"]
@@ -11,7 +11,7 @@ requires-python = ">=3.12,<3.14"
 license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "mn297", email = "mn297@users.noreply.github.com" }]
-keywords = ["ros2", "dds", "rtps", "cyclonedds", "robotics", "graph", "introspection", "debugging"]
+keywords = ["ros2", "dds", "rtps", "cyclonedds", "zenoh", "robotics", "graph", "introspection", "debugging"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -27,7 +27,7 @@ classifiers = [
     "Topic :: System :: Networking :: Monitoring",
 ]
 # dds_readers.py patches a struct layout of cyclonedds that was read on 11.1.0 only.
-dependencies = ["cyclonedds>=11.1,<11.2", "aiohttp>=3.9"]
+dependencies = ["cyclonedds>=11.1,<11.2", "eclipse-zenoh>=1.10,<2", "aiohttp>=3.9"]
 
 [project.urls]
 Repository = "https://github.com/mn297/roslurk"

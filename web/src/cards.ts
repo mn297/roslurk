@@ -195,8 +195,13 @@ export function clipText(text: string, max: number): string {
 export const isDashed = (line: Line) =>
   line.kind === 'action' || (line.kind === 'pair' && line.links.every((link) => link.kind === 'action'))
 
-/** Name a process by its process name, else its host, else the first 8 hex digits of its participant id. */
-export const processName = (p: Participant | undefined, id: string) => p?.process_name ?? p?.host ?? id.slice(0, 8)
+/**
+ * Name a process by its process name, else by its host beside a known PID, else by the first 8 hex digits of its id.
+ *
+ * Without a PID the host tells no two processes apart: on one host every such process would read the same name.
+ */
+export const processName = (p: Participant | undefined, id: string) =>
+  p?.process_name ?? (p?.pid != null ? p.host : null) ?? id.slice(0, 8)
 /** Write a process as a card's sub line does: `talker · pid 1002`, or the name alone when the PID is unknown. */
 export const processLine = (p: Participant | undefined, id: string) =>
   p?.pid != null ? `${processName(p, id)} · pid ${p.pid}` : processName(p, id)

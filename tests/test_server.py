@@ -10,8 +10,8 @@ from yarl import URL
 from aiohttp.test_utils import TestClient, TestServer
 
 from roslurk.assemble import assemble
-from roslurk.cli import build_parser
-from roslurk.address import parse_address
+from roslurk.cli import build_parser, env_text
+from roslurk.address import format_address, parse_address
 from roslurk.messages import Budget, Interface, Start
 from roslurk.model import RawGraph, RawNodeClaim, RawParticipant
 from roslurk.observer import TapReport, TapSpec, TapState
@@ -698,6 +698,44 @@ def test_f417_env():
         assert (resp.status, await resp.text()) == (400, str(bad.value))
 
     serve(scenario, start=START, env=lambda address: "export ROS_DOMAIN_ID=77\n")
+
+
+def test_f1121_a_zenoh_address_opens_its_own_hub_beside_a_dds_hub_of_its_domain():
+    opener = Opener()
+
+    async def scenario(client):
+        held = await client.ws_connect("/ws?on=dds:80")
+        await next_snapshot(held)
+        first = await client.ws_connect("/ws?on=zenoh:80:127.0.0.1:17447")
+        second = await client.ws_connect("/ws?on=zenoh:80:127.0.0.1:17448")
+        assert (await next_snapshot(first))["type"] == "snapshot" and (await next_snapshot(second))["type"] == "snapshot"
+        assert [format_address(a) for a in opener.calls] == [
+            "dds:80", "zenoh:80:127.0.0.1:17447", "zenoh:80:127.0.0.1:17448"]
+        assert not any(observer.stopped for observer in opener.observers)
+        refused, code = await refusal(await client.ws_connect("/ws?on=dds:80:lo"))
+        assert (refused["reason"], refused["held_by"], code) == ("busy", "dds:80", 4409)
+        resp = await client.get("/api/env", params={"on": "zenoh:80:robot-pc"})
+        text = await resp.text()
+        assert resp.status == 200 and "export RMW_IMPLEMENTATION=rmw_zenoh_cpp\n" in text and "tcp/robot-pc:7447" in text
+        for ws in (held, first, second):
+            await ws.close()
+
+    serve(scenario, start=START, opener=opener, env=lambda address: env_text(address, {}))
+
+
+def test_f1121_the_spellings_of_one_router_open_one_hub():
+    opener = Opener()
+
+    async def scenario(client):
+        pages = [await client.ws_connect(f"/ws?on={text}") for text in (
+            "zenoh:80:127.0.0.1:17447", "zenoh:80:127.0.0.1:017447", "zenoh:80", "zenoh:80:127.0.0.1:7447")]
+        for page in pages:
+            assert (await next_snapshot(page))["type"] == "snapshot"
+        assert [format_address(a) for a in opener.calls] == ["zenoh:80:127.0.0.1:17447", "zenoh:80"]
+        for page in pages:
+            await page.close()
+
+    serve(scenario, start=START, opener=opener)
 
 
 def test_child_scanner_answers_only_a_scan_message():

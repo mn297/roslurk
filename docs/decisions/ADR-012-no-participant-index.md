@@ -1,7 +1,8 @@
 # ADR-012: The observer takes no participant index (`ParticipantIndex none`)
 
 ## Status
-Accepted
+Accepted. Scoped by [ADR-148](ADR-148-constraints-a-zenoh-floor.md) (proposed): the rule binds DDS observers; a
+Zenoh session has no participant index.
 
 ## Date
 2026-11-19

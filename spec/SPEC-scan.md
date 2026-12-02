@@ -116,7 +116,7 @@ was `_participant` before), and `DdsObserver` and `interface_config` from [SPEC-
 | One process holds one Cyclone config per domain ID at a time; a closed domain takes a new config | measured 2026-11-22 (spike 5) |
 | Fast DDS Discovery Server clients on domain 74 held port pairs, did not answer the `lo` probe, and a Cyclone observer that also pinged the server's port read nothing. `ss` named the server `fast-discovery-`, on UDP 11811 and 7411 | measured 2026-11-22 (spike 5) |
 
-### Address (R101, R102)
+### Address (R101, R102; R1100, R1101 of `zenoh`)
 
 `src/roslurk/address.py` holds the only parser and printer of addresses. It imports nothing from roslurk.
 
@@ -143,8 +143,13 @@ host (R435, [ADR-068](../docs/decisions/ADR-068-address-names-an-ipv4-address.md
 | `dds:77:lo,eno1` | `Address("dds", 77, ("lo", "eno1"))` |
 | `77:lo,lo` | `Address("dds", 77, ("lo",))` |
 | `0:192.168.123.222` | `Address("dds", 0, ("192.168.123.222",))` |
-| `zenoh:73` | `ValueError("bad address 'zenoh:73': zenoh is not supported yet")` |
+| `zenoh:73` | `Address("zenoh", 73, ())`, the router at `127.0.0.1:7447` (from `zenoh`, R1100) |
+| `zenoh:80:robot-pc` | `Address("zenoh", 80, ("robot-pc",))`, port 7447 |
+| `zenoh:80:10.0.0.5:7448` | `Address("zenoh", 80, ("10.0.0.5:7448",))` |
+| `zenoh:73:127.0.0.1`, `zenoh:73:127.0.0.1:07447`; `zenoh:80:robot-pc:7447`; `zenoh:80:10.0.0.5:0007448` | the address of `zenoh:73`; of `zenoh:80:robot-pc`; of `zenoh:80:10.0.0.5:7448` (R1100) |
+| `0077`, and 5000 zeros then `77` | `Address("dds", 77, ())`: a number reads by its value, whatever its leading zeros (R1132) |
 | `tcp:1`, `abc`, `233`, `-1`, `77:`, `77:lo,`, `dds:`, the empty text, `dds:77:lo:x` | `ValueError("bad address 'TEXT': REASON")` |
+| `zenoh:`, `zenoh:233`, `zenoh:80:`, `zenoh:80:a,b`, `zenoh:80:ro_bot`, `zenoh:80:robot-pc:0`, `zenoh:80:robot-pc:65536`, `zenoh:80:robot-pc:x`, `zenoh:80:robot-pc:7447:1`, `zenoh:80:::1` | `ValueError("bad address 'TEXT': REASON")` (R1100) |
 
 Parse rule: split the text on `:`. If the first part is all letters, it is the transport. The next part is the
 domain. One more part, if present, is the interface list. Any further part is an error. The `find-and-look` spec
@@ -152,11 +157,13 @@ said "not all digits" for the transport test; the build uses "all letters", so `
 error, not "unknown transport". The results are the same; only the reason text differs (cost if wrong: one error
 message reads differently).
 
-`parse_address` writes the whole message `bad address 'TEXT': REASON`. The reasons are `zenoh is not supported yet`,
-`unknown transport 'NAME'; use dds`, `no domain`, `too many ':' parts`, `domain must be a number from 0 to 232` and
-`empty interface name`.
+`parse_address` writes the whole message `bad address 'TEXT': REASON`. The reasons are
+`unknown transport 'NAME'; use dds or zenoh`, `no domain`, `too many ':' parts`, `domain must be a number from 0 to 232` and
+`empty interface name`. Before `zenoh` the first reason was `zenoh is not supported yet`; the Zenoh reasons are in
+Zenoh below (R1100).
 
-`format_address` prints `dds:77` for no interface and `dds:77:lo,eno1` otherwise. `parse_address(format_address(a))
+`format_address` prints `dds:77` for no interface and `dds:77:lo,eno1` otherwise; `zenoh:80` and `zenoh:80:ENTRY`
+for Zenoh. `parse_address(format_address(a))
 == a` holds for every address.
 
 An empty `interfaces` means that the Cyclone library and the environment choose.
@@ -177,7 +184,7 @@ class Sighting:
     domain: int
     participant: RawParticipant
     interface: str       # arrival interface of a multicast packet, or "lo" for a probe
-    found_by: str        # "multicast" or "probe"
+    found_by: str        # "multicast" or "probe"; a Zenoh tranche is found by "router" (R1102)
 
 @dataclass(frozen=True)
 class Tranche:
@@ -212,7 +219,9 @@ type ScanMessage = {
 time per participant ([ADR-040](../docs/decisions/ADR-040-scan-json-without-arrival.md)).
 
 `not_checked` always holds `"Fast DDS Discovery Server"`, `"shared-memory-only systems"` and `"Zenoh"`, in this order.
-When `ss` is missing, it also ends with `"local sockets (ss not found)"`.
+When `ss` is missing, it also ends with `"local sockets (ss not found)"`. From `zenoh` (R1103), a scan that asks the
+router names `"Zenoh routers on other hosts or ports"` in place of `"Zenoh"`; a `--passive` scan keeps `"Zenoh"`. The
+real outputs in this spec from before `zenoh` print the old entry.
 
 ### Announcement layout (R124)
 
@@ -784,12 +793,153 @@ Measurements:
 |---|---|---|---|---|
 | C1020 | seconds from the start of the child of S1020 to its first line with a row of domain 71 | none recorded; S1020 fails above 3 s | 0.44 s and 0.49 s in two runs of S1020, 0.48 s by hand (the bench up 5 s before; 6 or 7 lines in 8.2 s; probed `eno1` and `lo`) | 2026-11-30 |
 
+### Zenoh (R1100 to R1103, R1132, `zenoh`)
+
+Specified 2026-12-01. The owner: "orchestrate full zenoh support for roslurk ... in bev_ws". That stack runs on
+`rmw_zenoh_cpp` 0.2.13 (Jazzy), domain 80, with one router `rmw_zenohd` on `tcp/[::]:7447`. This section says how a
+`zenoh:` address reads and how the scan lists Zenoh systems. The observer is in [SPEC-observer.md](SPEC-observer.md)
+(R1104 to R1117). The rulings are [ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md) (accepted),
+[ADR-144](../docs/decisions/ADR-144-zenoh-address-names-one-router.md) and
+[ADR-150](../docs/decisions/ADR-150-the-scan-asks-the-local-router.md) (proposed).
+
+Terms:
+
+- **Router**: the `rmw_zenohd` process. Every rmw_zenoh process connects to it, `tcp/localhost:7447` by default, and
+  finds the others through it. One router serves every ROS domain.
+- **Liveliness token**: a key that a Zenoh session declares while it lives, `@ros2_lv/DOMAIN/ZID/...`. rmw_zenoh
+  declares one per node and one per endpoint ([SPEC-observer.md](SPEC-observer.md), R1104).
+- **zid**: the Zenoh session id, one per process, hex in the token key.
+
+Facts:
+
+| Fact | Tag |
+|---|---|
+| A client session of `eclipse-zenoh` 1.10.2 opened in 44 ms; `liveliness().get("@ros2_lv/**")` named every token of every domain behind the router | measured 2026-12-01, bench router on `tcp/127.0.0.1:17447` |
+| With no router, `zenoh.open` in client mode with `connect/timeout_ms=0` raised `ZError` in under 10 ms | measured 2026-12-01, bench |
+| On the owner's stack a client with shared memory off opened in under 10 ms and read 55 tokens of domain 80: `/foxglove_bridge`, `/tf_relay`, `/tf_static_relay` and their endpoints | measured 2026-12-01, owner's stack, router Zenoh 1.10.1 |
+
+**Address (R1100, R1101).** After the transport `zenoh`, the parser reads one to three more parts:
+
+- `zenoh:D`: domain D behind the router at `127.0.0.1:7447`. `interfaces` is empty.
+- `zenoh:D:HOST` and `zenoh:D:HOST:PORT`: one router elsewhere. `interfaces` holds one entry, `HOST` or `HOST:PORT`.
+  HOST holds letters, digits, `.` and `-` only. PORT is a number from 1 to 65535; with no PORT the router's port is
+  7447.
+- One router reads as one address, so the spellings of one router open one hub of `serve` (R1121) and print one
+  label. The entry writes PORT without leading zeros and leaves out `:7447`, and the router at `127.0.0.1:7447`
+  gives no entry: `zenoh:80:127.0.0.1`, `zenoh:80:127.0.0.1:07447` and `zenoh:80` read as `Address("zenoh", 80, ())`.
+  A host name is kept as written: `zenoh:80:localhost` is another address, since `localhost` may resolve to `::1`.
+- The domain follows the DDS rule: a number from 0 to 232. A domain or port reads by its value, whatever its
+  leading zeros (R1132).
+- Reasons, each in `bad address 'TEXT': REASON`: `no domain`, `domain must be a number from 0 to 232`,
+  `empty router host`, `one router only`, `router host may hold letters, digits, '.' and '-' only`,
+  `port must be a number from 1 to 65535`, `too many ':' parts`. A comma in the router part gives `one router only`;
+  an IPv6 literal such as `zenoh:80:::1` gives `too many ':' parts`.
+- `format_address` writes back the text: `zenoh:73`, `zenoh:80:robot-pc`, `zenoh:80:10.0.0.5:7448`. It does not add
+  `:7447`. `parse_address(format_address(a)) == a` holds for every Zenoh address that `parse_address` gives.
+- `zenoh_router(address) -> tuple[str, int]` in `address.py` gives the router: `("127.0.0.1", 7447)` for `zenoh:73`,
+  `("robot-pc", 7447)` for `zenoh:80:robot-pc`.
+
+**The router look (R1102).** `scan` asks one router for every Zenoh domain:
+
+- The router is `ROSLURK_ZENOH_ROUTER` of `environ`, or `127.0.0.1:7447` when it is unset or empty. The variable
+  is a test seam: the slow tests point it at the bench router on 17447, so no test talks to 7447
+  ([../CONSTRAINTS.md](../CONSTRAINTS.md)). The README does not name it.
+- `scan_router` reads the variable as the router part of a `zenoh:` address, `HOST` or `HOST:PORT`, by
+  `parse_address` (R1100): `robot-pc` names `robot-pc:7447`. A value that names no router (`robot-pc:abc`,
+  `[::1]:7447`, `h:99999`, a quote or a comma) gives None: the scan asks no router, keeps `Zenoh` in `not_checked`,
+  and logs one warning, `roslurk: ROSLURK_ZENOH_ROUTER names no router: bad address 'zenoh:0:VALUE': REASON; the scan
+  asks no Zenoh router`. So a mistyped value never falls back to `127.0.0.1:7447`, the router it exists to avoid; the
+  scan's other environment errors, such as a bad `ROS_DOMAIN_ID` for the quick look, also skip their part.
+- While `passive` is false, `scan` calls `router_look(router)` once, before `listen` joins its sockets. `router_look`
+  imports `roslurk.zenoh_observer` inside the call and returns `zenoh_observer.router_graphs(router, ROUTER_SECONDS)`
+  ([SPEC-observer.md](SPEC-observer.md), R1112): one raw graph per domain that holds a token. `ROUTER_SECONDS` = 1.0
+  bounds the query.
+- `zenoh_tranches(graphs, router) -> tuple[Tranche, ...]` turns them into one tranche per domain: the address
+  `zenoh:D` for the default router and `zenoh:D:HOST:PORT` (`zenoh:D:HOST` for port 7447) for another, the one
+  address of that router by R1100, `found_by` `("router",)`, and one
+  `assemble.participant` per raw participant, sorted by id. A domain whose graph has no participant gives no tranche.
+- The result's `tranches` are sorted by domain; within one domain the DDS tranches come first, in their own order,
+  then the Zenoh one. Each partial result holds the Zenoh tranches, the first one too, since the look ends before the
+  sockets join.
+- No router, a router that refuses the session, or a query with no answer gives no Zenoh tranche and no error. A
+  `ZError` from the session's opening or from the query also writes one `logging` debug line. With no router the
+  look ended in 0.2 to 0.3 ms (C1102). A port that takes connections and speaks no Zenoh ends it within
+  about 1 s, the session's open timeout ([SPEC-observer.md](SPEC-observer.md), R1108): 1.04 s, against 10.04 s
+  before that entry (C1102).
+- While `passive` is true, `scan` calls no `router_look`.
+- The scan message keeps schema 2: a Zenoh row has the keys of every row. `interfaces` is the address's entries, `[]`
+  for the default router. `found_by` holds `router`. `scan_text` prints it as any row, with the vendor `Zenoh`.
+
+Real output, 2026-12-02, the bench of [SPEC-observer.md](SPEC-observer.md) on domain 71 (the router on 17447 and
+five rmw_zenoh processes), with `ROS_DOMAIN_ID=71` and `ROSLURK_ZENOH_ROUTER=127.0.0.1:17447`, host name replaced. The
+rows of a domain are sorted by participant id, here the zid, and `ss` cuts each process name to 15 characters:
+
+```text
+$ pixi run roslurk scan -v
+roslurk: listening 10 s on 233 domains and 17 interfaces; probing dds:71 on eno1, lo
+TRANCHE                   PROCESSES  HOSTS  VENDORS  FOUND BY
+zenoh:71:127.0.0.1:17447          5      1  Zenoh 5  router
+  listener[4001157] on robot  Zenoh
+  talker[4001160] on robot  Zenoh
+  fibonacci_actio[4001159] on robot  Zenoh
+  add_two_ints_se[4001158] on robot  Zenoh
+  talker[4001156] on robot  Zenoh
+not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports
+$ pixi run roslurk scan --passive --seconds 3
+roslurk: listening 3 s on 233 domains and 17 interfaces
+roslurk: heard no DDS system in 3 s. Try a longer --seconds, or name the domain and interface: roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a scan misses
+not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh
+```
+
+On the owner's stack, whose processes run as root, a verbose line reads the zid's first 8 hex digits and the host:
+no PID (R1117 of [SPEC-observer.md](SPEC-observer.md)).
+
+**Not checked (R1103).** `not_checked` names `"Zenoh routers on other hosts or ports"` in place of `"Zenoh"` when the
+scan asked the router, and `"Zenoh"` when `passive` is true.
+
+#### Requirements and tests of `zenoh` (scan)
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1100 | **Zenoh address.** `parse_address` SHALL read `zenoh:D`, `zenoh:D:HOST` and `zenoh:D:HOST:PORT` as `Address("zenoh", D, ENTRIES)`, where ENTRIES is empty for the router at `127.0.0.1:7447` and otherwise holds `HOST`, for port 7447, or `HOST:PORT` with PORT written without leading zeros, so every spelling of one router gives one address, and SHALL raise `ValueError` with the reason of Design for each invalid Zenoh text of the address table. `zenoh_router` SHALL give `127.0.0.1` and port 7447 for an address with no router part, and port 7447 for one with no PORT. Example: `zenoh:80:robot-pc` gives `Address("zenoh", 80, ("robot-pc",))` and the router `("robot-pc", 7447)`; `zenoh:80:127.0.0.1:07447` gives `Address("zenoh", 80, ())` | F1100 | built, passing (2026-12-01); one address per router, passing (F1100, 2026-12-02) |
+| R1101 | **Zenoh format.** `format_address` SHALL write `zenoh:D` or `zenoh:D:ENTRY`, and `parse_address(format_address(a))` SHALL equal `a` for every Zenoh address that `parse_address` gives | F1101 | built, passing (2026-12-01) |
+| R1102 | **Zenoh rows.** While `passive` is false, `scan` SHALL ask the router that `ROSLURK_ZENOH_ROUTER` names as the router part of a `zenoh:` address, or `127.0.0.1:7447` when it is unset or empty, once before the listener joins, and SHALL hold one tranche per domain with a token, found by `router`, with one participant per zid, in every partial result and in the final one. If no router answers, then `scan` SHALL add no Zenoh tranche and raise no error. While `passive` is true, or when the variable names no router, `scan` SHALL ask no router; for a variable that names none it SHALL log one warning and keep `Zenoh` in `not_checked`. Example: the bench on domain 71 gives `zenoh:71:127.0.0.1:17447` with 5 processes, vendor `Zenoh 5` | F1102, S1102 | built, passing (2026-12-02); the variable read as an address, passing (F1102, 2026-12-02) |
+| R1103 | **Not checked.** A scan that asked the router SHALL name `Zenoh routers on other hosts or ports` in `not_checked` in place of `Zenoh`; a `--passive` scan SHALL keep `Zenoh` | F1103 | built, passing (2026-12-02) |
+| R1132 | **Long numbers.** `parse_address` SHALL read a domain or a router port by its value whatever its leading zeros, and SHALL raise its own `bad address` reason, never Python's digit limit, for a number out of range of any length. Example: 5000 zeros then `77` gives domain 77; 5000 zeros then `233` gives `domain must be a number from 0 to 232` | F1132 | built, passing (2026-12-02) |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1100 | the Zenoh rows of the address table | `parse_address` of each; `zenoh_router` of each valid one | the addresses of the table; each invalid text raises `ValueError` with its text and the reason of Design (`zenoh:80:a,b`: `one router only`; `zenoh:80:robot-pc:0` and `...:65536`: the port reason; `zenoh:80:::1`: `too many ':' parts`); `("127.0.0.1", 7447)`, `("robot-pc", 7447)`, `("10.0.0.5", 7448)`; each other spelling of a router in the table (`zenoh:73:127.0.0.1:07447`, `zenoh:80:robot-pc:7447`, `zenoh:80:10.0.0.5:0007448`, ...) gives that router's one address | R1100 |
+| F1101 | `Address("zenoh", 73, ())`, `Address("zenoh", 80, ("robot-pc",))`, `Address("zenoh", 80, ("10.0.0.5:7448",))` | `format_address`, then `parse_address` of the text | `zenoh:73`, `zenoh:80:robot-pc`, `zenoh:80:10.0.0.5:7448`; each parses back to its address | R1101 |
+| F1102 | `scan.listen` and `scan.probe` replaced by stubs that yield nothing; `scan.router_look` replaced by a stub that records its router and returns raw graphs for domains 71 (two zids, one with `__Pid` 4242) and 80 (one zid, no PID); a DDS stub sighting on domain 71; `partial_every` 0 | `scan(0, on_partial=...)` with `environ` `{}`; with `ROSLURK_ZENOH_ROUTER=127.0.0.1:17447`; with `passive=True`; then with a `router_look` stub that returns `{}` | the router `127.0.0.1:7447`, then `127.0.0.1:17447`; the first partial result already holds `zenoh:71` (2 processes, `found_by` `["router"]`, vendor `Zenoh`) and `zenoh:80`; in the final result the `dds:71` row comes before `zenoh:71`; with the variable the rows read `zenoh:71:127.0.0.1:17447`; with `passive` the stub was not called and no Zenoh row; with `{}` no Zenoh row and no error; `scan_json` keeps schema 2. Then the variable `robot-pc`, `robot-pc:07448` and empty: the routers `robot-pc:7447`, `robot-pc:7448` and `127.0.0.1:7447`, the rows `zenoh:71:robot-pc`, `zenoh:71:robot-pc:7448`, `zenoh:71`. Then `robot-pc:abc`, `x","tcp/evil:1`, `[::1]:7447`, `h:99999` and `h:0`: no router asked, no Zenoh row, `Zenoh` in `not_checked`, one warning that names the variable | R1102 |
+| F1132 | 5000 zeros then `77`; `zenoh:` and 5000 zeros then `80`; `zenoh:80:robot-pc:` and 5000 zeros then `7448`; then the same zeros before `233`, before `65536`, and alone as the port | `parse_address` of each | `Address("dds", 77, ())`, `Address("zenoh", 80, ())`, `Address("zenoh", 80, ("robot-pc:7448",))`; then `ValueError` with the domain reason, the port reason twice, each message starting `bad address '` | R1132 |
+| F1103 | F1102's stubs | `scan(0)`; `scan(0, passive=True)` | `not_checked` is `Fast DDS Discovery Server`, `shared-memory-only systems`, `Zenoh routers on other hosts or ports`; with `passive` the third entry is `Zenoh` | R1103 |
+| S1102 | the Zenoh bench on domain 71 (router on 17447, five rmw_zenoh processes); `ROSLURK_ZENOH_ROUTER=127.0.0.1:17447` | run `roslurk scan --json --stream --seconds 4` as a child process and stamp each line; then the same with `--passive`; then stop the router and run it again | the first line holds `zenoh:71:127.0.0.1:17447` with 5 processes, each with this host and a PID, found by `router`; with `--passive` no Zenoh row; with no router no Zenoh row, exit code as for an empty scan, and the first line comes no later than with the router | R1102, R1117 |
+
+Measurements:
+
+| ID | What | Threshold | Measured | Date |
+|---|---|---|---|---|
+| C1102 | seconds `router_look` takes in S1102, with the router and without it | none recorded; S1102 fails when the first line comes more than 1 s later than with `--passive` | in the test's process, 64.5 to 80.2 ms with the router (open, token query, admin query and `ss`) and 0.2 to 0.3 ms without; the child's first line came after 0.18 to 0.23 s with the router, 0.06 s with `--passive` and 0.13 to 0.15 s with no router, so importing `zenoh` costs about 0.08 s (5 runs). On a loopback port that takes TCP connections and speaks no Zenoh (F1112, in process): 10.04 s with Zenoh's default open timeout, then 1.04 s with `transport/unicast/open_timeout` 1000, for a silent listener and for one that answers `HTTP/1.1 400`, three runs each | 2026-12-02 |
+
+**Builder's rules for `zenoh` (scan)**
+
+| Gap | Ruling | Cost if wrong |
+|---|---|---|
+| The brief does not say whether `--passive` asks the router | It does not: `--passive` means "only listen" (R134), and a query is a request | A passive scan misses Zenoh rows; the not-checked line says `Zenoh` |
+| How tests keep off port 7447 | `tests/conftest.py` replaces `scan.router_look` with a stub that returns `{}` for every fast test; the slow tests' shell fixture sets `ROSLURK_ZENOH_ROUTER=127.0.0.1:17447`, and a slow test that calls `scan` in its own process passes an `environ` that holds it | One missed in-process slow call talks to 7447; the router is read-only to roslurk, so it changes nothing there |
+| Two tranches of one domain, one DDS and one Zenoh | Both rows, DDS first | none: they are two systems |
+| A router other than the default in the scan | Not scanned; `not_checked` names it | A robot's router on another host needs `--on zenoh:D:HOST` |
+
+The real outputs above, from before `zenoh`, end with `not checked: ..., Zenoh`. The real output of the Zenoh bench
+is under "The router look".
+
 ### Import boundaries
 
 | Module | May import from roslurk |
 |---|---|
 | `address.py` | nothing |
-| `scan.py` | `model`, `assemble`, `address`, `sources`; from `groundwork`, `host` and `spdp`. `feed` until `early-rows`, whose `probe` reads its observers itself (R1021) |
+| `scan.py` | `model`, `assemble`, `address`, `sources`; from `groundwork`, `host` and `spdp`. `feed` until `early-rows`, whose `probe` reads its observers itself (R1021). From `zenoh`, `zenoh_observer` inside `router_look` only, so a scan with `--passive` loads no Zenoh library |
 | `spdp.py` | `address`, `model` |
 | `host.py` | nothing |
 
@@ -830,7 +980,8 @@ Measurements:
   and 48 topics on 2026-11-19.
 - Test ids: F101 to F103, F130 to F135, F140, F141, F143, F144, S101, S102, C102, C103, H101, H104. From
   `networks`: F401 to F408, S401, S402; the owner checks H402 and H403 are in [SPEC-web.md](SPEC-web.md). From
-  `early-rows`: F1020 to F1026, F1028, S1020, S1023, C1020. The ids 1001 to 1012 belong to `distros`.
+  `early-rows`: F1020 to F1026, F1028, S1020, S1023, C1020. The ids 1001 to 1012 belong to `distros`. From `zenoh`:
+  F1100 to F1103, F1132, S1102, C1102.
 - A slow test runs with `ROS_DOMAIN_ID=71` unless it sets its own (`tests/conftest.py`), so the quick look of a
   scan that a test starts never joins domain 0. S1020 sets the bench domain.
 - S401 and S402 need two bench additions: a node bound to `lo` with multicast off, and a Discovery Server with
@@ -888,7 +1039,7 @@ Tests:
 | ID | Setup | Action | Expected | Requirement |
 |---|---|---|---|---|
 | F101 | each valid text of the address table | `parse_address` | the address of the table | R101 |
-| F102 | each invalid text of the address table | `parse_address` | `ValueError`; the message holds the text; for `zenoh:73` it holds "not supported yet" | R101 |
+| F102 | each invalid DDS text of the address table | `parse_address` | `ValueError`; the message holds the text. Until `zenoh` it also checked that `zenoh:73` holds "not supported yet"; from `zenoh` `zenoh:73` is valid (F1100) | R101 |
 | F103 | `Address("dds", 77, ())` and `Address("dds", 77, ("lo", "eno1"))` | `format_address`, then `parse_address` | `dds:77` and `dds:77:lo,eno1`; the round trip gives the same address | R102 |
 | F130 | a datagram with prefix `0110` plus 10 bytes and properties `__ProcessName=listener`, `__Pid=4243`, `__Hostname=robot` | `parse_spdp`, then `assemble.participant` | GUID is the prefix plus `000001c1`; vendor `Cyclone DDS`, pid 4243, host `robot`, process name `listener` | R124 |
 | F131 | the same datagram big-endian; with inline QoS; `b"hello"`; a valid RTPS header with a non-SPDP DATA submessage; the F130 datagram cut at every length from 0 to its full length minus 1 | `parse_spdp` | the first two equal F130's result; the others return `None`; no call raises | R124 |
@@ -944,8 +1095,10 @@ Verification:
 
 ## Out of Scope (Deferred)
 
-- Zenoh rows and `zenoh:` addresses: `parse_address` rejects them now. Parked as `zenoh`
-  ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md), [../tasks/plan.md](../tasks/plan.md)).
+- Zenoh rows and `zenoh:` addresses: built in `zenoh` (R1100 to R1103). Still out: routers on other
+  hosts or ports in the scan, scouting for routers, two routers in one address, TLS or QUIC endpoints, IPv6 router
+  literals ([ADR-144](../docs/decisions/ADR-144-zenoh-address-names-one-router.md),
+  [ADR-150](../docs/decisions/ADR-150-the-scan-asks-the-local-router.md)).
 - Reading a system behind a Fast DDS Discovery Server (the use-case sketch had `--server HOST:PORT`): it needs a
   Fast DDS super-client. Parked. `networks` names the server and the unread domains only (R403, R404).
 - Scan in the browser: the systems list of `networks` ([SPEC-web.md](SPEC-web.md), R417 to R420).
@@ -995,3 +1148,6 @@ Answered for `networks` on 2026-11-22:
 - [ADR-068](../docs/decisions/ADR-068-address-names-an-ipv4-address.md) An entry may be one IPv4 address; the scan names it on an interface with two subnets (`networks`)
 - [ADR-121](../docs/decisions/ADR-121-the-scan-reports-partial-results.md) The scan reports its result so far; `done`; `--stream` (`early-rows`, proposed)
 - [ADR-122](../docs/decisions/ADR-122-quick-look-at-the-shells-domain.md) The quick look at the shell's domain on `lo` and each physical interface (`early-rows`, proposed)
+- [ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md) `zenoh` leaves the Parked list (`zenoh`)
+- [ADR-144](../docs/decisions/ADR-144-zenoh-address-names-one-router.md) A `zenoh:` address names one domain behind one router (`zenoh`, proposed)
+- [ADR-150](../docs/decisions/ADR-150-the-scan-asks-the-local-router.md) The scan asks the router at `127.0.0.1:7447` (`zenoh`, proposed)

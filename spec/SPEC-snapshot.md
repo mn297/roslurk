@@ -240,14 +240,16 @@ class RawGraph:
 
 @dataclass(frozen=True)
 class Source:
-    transport: str                 # "dds" or "fake"
+    transport: str                 # "dds", "fake", or "zenoh" from `zenoh` (R1119)
     domain: int | None             # None for a fake source
 ```
 
 - `RawGraph()` is the empty graph.
 - The `RawGraph` constructor does not sort. `raw_graph(...)` sorts participants by `guid`, endpoints by `guid`, and node
   claims by `(participant_guid, namespace, name)`, so the same content always compares equal. Both producers, the
-  scenario loader and the DDS observer, build their graphs with it.
+  scenario loader and the DDS observer, build their graphs with it. From `zenoh` the Zenoh observer is a third
+  producer: it writes rmw_zenoh's liveliness tokens in DDS spelling, so `assemble` has no Zenoh branch
+  ([SPEC-observer.md](SPEC-observer.md), R1106).
 - `assemble` sorts on its own too, so F9 holds for unsorted input.
 - `observer.py` re-exports `Source`.
 
@@ -288,15 +290,15 @@ General rules:
 
 | # | Key | JSON type | Meaning and rule |
 |---|---|---|---|
-| 1 | `transport` | string | `"dds"` or `"fake"` |
-| 2 | `domain` | integer or null | The DDS domain ID; `null` for a fake source |
+| 1 | `transport` | string | `"dds"` or `"fake"`; from `zenoh`, also `"zenoh"` (R1119) |
+| 2 | `domain` | integer or null | The DDS domain ID, or the ROS domain of a Zenoh source; `null` for a fake source |
 
 **Participant**. Python: `model.Participant`. The participant rule (R3) fills it.
 
 | # | Key | JSON type | Meaning and rule |
 |---|---|---|---|
 | 1 | `id` | string | The DDS GUID as 32 lowercase hex characters |
-| 2 | `vendor` | string | `"Fast DDS"`, `"Cyclone DDS"`, `"RTI Connext"`, or `"unknown 0x"` plus the first four hex digits, for example `"unknown 0x0abc"` |
+| 2 | `vendor` | string | `"Fast DDS"`, `"Cyclone DDS"`, `"RTI Connext"`, `"Zenoh"` (from `zenoh`, R1118), or `"unknown 0x"` plus the first four hex digits, for example `"unknown 0x0abc"` |
 | 3 | `host` | string or null | The host name the participant announces |
 | 4 | `pid` | integer or null | The process ID the participant announces |
 | 5 | `process_name` | string or null | The process name the participant announces |
@@ -645,7 +647,7 @@ loses `_FeedbackMessage`.
 | Field | Source |
 |---|---|
 | `id` | the GUID as 32 lowercase hex characters |
-| `vendor` | GUID bytes 0 and 1: `010f` Fast DDS, `0110` Cyclone DDS, `0101` RTI Connext, else `unknown 0x` + the four hex digits |
+| `vendor` | property `roslurk.vendor` (from `zenoh`, R1118); else GUID bytes 0 and 1: `010f` Fast DDS, `0110` Cyclone DDS, `0101` RTI Connext, else `unknown 0x` + the four hex digits |
 | `host` | property `__Hostname`; else `fastdds.physical_data.host` up to the first `:`, and this host's name when that text is this host's machine ID (R1003); else null |
 | `pid` | property `__Pid`; else `fastdds.physical_data.process`; as an integer; null if absent or not a number |
 | `process_name` | property `__ProcessName`; else null |
@@ -657,6 +659,34 @@ loses `_FeedbackMessage`.
   2.14 sends `fastdds.physical_data.host` (value `host:number`), `.process` (the PID) and `.user` (measured, spike 1,
   2026-11-19). The first two bytes of a GUID are the vendor ID (read in `assemble.py`; see
   [../docs/research/discovery.md](../docs/research/discovery.md)).
+- From `zenoh`: the Zenoh observer sets `roslurk.vendor` to `Zenoh` on each participant, whose GUID is its zid
+  ([SPEC-observer.md](SPEC-observer.md), R1106). A zid's first bytes are random, so the GUID table would give
+  `unknown 0x....`. It also sets `__Hostname`, and `__Pid` and `__ProcessName` when known (R1117 there), so the
+  rows above fill `host`, `pid` and `process_name` with no Zenoh rule.
+
+### Zenoh sources (R1118, R1119, `zenoh`)
+
+Specified 2026-12-01 ([ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md), proposed). A
+snapshot of a Zenoh system has the shape of a DDS one. Two things change:
+
+- `assemble.participant` reads the property `roslurk.vendor` before the GUID table. Example: a participant with the
+  GUID `07cd00a2d1f9074376305f69a7771d91` and `roslurk.vendor` `Zenoh` reads vendor `Zenoh`, id
+  `07cd00a2d1f9074376305f69a7771d91`.
+- `Source.transport` may be `"zenoh"`; `domain` is then the ROS domain of the tokens. `to_wire` and `from_wire` keep
+  it. The snapshot schema stays 2: no key changes.
+- The answer to ADR-007's open point: the Zenoh observer fills the same `Service` and `Action` objects, through the
+  raw graph. A service server is a `sub` endpoint on `rq<name>Request`, a client a `pub`; an action is its
+  `send_goal` service and its `feedback` topic, as on DDS.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1118 | **Zenoh vendor.** `assemble.participant` SHALL take the vendor from the property `roslurk.vendor` when the participant has it, and from the GUID table otherwise. Example: `roslurk.vendor` `Zenoh` gives `Zenoh` | F1118 | built, passing (2026-12-01) |
+| R1119 | **Zenoh source.** A snapshot SHALL carry `source` `{"transport": "zenoh", "domain": D}` for a Zenoh observer of domain D, and `from_wire` SHALL read it back equal | F1119 | built, passing (2026-12-01) |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1118 | a participant with GUID `07cd00a2...` and `roslurk.vendor` `Zenoh`, `__Hostname` `fake-host`, no `__Pid`; one with a Cyclone GUID and `roslurk.vendor` `Zenoh`; one with a Cyclone GUID and no such property | `assemble.participant` | `Zenoh`, host `fake-host`, pid null; `Zenoh`; `Cyclone DDS` | R1118 |
+| F1119 | the raw graph of F1106 in [SPEC-observer.md](SPEC-observer.md) | `assemble(raw, Source("zenoh", 71), 1)`, `to_wire`, `from_wire` | `"source":{"transport":"zenoh","domain":71}` in the text; the snapshot read back equals the one written | R1119 |
 
 ### Assembly rules (R4, R5)
 
@@ -1162,7 +1192,7 @@ The shared bar is in [../CONSTRAINTS.md](../CONSTRAINTS.md). This module adds:
 - The web tests read `tests/fixtures/snapshot_small.json` and `snapshot_300.json` (W tests in
   [SPEC-web.md](SPEC-web.md)). A fixture change can therefore break web tests.
 - Test ids of this module: F1 to F11 (`skeleton`), F22 (`clickable-graph`), F104 and F105 (`find-and-look`), S6
-  (`skeleton`), F304 to F307 (`inspect`), F604 and F605 (`groundwork`).
+  (`skeleton`), F304 to F307 (`inspect`), F604 and F605 (`groundwork`), F1118 and F1119 (`zenoh`).
 - `trace`: F711 to F716 and C703. Not built yet: F801 to F806 and C801 (`timeline`).
 - `release`: F921 to F923.
 - Slow tests never start a node on domain 0, which may run the owner's live sim. They use domains 71 to 73.
@@ -1290,8 +1320,8 @@ Measurements:
 
 The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
 
-- One service object that both the DDS and the Zenoh observer fill: the Zenoh observer is parked as `zenoh`
-  ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
+- One service object that both the DDS and the Zenoh observer fill: specified in `zenoh` (R1118, R1119), not built
+  ([ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md)).
 - Delta messages instead of full snapshots: only if large graphs that change often cost too much bandwidth; parked
   ([ADR-008](../docs/decisions/ADR-008-full-snapshot-per-change.md)).
 - History depth per endpoint: Fast DDS does not send it; parked.
@@ -1314,7 +1344,8 @@ The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
 
 - Decided in the `clickable-graph` slice: "Wire schema fields. Snapshot data model, with one service object
   for both transports." Schema 1 settles the fields for DDS. Whether the Zenoh observer can fill the same `Service` and
-  `Action` objects stays open until `zenoh` leaves the Parked list.
+  `Action` objects stayed open until `zenoh` left the Parked list. Answered for `zenoh` on 2026-12-01: yes, through
+  the raw graph (R1118, R1119, [ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md)).
 - Backend and frontend work may run in parallel once the `clickable-graph` slice fixes the wire
   schema. F22 passes since 2026-11-21, so the schema counts as fixed, and parallel work may start.
 - Should `from_wire` be stricter (reject a non-integer `seq`, a `schema` of `true`, unknown keys, wrong element types),
@@ -1404,3 +1435,4 @@ Builder's rules for `timeline` (the spec writer's, 2026-11-29; open for the owne
 - [ADR-087](../docs/decisions/ADR-087-history-in-memory-plus-a-named-file.md): the history is in memory; a recording is a file the user names (R805, R806).
 - [ADR-088](../docs/decisions/ADR-088-history-lives-in-serve-as-packed-snapshots.md): the history holds packed full snapshots, at most 1000 or 128 MB (R802 to R804).
 - [ADR-089](../docs/decisions/ADR-089-one-schema-version-per-message-type.md): one schema version per message type; the time travels beside the snapshot (R714, R801).
+- [ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md): the Zenoh observer writes a raw graph in DDS spelling; a vendor property (`zenoh`, proposed).

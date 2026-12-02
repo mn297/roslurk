@@ -6,7 +6,7 @@ build, test and record is in [plan.md, How to build](plan.md#how-to-build).
 Each task names the module spec that holds its rules. Read the rules there; this file does not copy them. Check a
 box only after you saw the output. Never check an owner box (an H id) yourself: the owner runs those checks.
 
-Done tasks are in [archive/](archive/), one file per slice. The next free task number is 277. Tasks 172 to 179, 215 to 219, 245 and 258 to 259 are not used. ripgrep skips the
+Done tasks are in [archive/](archive/), one file per slice. The next free task number is 321. Tasks 172 to 179, 215 to 219, 245, 258 to 259 and 289 are not used. ripgrep skips the
 archive; search it by path: `rg PATTERN tasks/archive/`. A slice with no open box has no section here.
 
 | Slice | Tasks | Done tasks | Open tasks, below |
@@ -23,6 +23,7 @@ archive; search it by path: `rg PATTERN tasks/archive/`. A slice with no open bo
 | `release` | 180 to 214, 239 to 244 | [archive/release.md](archive/release.md) | 180, 186 to 193, 208, 212 and 214: the owner's boxes, the first CI and publish runs, the upload; 239 to 244, what the release audit left open |
 | `distros` | 220 to 238 | [archive/distros.md](archive/distros.md) | 227 (one `e2e` box, moved to 237) and 228 to 238 |
 | `early-rows` | 246 to 257 | [archive/early-rows.md](archive/early-rows.md) | 254 to 257: the owner's word and network, and what the slice left open. 258 and 259 are reserved for it and not used |
+| `zenoh` | 296 to 320 | [archive/zenoh.md](archive/zenoh.md) | 311: the owner checks and the owner's word |
 
 ## `find-and-look`: owner checks
 
@@ -1327,7 +1328,10 @@ all six was Fast DDS. The scan's Discovery Server rows (S402) ran on Jazzy only.
 
 **Acceptance criteria:**
 - [ ] On each distribution a talker on `rmw_zenoh_cpp` is started beside roslurk: what `scan`, the summary and the
-  page say is recorded, and the README states it. No reading of Zenoh is built (parked, ADR-058).
+  page say is recorded, and the README states it. Amended 2026-12-01: `zenoh` (Phase 15, Tasks 296 to 311) builds
+  the reading of rmw_zenoh, measured on Jazzy only: `rmw_zenoh_cpp` 0.2.11 on the bench, 0.2.13 on the owner's
+  stack. On each other distribution, record whether `roslurk scan` lists the talker's `zenoh:D` row and
+  `roslurk ls --on zenoh:D` lists it; the README claims a distribution only after its run. Run this after Task 306.
 - [ ] S402 runs on each distribution's `fast-discovery-server`; Fast DDS 3's server may differ.
 - [ ] Connext stays "untested" in the README unless a licence and an install exist.
 
@@ -2478,3 +2482,45 @@ cards at the topic's ends, at a zoom of 1 at most and with 30% of the window aro
 **Files likely touched:** `web/src/TopicTable.tsx`, `web/e2e/table.spec.ts`
 
 **Estimated scope:** Small
+
+## `zenoh`: read an rmw_zenoh system as it runs
+
+Specified 2026-12-01. The owner: "orchestrate full zenoh support for roslurk ... in bev_ws". The spec is R1100 to
+R1103 in [../spec/SPEC-scan.md](../spec/SPEC-scan.md), R1104 to R1117 in
+[../spec/SPEC-observer.md](../spec/SPEC-observer.md), R1118 and R1119 in
+[../spec/SPEC-snapshot.md](../spec/SPEC-snapshot.md), R1120 in [../spec/SPEC-doctor.md](../spec/SPEC-doctor.md),
+R1121 to R1124 in [../spec/SPEC-web.md](../spec/SPEC-web.md) and R1125 to R1129 in
+[../spec/SPEC-cli.md](../spec/SPEC-cli.md); the steps and the rulings are in [plan.md](plan.md), Phase 15.
+
+A task marked **Bench: yes** needs the Zenoh bench: `rmw_zenohd` on 127.0.0.1:17447 and rmw_zenoh nodes on domain 71
+(`pixi run -e bench python -m tests.slow.bench up --zenoh --domain 71`, Task 303). No test talks to port 7447, where
+the owner's stack runs, and no task stops or restarts the stack's Docker container.
+
+### Task 311: The owner's stack, and the owner's word (step `owner-checks`)
+
+**Description:** The owner reads the `bev_ws` stack with roslurk, and rules on ADR-144 to ADR-154 and the CONSTRAINTS
+floor. The stack runs as root in Docker with `network_mode: host`, so H1117 expects the host and no PID. The PID check
+is S1117 on the bench, or the owner's run on a system of the owner's own user. The builder prepares and stops; it
+never marks an H box and never stops or restarts the stack's container. Bench: no.
+
+**Acceptance criteria:**
+- [ ] (owner) H1102: `pixi run roslurk scan > /tmp/roslurk-h1102.txt 2>&1` lists `zenoh:80` with the stack's
+  processes, vendor `Zenoh`, found by `router`.
+- [ ] (owner) H1121: in a shell with `RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID=80`, `pixi run roslurk serve`
+  opens the page on `zenoh:80` with the stack's graph.
+- [ ] (owner) H1113: a selected topic, such as `/tf`, shows live messages and a rate.
+- [ ] (owner) H1114: with a topic open for 5 min, Foxglove and the stack keep working.
+- [ ] (owner) H1117: `pixi run roslurk ls --on zenoh:80 > /tmp/roslurk-h1117.txt 2>&1`: each node row names this
+  host and no PID.
+- [ ] (owner, optional) H1127: the `env` lines in a shell with `rmw_zenoh_cpp`.
+- [ ] (owner) The owner accepts or changes ADR-144 to ADR-154 and the CONSTRAINTS.md floor of ADR-148.
+
+**Verification:**
+- [ ] The owner's words, or the `/tmp/roslurk-h11*.txt` files: the builder expects a `zenoh:80` row with three or
+  more processes and no PID, and the nodes `/foxglove_bridge`, `/tf_relay` and `/tf_static_relay`.
+
+**Dependencies:** Task 310
+
+**Files likely touched:** `docs/decisions/`, `spec/`
+
+**Estimated scope:** XS

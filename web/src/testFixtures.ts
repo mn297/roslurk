@@ -20,9 +20,9 @@ export function loadSnapshot(name: 'snapshot_small.json' | 'snapshot_300.json'):
 
 export const clone = (snapshot: Snapshot): Snapshot => structuredClone(snapshot)
 
-/** Load the scan message that `pixi run goldens` writes from the Python scan fixture, as `GET /api/scan` returns it. */
-export function loadScan(): ScanMessage {
-  return JSON.parse(readFileSync(new URL('../../tests/fixtures/scan_networks.json', import.meta.url), 'utf8'))
+/** Load a scan message that `pixi run goldens` writes from a Python scan fixture, as `GET /api/scan` returns it. */
+export function loadScan(name: 'scan_networks.json' | 'scan_zenoh.json' = 'scan_networks.json'): ScanMessage {
+  return JSON.parse(readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), 'utf8'))
 }
 
 /** A `start` message as `GET /api/start` returns it: no address open, the shell on `dds:0`, three interfaces. */

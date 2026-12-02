@@ -15,7 +15,7 @@ talks to whom. It only listens: it adds no node and no topic, and it needs no RO
 - **See it live in a browser.** `roslurk serve` draws each node as a card, in the order data flows, with the live
   rate of each topic in view and the live message of the topic you click.
 - **Find every system.** `roslurk scan` lists the DDS systems this machine can reach, on all 233 domains and every
-  network interface, each with an address to copy.
+  network interface, and the Zenoh systems of its local router, each with an address to copy.
 - **Read a graph in the terminal.** `ls`, `show`, `graph`, `path`, `diff`, `watch` and `wait` answer one question
   each, as text or JSON, on a live system or a saved snapshot.
 - **Catch wiring mistakes.** `roslurk doctor` flags the QoS pairs that never deliver, a topic with two types,
@@ -23,12 +23,13 @@ talks to whom. It only listens: it adds no node and no topic, and it needs no RO
 - **Scrub back in time.** The page keeps the last 1000 graphs. A click on its timeline shows the graph just before
   a node left or restarted.
 - **One tool for every distribution.** Humble to Rolling, Fast DDS and Cyclone DDS, each measured on its own real
-  nodes ([the table](#supported-ros-2-distributions)).
+  nodes, and rmw_zenoh on Jazzy ([the table](#supported-ros-2-distributions)).
 
-roslurk joins a DDS domain as a read-only DDS participant. A DDS participant is one process's entry in DDS
-discovery. A ROS 2 tool such as `ros2 node list` makes a node; roslurk does not. Only `roslurk serve` subscribes: to
-the topics an open page shows or selects, best effort, while the page shows them. `serve --no-subscribe` turns that
-off.
+roslurk joins a DDS domain as a read-only DDS participant. A DDS participant is one process's entry in DDS discovery. A
+ROS 2 tool such as `ros2 node list` makes a node; roslurk does not. On a Zenoh system (`rmw_zenoh`), roslurk opens a
+client session to the router and declares no liveliness token, so it adds nothing to the graph. Only `roslurk serve`
+subscribes: to the topics an open page shows or selects, best effort, while the page shows them. `serve --no-subscribe`
+turns that off.
 
 **On this page:** [Install](#install) · [Open it in a browser](#open-it-in-a-browser) ·
 [What it shows](#what-it-shows) · [Find a system](#find-a-system-then-look-at-it) · [Addresses](#addresses) ·
@@ -73,7 +74,7 @@ Run it once, with nothing left installed:
 
 ```sh
 pipx run roslurk serve
-uvx roslurk scan     # in the terminal: the DDS systems this machine can reach, each with an address
+uvx roslurk scan     # in the terminal: the ROS 2 systems this machine can reach, each with an address
 ```
 
 `roslurk --version` prints the installed version.
@@ -91,8 +92,11 @@ What to know before you install:
 
 - **Linux only.** `roslurk scan` reads the socket table with `ss` and the network interfaces with `ip`. roslurk is
   tested on Linux x86_64 with Python 3.12, and its wheel was installed and run on Python 3.13.
-- **Linux aarch64** (a Jetson, a Raspberry Pi). pip installs two packages with roslurk: `cyclonedds` and `aiohttp`.
-  PyPI has ready-built `cyclonedds` 11.1.0 files for Linux x86_64, macOS and Windows, and none for Linux aarch64.
+- **Three packages from PyPI.** pip installs three packages with roslurk: `cyclonedds` (EPL-2.0 or BSD-3-Clause),
+  `eclipse-zenoh` (EPL-2.0 or Apache-2.0) and `aiohttp` (Apache-2.0). roslurk does not hold them;
+  [NOTICE](https://github.com/mn297/roslurk/blob/main/NOTICE) names them.
+- **Linux aarch64** (a Jetson, a Raspberry Pi). PyPI has a ready-built `eclipse-zenoh` 1.10.2 file for Linux
+  aarch64. It has ready-built `cyclonedds` 11.1.0 files for Linux x86_64, macOS and Windows, and none for Linux aarch64.
   There pip builds `cyclonedds` from source, which needs the Cyclone DDS C library on the machine first; the
   [cyclonedds-python](https://github.com/eclipse-cyclonedds/cyclonedds-python) README has the steps. This path is
   untested with roslurk.
@@ -168,21 +172,22 @@ More: [Scrub back in time](#scrub-back-in-time).
 
 ## Find a system, then look at it
 
-`roslurk scan` lists the DDS systems that this machine can reach. Each row is one tranche: one domain, reached
-through a set of network interfaces. The first column is the tranche's address.
+`roslurk scan` lists the DDS systems that this machine can reach, and the Zenoh systems of its local router. Each
+row is one tranche: one domain, reached through a set of network interfaces or through one Zenoh router. The first
+column is the tranche's address.
 
 ```text
 $ pixi run roslurk scan -v
-roslurk: listening 10 s on 233 domains and 15 interfaces; probing dds:0 on eno1, lo; probing local domains 71, 72 on lo
-roslurk: heard dds:71 on lo after 2.4 s
+roslurk: listening 10 s on 233 domains and 17 interfaces; probing dds:0 on eno1, lo; probing local domains 71, 72 on lo
+roslurk: heard dds:71 on lo after 2.0 s
 TRANCHE      PROCESSES  HOSTS  VENDORS                    FOUND BY
 dds:71:eno1          2      1  Cyclone DDS 1, Fast DDS 1  multicast, probe
-  pid 1012598 on robot  Fast DDS
-  listener[1012600] on robot  Cyclone DDS
+  pid 4103412 on robot  Fast DDS
+  listener[4103413] on robot  Cyclone DDS
 dds:72:lo            2      1  Cyclone DDS 1, Fast DDS 1  probe
-  pid 1012675 on robot  Fast DDS
-  listener[1012676] on robot  Cyclone DDS
-not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh
+  pid 4103414 on robot  Fast DDS
+  listener[4103415] on robot  Cyclone DDS
+not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports
 ```
 
 This run had the test bench on domain 71 and a localhost-only bench on domain 72. Domain 71 sends multicast, so
@@ -201,16 +206,67 @@ The scan also names what it finds but cannot read:
 
 ```text
 $ ROS_DISCOVERY_SERVER=127.0.0.1:11871 pixi run roslurk scan --seconds 8
-roslurk: listening 8 s on 233 domains and 16 interfaces; probing local domains 73 on lo
-unread: dds:73 is held by talker[208198], listener[208199]; the lo probe read nothing
-discovery server: fast-discovery-[208197] on udp 7411, 11871; roslurk cannot read its clients
+roslurk: listening 8 s on 233 domains and 17 interfaces; probing dds:0 on eno1, lo; probing local domains 73 on lo
+unread: dds:73 is held by talker[4107408], listener[4107409]; the lo probe read nothing
+discovery server: fast-discovery-[4107407] on udp 7411, 11871; roslurk cannot read its clients
 discovery server: 127.0.0.1:11871 in ROS_DISCOVERY_SERVER; roslurk cannot read its clients
-not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh
+not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports
+roslurk: found no DDS or Zenoh system in 8 s. Try a longer --seconds, or name the domain and interface: roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a scan misses
 ```
 
 An `unread:` line names a local domain where processes hold DDS ports, but the probe on `lo` read nothing. The
 clients of a Fast DDS Discovery Server are one cause; a system of another user is another. A `discovery server:`
 line names a server that runs on this machine, or one that `ROS_DISCOVERY_SERVER` names. roslurk reads neither.
+The last line comes because the scan found no system it can read.
+
+### A Zenoh system
+
+rmw_zenoh nodes find each other through a Zenoh router, not by multicast. Before it listens, `roslurk scan` asks the
+router at `127.0.0.1:7447`, where rmw_zenoh's router listens by default, once. It lists one row for each domain
+behind that router, with the address `zenoh:D` and `router` under FOUND BY. For a router on another host or port,
+name it in the address:
+
+```text
+$ pixi run roslurk --on zenoh:71:127.0.0.1:17447
+zenoh:71  5 nodes  2 topics  1 service  1 action
+5 processes on 1 host (robot)  Zenoh 5
+hidden: 2 topics, 35 services (--all shows them)
+
+NAMESPACE  NODES  TOPICS  SERVICES  ACTIONS
+/              4       1         1        1
+/ns1           1       1         0        0
+
+NODES 5
+  /add_two_ints_server      add_two_ints_se[4100096] on robot  Zenoh
+  /fibonacci_action_server  fibonacci_actio[4100097] on robot  Zenoh
+  /listener                 listener[4100095] on robot         Zenoh
+  /ns1/deep/talker2         talker[4100098] on robot           Zenoh
+  /talker                   talker[4100094] on robot           Zenoh
+TOPICS 2
+  /chatter            std_msgs/msg/String  /talker -> /listener
+  /ns1/deep/chat/ter  std_msgs/msg/String  /ns1/deep/talker2 -> -
+SERVICES 1
+  /add_two_ints  example_interfaces/srv/AddTwoInts  - -> /add_two_ints_server
+ACTIONS 1
+  /fibonacci  action_tutorials_interfaces/action/Fibonacci  - -> /fibonacci_action_server
+```
+
+This run read the Zenoh test bench: a router on port 17447 and five rmw_zenoh processes on domain 71. roslurk reads
+the liveliness tokens that rmw_zenoh declares for each node, topic, service and action. It declares none itself, so
+`ros2 node list` shows nothing new. The router tells it the host of each process; `ss` gives the PID and the name of
+a process of the same user. When no router answers, the line on standard error says so:
+`roslurk: nothing seen on zenoh:71 in 4 s; no Zenoh router answered at 127.0.0.1:17447.`
+
+The limits:
+
+- **The scan asks one router.** A router on another port or host needs an address, `zenoh:D:HOST` or
+  `zenoh:D:HOST:PORT`. A router that only multicast scouting would find is not found.
+- **No PID for a process of another user**, such as a container that runs as root. roslurk shows its host and
+  names the process by the first 8 hex digits of its Zenoh session id.
+- **A fast topic reads low.** A topic that sends more than about 49 000 messages a second undercounts its rate: on
+  the bench, 59 994 msg/s read as 49 072/s.
+- **Measured on one host, on Jazzy only:** `rmw_zenoh_cpp` 0.2.11 (the test bench) and 0.2.13, with `eclipse-zenoh`
+  1.10.2. A router on another host, the other distributions and TLS are untested.
 
 Copy an address into `--on`. With no command, roslurk prints a summary of that graph:
 
@@ -220,18 +276,20 @@ pixi run roslurk --on dds:72:lo
 
 ## Addresses
 
-An address names a domain and, if needed, the network interfaces that reach it.
+An address names a domain and, if needed, the network interfaces that reach it, or the Zenoh router that holds it.
 
 | Form | Meaning |
 |---|---|
 | `77` | Domain 77. Cyclone and the environment pick the interfaces |
 | `77:lo` | Domain 77 on the interface `lo` only |
 | `dds:77:lo` | The full form, as `scan` prints it. `dds:77:lo,eno1` names two interfaces |
+| `zenoh:80` | Domain 80 of an rmw_zenoh system, through the router at `127.0.0.1:7447` |
+| `zenoh:80:robot-pc`, `zenoh:80:10.0.0.5:7448` | Domain 80 through a router on another host or port; with no port, 7447 |
 | `demo`, `demo-amr` | Two mock robots built into roslurk: turtlesim and an AMR. They join no network, so `roslurk --on demo` works with no robot |
 
 `--on 77` works on every command that reads a graph. With no `--on`, roslurk uses `ROS_DOMAIN_ID` (or 0) and
-`CYCLONEDDS_URI`, as `ros2` does. A system bound to `lo` sends no multicast, so you must name `lo`, for example
-`--on 77:lo`.
+`CYCLONEDDS_URI`, as `ros2` does. With `RMW_IMPLEMENTATION=rmw_zenoh_cpp` it uses `zenoh:` and that domain. A system
+bound to `lo` sends no multicast, so you must name `lo`, for example `--on 77:lo`.
 
 An interface can also be one IPv4 address of this machine: `dds:0:192.168.123.222`. Use it when one network port has
 two subnets. Cyclone bound to the port's name keeps only its first address. A robot on the second subnet then shows
@@ -250,7 +308,7 @@ its processes but none of its topics. `scan` names the address on the robot's su
 | `roslurk watch [PATTERN]` | One line per change of a live graph, until Ctrl-C |
 | `roslurk wait NAME... [--gone] [--timeout S]` | Nothing until every name is up, then one line; exit 1 when the timeout passes first |
 | `roslurk doctor [PATTERN]` | Wiring mistakes: QoS pairs that never match, two types on a topic, duplicate node names, likely typos |
-| `roslurk scan` | The DDS systems this machine can reach, each with an address |
+| `roslurk scan` | The DDS systems this machine can reach and the Zenoh systems of its local router, each with an address |
 | `roslurk env ADDR` | The shell lines that put a `ros2` shell on that address |
 | `roslurk dump` | One snapshot of the graph as JSON |
 | `roslurk serve` | The systems list and the live graph in a browser, at `http://127.0.0.1:8767`, with a timeline to scrub back; `--from FILE` replays a recording |
@@ -412,6 +470,17 @@ has `ROS_LOCALHOST_ONLY=1`), set that same variable in the shell and no `CYCLONE
 `roslurk env` never unsets `CYCLONEDDS_URI`. After `eval "$(roslurk env 72:lo)"`, a later `eval "$(roslurk env 77)"`
 changes the domain but keeps the `lo` binding. Run `unset CYCLONEDDS_URI` to drop it.
 
+For a Zenoh address, `env` prints the rmw_zenoh lines. `zenoh:80` gives the first two; a router on another host or
+port adds the third, and a hint on standard error:
+
+```text
+$ pixi run roslurk env zenoh:80:robot-pc
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+export ROS_DOMAIN_ID=80
+export ZENOH_CONFIG_OVERRIDE='connect/endpoints=["tcp/robot-pc:7447"]'
+roslurk: ZENOH_CONFIG_OVERRIDE was checked on rmw_zenoh_cpp 0.2.11; older releases may ignore it
+```
+
 ### Check the wiring
 
 `roslurk doctor` reads one snapshot and flags the mistakes it can prove from it. It adds nothing to the system.
@@ -500,16 +569,17 @@ open `http://127.0.0.1:8767`. `serve` answers only requests for its own address 
 With `--host 0.0.0.0`, open the page by the machine's IP address, such as `http://192.168.1.5:8767`: a name such as
 `http://robot.local:8767` gets 403. To open it by a name, start `serve` with `--host` set to that name.
 
-Like every graph command, `serve` joins a domain as one DDS participant, with no node, while a page shows that
-domain. The list's scan runs `roslurk scan` in a child process, which leaves out `serve`'s own participants. Each
-scan of the list also probes the shell's domain on `lo` and on each physical interface for its listening time
-([What the scan sends](#what-the-scan-sends-and-what-it-cannot-hear)).
+Like every graph command, `serve` joins a domain as one DDS participant, with no node, while a page shows that domain.
+On a `zenoh:` address it opens one Zenoh client session instead. The list's scan runs `roslurk scan` in a child process,
+which leaves out `serve`'s own participants. Each scan of the list also probes the shell's domain on `lo` and on each
+physical interface for its listening time ([What the scan sends](#what-the-scan-sends-and-what-it-cannot-hear)).
 
 ### What `serve` subscribes to
 
 The page tells the server which topics it shows: the topics with a row in the canvas window, and the topic you click.
 `serve` then reads those topics with one best-effort DDS reader each, on its own participant, and counts their rates.
-It reads no other topic, and it closes a reader 5 s after no page shows its topic. `ros2 topic info -v` lists each
+On a `zenoh:` address each reader is one plain Zenoh subscriber, which declares no liveliness token. It reads no
+other topic, and it closes a reader 5 s after no page shows its topic. `ros2 topic info -v` lists each
 reader as one more best-effort subscription of node `_CREATED_BY_BARE_DDS_APP_`. The status bar says
 `subscribed to N topics` while `serve` holds readers.
 
@@ -595,8 +665,7 @@ The page follows the browser's light or dark scheme. The `◐` button in the bar
 `dark`, `sepia` (warm light) or `sequoia` (warm dark). The setting `font` picks the text's font: `mono` (the
 default: your mono font, with the table's rows in Inter), `inter`, `plex` (IBM Plex Sans) or `system`; the cards keep
 the mono font. The strip under the graph is the timeline, described in
-[Scrub back in time](#scrub-back-in-time). The page does not show service requests or replies, parameters or Zenoh
-systems.
+[Scrub back in time](#scrub-back-in-time). The page does not show service requests or replies, or parameters.
 
 ### Scrub back in time
 
@@ -703,9 +772,9 @@ Scripts should read `--json`: the text layout may change, and every JSON documen
 
 ## Supported ROS 2 distributions
 
-roslurk reads a ROS 2 system through DDS, so it needs no ROS install, and one roslurk reads every distribution
-below. Each row was measured on 2026-11-30 on one Linux x86_64 host, with roslurk beside real demo nodes of that
-distribution.
+roslurk reads a ROS 2 system through DDS, or through a Zenoh router for rmw_zenoh, so it needs no ROS install, and one
+roslurk reads every distribution below. Each row was measured on 2026-11-30 on one Linux x86_64 host, with roslurk
+beside real demo nodes of that distribution.
 
 | Distribution | RMW vendor | Topics, types, QoS | Node names, services, actions | Host and PID | Type hash | Live messages |
 |---|---|---|---|---|---|---|
@@ -746,9 +815,13 @@ Systems kept on one host:
 - `roslurk scan` and an address that names `lo`, such as `72:lo`, read such a system on Humble, Iron, Jazzy and
   Kilted. On Lyrical and Rolling they show its Fast DDS nodes and not its Cyclone DDS nodes.
 
+Zenoh: on Jazzy, roslurk reads an `rmw_zenoh_cpp` system's nodes, topics, services, actions, hosts, live rates and
+live messages. It was measured on one host, with `rmw_zenoh_cpp` 0.2.11 (the test bench, from RoboStack) and 0.2.13,
+and `eclipse-zenoh` 1.10.2 ([A Zenoh system](#a-zenoh-system) names the limits).
+
 Not supported, or not measured:
 
-- `rmw_zenoh_cpp`: a Zenoh system has no DDS discovery, and roslurk shows none of it.
+- `rmw_zenoh_cpp` on Humble, Kilted, Lyrical and Rolling, a router on another host, and Zenoh over TLS: untested.
 - RTI Connext (`rmw_connextdds`): untested.
 - A system behind a Fast DDS Discovery Server: `roslurk scan` names the server and cannot read its clients.
 - Each distribution as Ubuntu packages it. The nodes of the table came from RoboStack, and Iron's from the
@@ -782,7 +855,12 @@ those interfaces the observer announces itself by multicast, as any DDS particip
 answers sends it its list of topics once, as it does for `ros2 topic list`. The observer adds no node, publishes
 nothing and subscribes to no topic. It leaves when the listening time ends.
 
-`roslurk scan --passive` skips the socket table and every probe, so it only listens and sends no DDS packet.
+The scan also asks the Zenoh router at `127.0.0.1:7447` once, before it listens. Over TCP, a client session that
+declares nothing reads the liveliness tokens and the router's record of its sessions, then closes. On the bench this
+took 61 ms with a router and 0.1 ms with none.
+
+`roslurk scan --passive` skips the socket table, every probe and the router, so it only listens and sends no DDS
+packet.
 
 ### What the scan cannot hear
 
@@ -791,7 +869,8 @@ The scan cannot hear:
 - systems that use a Fast DDS Discovery Server: the scan names the server and the local domain of its clients
   (`unread:` and `discovery server:` lines), but reads neither,
 - systems that talk over shared memory only,
-- Zenoh systems (`rmw_zenoh`),
+- Zenoh routers on other hosts or ports, and routers that only multicast scouting would find: the scan asks
+  `127.0.0.1:7447` only,
 - local systems of another user: `ss` likely names the process of a socket only for the same user, unless it
   runs as root (untested).
 
@@ -799,13 +878,14 @@ On the test bench, a running Fast DDS process was first heard after 1.5 s and a 
 The default listening time is 10 s. The scan is tested on one host; a second host on the network is untested.
 
 A scan that hears no system says so on standard error and exits 1. Try a longer `--seconds`, or an address that
-names the system's domain and interface, such as `roslurk --on 0:eth0`.
+names the system's domain and interface, such as `roslurk --on 0:eth0`, or its Zenoh router, such as
+`roslurk --on zenoh:0:robot-pc`.
 
 ## Architecture
 
-roslurk has five modules. An observer reads one DDS domain and hands a raw graph to `snapshot`, which assembles the
-snapshot that every reader gets. `cli` prints it, `web` draws it in a browser, and `scan` finds the systems in reach.
-The module table and the data flow are in
+roslurk has five modules. An observer reads one DDS domain, or one Zenoh domain through its router, and hands a raw
+graph to `snapshot`, which assembles the snapshot that every reader gets. `cli` prints it, `web` draws it in a browser,
+and `scan` finds the systems in reach. The module table and the data flow are in
 [spec/capability-map.md](https://github.com/mn297/roslurk/blob/main/spec/capability-map.md). The reasons behind each
 choice are in [docs/decisions/](https://github.com/mn297/roslurk/blob/main/docs/decisions/README.md).
 

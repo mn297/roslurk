@@ -31,7 +31,7 @@ const isList = Array.isArray
 const isCount = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
 
 export type Participant = {
-  id: string // DDS GUID, 32 lowercase hex characters
+  id: string // DDS GUID or Zenoh session id, 32 lowercase hex characters
   vendor: string
   host: string | null
   pid: number | null
@@ -67,7 +67,7 @@ export type Snapshot = {
   type: 'snapshot'
   schema: 1 | 2
   seq: number
-  source: { transport: 'dds' | 'fake'; domain: number | null }
+  source: { transport: 'dds' | 'fake' | 'zenoh'; domain: number | null } // domain null for fake only
   participants: Participant[]
   nodes: Node[]
   topics: Topic[]

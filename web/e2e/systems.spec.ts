@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { card, cardOrBoxDrawn, shot } from './helpers'
-import { SMALL, SYSTEMS } from './servers'
+import { SMALL, SYSTEMS, ZENOH } from './servers'
 
 const systemRow = (page: Page, address: string) => page.getByTestId('systems-table').locator(`[data-address="${address}"]`)
 const query = (page: Page) => new URL(page.url()).searchParams
@@ -24,7 +24,8 @@ test('B401 the systems list shows the shell row, the scan rows and the scan line
     'discovery server: fast-discovery-[1009] on udp 7411, 11811; roslurk cannot read its clients',
     'discovery server: 127.0.0.1:11811 in ROS_DISCOVERY_SERVER; roslurk cannot read its clients',
   ])
-  await expect(list.getByTestId('not-checked')).toHaveText('not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh')
+  await expect(list.getByTestId('not-checked')).toHaveText(
+    'not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports')
   const details = systemRow(page, 'dds:71:eno1').locator('details')
   await details.locator('summary').click()
   await expect(details.locator('li')).toHaveText(['talker[1005] on fake-host', 'listener[1006] on fake-robot'])
@@ -390,4 +391,37 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   await oneLine(1100)
   await page.setViewportSize({ width: 960, height: 700 })
   await oneLine(960)
+})
+
+const ROUTED = 'zenoh:80:127.0.0.1:17447' // the bench router's port: no browser test names port 7447
+
+test('B1123 a Zenoh row reads its processes, host, vendor and router, and opens its own address', async ({ page }) => {
+  await page.goto(ZENOH + '?systems=1')
+  const cells = systemRow(page, ROUTED).locator('td')
+  await expect(cells.first()).toHaveText(ROUTED, { timeout: 5000 })
+  await expect(cells.nth(1).locator('summary')).toHaveText('3')
+  await expect(cells.nth(2)).toHaveText('1')
+  await expect(cells.nth(3)).toHaveText('Zenoh 3')
+  await expect(cells.nth(4)).toHaveText('router')
+  await expect(page.getByTestId('not-checked')).toHaveText(
+    'not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports')
+  await cells.first().getByRole('link', { name: ROUTED }).click()
+  await expect.poll(() => query(page).get('on')).toBe(ROUTED)
+  await expect(picker(page)).toHaveText(ROUTED)
+  await cardOrBoxDrawn(page) // the fake source plays its scenario on this address too
+})
+
+test('B1124 a typed Zenoh address opens, and one with a bad router host shows the server reason', async ({ page }) => {
+  await page.goto(ZENOH)
+  await cardOrBoxDrawn(page)
+  await picker(page).click()
+  await field(page).fill(ROUTED)
+  await field(page).press('Enter')
+  await expect.poll(() => query(page).get('on')).toBe(ROUTED)
+  await expect(picker(page)).toHaveText(ROUTED)
+  await picker(page).click()
+  await field(page).fill('zenoh:80:ro_bot')
+  await field(page).press('Enter')
+  await expect(page.getByTestId('refused')).toContainText(
+    "bad address 'zenoh:80:ro_bot': router host may hold letters, digits, '.' and '-' only", { timeout: 5000 })
 })

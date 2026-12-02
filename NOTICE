@@ -17,10 +17,12 @@ its own licence:
 The file THIRD_PARTY_NOTICES.md names each of them with its version, its licence
 and where its source is, and holds each licence text.
 
-roslurk needs two packages that it does not hold. pip installs them:
+roslurk needs three packages that it does not hold. pip installs them:
 
   - cyclonedds, under EPL-2.0 or BSD-3-Clause
     https://github.com/eclipse-cyclonedds/cyclonedds-python
+  - eclipse-zenoh, under EPL-2.0 or Apache-2.0
+    https://github.com/eclipse-zenoh/zenoh-python
   - aiohttp, under Apache-2.0; version 3.14 declares "Apache-2.0 AND MIT"
     https://github.com/aio-libs/aiohttp
 

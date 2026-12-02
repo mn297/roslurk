@@ -20,17 +20,13 @@ from cyclonedds.topic import Topic
 
 from roslurk.dds_readers import name_matched_reader
 from roslurk.names import dds_topic, dds_type
-from roslurk.observer import LARGE_TYPES, TapReport, TapSpec, TapState
+from roslurk.observer import LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, TapReport, TapSpec, TapState
 from roslurk.rates import RateCounter
 from roslurk.xtypes_msg import msg_texts
 
 log = logging.getLogger(__name__)
 
-# s; polling every 20 ms read 50 topics at 100 Hz and 20 topics at 1000 Hz exactly, for 2.0% and 6.0% of one core.
-TAP_SECONDS = 0.02
 MATCH_SECONDS = 1.0  # s between two reads of a tap's matched writers
-TAP_DEPTH = 1000  # samples a tap holds between polls: 20 ms at 1000 Hz is 20, so a stall of 1 s still loses none
-LARGE_DEPTH = 4  # at 921 652 bytes a camera frame, 1000 held samples would be about 0.9 GB
 # s a tap waits for the type a writer announces; the 19 types of a Unitree B2 each came back in under 0.01 s.
 FETCH_SECONDS = 2.0
 

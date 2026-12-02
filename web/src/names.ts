@@ -17,9 +17,9 @@ export function prefixes(namespace: string): string[] {
   return parts.map((_, i) => '/' + parts.slice(0, i + 1).join('/'))
 }
 
-/** Name a source as the CLI does: `dds:77` for a DDS domain, the transport name otherwise. */
+/** Name a source as the CLI does: `dds:77` or `zenoh:80` for a domain, `fake` for a fake source. */
 export const sourceLabel = (source: Snapshot['source']) =>
-  source.transport === 'dds' ? `dds:${source.domain}` : source.transport
+  source.transport === 'fake' ? source.transport : `${source.transport}:${source.domain}`
 
 /** Count the snapshot's nodes and topics that the hidden-name and infrastructure rules keep. */
 export function visibleCounts(snapshot: Snapshot, showInfrastructure: boolean) {

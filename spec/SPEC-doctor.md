@@ -335,6 +335,29 @@ INFO 74
 The README (R516) gets a section on `doctor`: the checks with their severities, `--fail-on error` for CI, `--skip` and
 `--ignore`, and one row in its exit-code table that says what 1 means for `doctor`.
 
+### Zenoh snapshots (R1120, `zenoh`)
+
+Specified 2026-12-01 ([ADR-152](../docs/decisions/ADR-152-doctor-qos-checks-are-quiet-on-zenoh.md), proposed). The
+checks `reliability` and `durability` find pairs that DDS never matches. rmw_zenoh matches any pair. Its design
+document, `docs/design.md` on the `jazzy` branch, section "Quality of Service": "In Zenoh, there are essentially no
+"incompatible" Quality of Service settings." and "This means that any publisher can match any subscription." Read on
+2026-12-01, and measured the same day by S1120 on the bench: a reliable `ros2 topic echo --once` on rmw_zenoh printed
+the message of a best_effort `ros2 topic pub`.
+
+- On a snapshot whose `source.transport` is `"zenoh"`, `check_reliability` and `check_durability` return no finding.
+  The check list, the counts and the JSON keep both names, so `--check reliability` runs and finds nothing.
+- The other checks, and the page's `silent`, run as on DDS.
+- `doctor --from FILE` of a Zenoh snapshot reads the source from the file, so it is quiet on QoS too.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1120 | **Quiet QoS checks on Zenoh.** If the snapshot's `source.transport` is `"zenoh"`, then `check_reliability` and `check_durability` SHALL return no finding, and every other check SHALL run as on DDS. Example: a best_effort publisher and a reliable subscriber on `/doctor_rel` give no `reliability` error on `zenoh:71` | F1120, S1120 | built, passing (2026-12-01); S1120 saw the reliable echo get the best_effort publisher's messages |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1120 | the F502 and F503 snapshots with `Source("zenoh", 71)`; the same with `Source("dds", 71)`; a Zenoh snapshot with two types on one topic | `check_reliability`, `check_durability`, `check_types`; `main(["doctor", "--from", path])` of the Zenoh F502 snapshot | no finding for either QoS check on Zenoh; F502's and F503's findings on DDS; the `types` error on Zenoh; exit 0 for the file | R1120 |
+| S1120 | the Zenoh bench of [SPEC-observer.md](SPEC-observer.md); `ros2 topic pub --qos-reliability best_effort /doctor_rel std_msgs/msg/String` and `ros2 topic echo --qos-reliability reliable /doctor_rel --no-daemon`, both on rmw_zenoh with the bench's router | `roslurk doctor --on zenoh:71:127.0.0.1:17447 --seconds 4`; read the echo's output | the echo prints messages; doctor reports no `reliability` finding on `/doctor_rel` | R1120 |
+
 ### Import boundaries
 
 | Module | May import from roslurk |
@@ -373,7 +396,7 @@ The README (R516) gets a section on `doctor`: the checks with their severities, 
 - **Slow test** S501 (`pixi run -e bench test-slow`) starts mismatched pairs with `ros2 topic pub` and `ros2 topic
   echo --no-daemon` on domain 71, and asserts on its own topic names only. It leaves no bench process.
 - **Owner check** H501 runs on the owner's live system; the builder runs the command and the owner reads it.
-- Test ids: F501 to F517, S501, C501, H501. The page's ids, F518, S502, W501 to W508, B501 to B504 and H502, are in
+- Test ids: F501 to F517, S501, C501, H501; F1120 and S1120 (`zenoh`). The page's ids, F518, S502, W501 to W508, B501 to B504 and H502, are in
   [SPEC-web.md](SPEC-web.md).
 
 ## Boundaries
@@ -454,7 +477,8 @@ Measurements:
   domain 0 reads seven b2 topics while b2 is off. Parked.
 - Service and action checks: a client with no server, two servers for one service. Parked.
 - "A node whose every read topic has no writer": tried in spike 6 and rejected; 5 normal hits on z1.
-- Zenoh systems: parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
+- Zenoh systems: specified in `zenoh` (R1120): the QoS checks are quiet, the others run. A Zenoh-only check, such as
+  a publisher whose congestion control blocks, is not planned.
 - A type-hash clash: one type name, two definitions. The snapshot holds no hash. Parked.
 
 ## Open Questions
@@ -502,3 +526,4 @@ here, in this form.
 - [ADR-073](../docs/decisions/ADR-073-silence-by-flags-and-url.md) Silence by flags and URL parameters; no file
 - [ADR-074](../docs/decisions/ADR-074-no-more-qos-policies-yet.md) No more QoS policies yet
 - [ADR-075](../docs/decisions/ADR-075-silent-check-in-the-page-only.md) The `silent` check in the page only
+- [ADR-152](../docs/decisions/ADR-152-doctor-qos-checks-are-quiet-on-zenoh.md) On a Zenoh snapshot the QoS checks find nothing (`zenoh`, proposed)

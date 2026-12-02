@@ -6,7 +6,8 @@ from typing import Protocol
 
 from roslurk.model import RawGraph, Source
 
-__all__ = ["LARGE_TYPES", "Observer", "Source", "TapReport", "TapSpec", "TapState", "TopicTaps"]
+__all__ = ["LARGE_DEPTH", "LARGE_TYPES", "Observer", "Source", "TAP_DEPTH", "TAP_SECONDS", "TapReport", "TapSpec",
+           "TapState", "TopicTaps"]
 
 # Types whose samples run to megabytes: a camera frame of 640 x 480 rgb8 is 921 652 bytes.
 LARGE_TYPES = frozenset({
@@ -16,6 +17,10 @@ LARGE_TYPES = frozenset({
     "sensor_msgs/msg/PointCloud",
     "nav_msgs/msg/OccupancyGrid",
 })
+# s; polling every 20 ms read 50 topics at 100 Hz and 20 topics at 1000 Hz exactly, for 2.0% and 6.0% of one core.
+TAP_SECONDS = 0.02
+TAP_DEPTH = 1000  # samples a tap holds between polls: 20 ms at 1000 Hz is 20, so a stall of 1 s still loses none
+LARGE_DEPTH = 4  # at 921 652 bytes a camera frame, 1000 held samples would be about 0.9 GB
 
 
 class Observer(Protocol):

@@ -1,7 +1,8 @@
 # ADR-027: No saved context: with no `--on`, roslurk follows `ROS_DOMAIN_ID` and `CYCLONEDDS_URI`
 
 ## Status
-Accepted. Amended by [ADR-060](ADR-060-serve-opens-the-systems-list.md): `serve` with no `--on` opens the systems list.
+Accepted. Amended by [ADR-060](ADR-060-serve-opens-the-systems-list.md): `serve` with no `--on` opens the systems list. Amended by [ADR-145](ADR-145-the-default-address-follows-rmw-implementation.md)
+(proposed): with `RMW_IMPLEMENTATION=rmw_zenoh_cpp`, the default address is `zenoh:<ROS_DOMAIN_ID>`.
 
 ## Date
 2026-11-20

@@ -23,7 +23,7 @@ The work is cut into **slices**. A slice is one piece that ships and gets checke
 12  release             [ ]             process info, one-command install, public release
 13  distros             [~] built       Humble, Iron, Jazzy, Kilted, Lyrical and Rolling, each measured   <- 6 rulings open
 14  early-rows          [~] built       the systems list fills while the scan runs   <- 3 rulings and the owner checks open
-    zenoh               parked          Zenoh systems (ADR-058)
+15  zenoh               [~] built       read an rmw_zenoh system, the bev_ws stack first   <- checkpoint passed; owner checks open
 ```
 
 ## What happens next
@@ -75,7 +75,7 @@ The work is cut into **slices**. A slice is one piece that ships and gets checke
    builder's rules of SPEC-observer and SPEC-snapshot, open for the owner; one ruling that binds later work is
    [ADR-057](docs/decisions/ADR-057-rates-only-to-a-naming-page.md), Proposed.
 5. **Build `networks`** ([ADR-058](docs/decisions/ADR-058-networks-next-zenoh-parked.md): it comes right after
-   `inspect`; Zenoh is parked). The spec is written: R401 to R407 in [spec/SPEC-scan.md](spec/SPEC-scan.md), R408
+   `inspect`; Zenoh was parked until `zenoh`, item 14). The spec is written: R401 to R407 in [spec/SPEC-scan.md](spec/SPEC-scan.md), R408
    and R409 in [spec/SPEC-snapshot.md](spec/SPEC-snapshot.md), R410 to R423 in [spec/SPEC-web.md](spec/SPEC-web.md),
    R424 to R426 in [spec/SPEC-cli.md](spec/SPEC-cli.md). The owner's four answers are
    [ADR-059](docs/decisions/ADR-059-address-in-the-url.md) to
@@ -242,6 +242,23 @@ The work is cut into **slices**. A slice is one piece that ships and gets checke
     on the three rulings and the owner checks H1020 to H1022 on the robot's network (Task 254), and Tasks 255 to
     257: how long the probes stay on the robot's network, rows that leave the list when the first fresh row comes,
     and what was measured on one machine only.
+14. **Finish `zenoh`: roslurk reads an rmw_zenoh system as it runs.** Built 2026-12-02 (Tasks 296 to 309); the
+    review's findings fixed (Tasks 312 to 320); checkpoint passed 2026-12-02 (Task 310). The owner:
+    "orchestrate full zenoh support for roslurk ... in bev_ws". The `bev_ws` stack runs on `rmw_zenoh_cpp` 0.2.13,
+    domain 80, with one router on port 7447. The owner took `zenoh` off the Parked list
+    ([ADR-143](docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)); the builder's eleven rulings,
+    [ADR-144](docs/decisions/ADR-144-zenoh-address-names-one-router.md) to
+    [ADR-154](docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md), are open for the owner. CONSTRAINTS.md has a
+    Zenoh floor: a client session that declares nothing, taps through a ring, and no test on port 7447.
+    The spec is R1100 to R1103 and R1132 in [spec/SPEC-scan.md](spec/SPEC-scan.md), R1104 to R1117 and R1133 to
+    R1135 in [spec/SPEC-observer.md](spec/SPEC-observer.md), R1118 and R1119 in
+    [spec/SPEC-snapshot.md](spec/SPEC-snapshot.md), R1120 in [spec/SPEC-doctor.md](spec/SPEC-doctor.md), R1121 to
+    R1124 and R1130 in [spec/SPEC-web.md](spec/SPEC-web.md) and R1125 to R1129 and R1131 in
+    [spec/SPEC-cli.md](spec/SPEC-cli.md); the steps are in
+    [tasks/plan.md](tasks/plan.md), Phase 15. The README's section "A Zenoh system" says what it reads and its
+    limits. Try it: `pixi run roslurk serve --on zenoh:80`. What is left, Task 311: the owner's word on the rulings,
+    and the owner checks H1102, H1113, H1114, H1117, H1121 and H1127 (optional). One measured risk is open for the
+    owner: a burst of token changes holds its sender while roslurk's session receives it (SPEC-observer, Known risks).
 
 ## Read in this order
 
@@ -254,7 +271,7 @@ Stop at any step. Each step is enough on its own.
 | 3 | [tasks/plan.md](tasks/plan.md), first section only | the slices in order, with what each delivers | 5 min |
 | 4 | [tasks/todo.md](tasks/todo.md), the next task only | exactly what to do now, with checkboxes | 5 min |
 | 5 | [spec/capability-map.md](spec/capability-map.md) | the 6 code modules on one page, and how data flows through them | 5 min |
-| 6 | `spec/SPEC-<module>.md` | the full rules of one module. Read only the one your task touches (`clickable-graph` touches [SPEC-web.md](spec/SPEC-web.md); `inspect` touches SPEC-observer, SPEC-snapshot and SPEC-web; `networks` touches SPEC-scan, SPEC-snapshot, SPEC-web and SPEC-cli; `doctor` touches SPEC-doctor, SPEC-web and SPEC-cli; `trace` touches SPEC-cli and SPEC-snapshot; `timeline` touches SPEC-snapshot, SPEC-web and SPEC-cli) | when needed |
+| 6 | `spec/SPEC-<module>.md` | the full rules of one module. Read only the one your task touches (`clickable-graph` touches [SPEC-web.md](spec/SPEC-web.md); `inspect` touches SPEC-observer, SPEC-snapshot and SPEC-web; `networks` touches SPEC-scan, SPEC-snapshot, SPEC-web and SPEC-cli; `doctor` touches SPEC-doctor, SPEC-web and SPEC-cli; `trace` touches SPEC-cli and SPEC-snapshot; `timeline` touches SPEC-snapshot, SPEC-web and SPEC-cli; `zenoh` touches all six) | when needed |
 | 7 | [CONSTRAINTS.md](CONSTRAINTS.md) | what every change must pass | before you write code |
 | 8 | [docs/decisions/](docs/decisions/README.md) | why something is the way it is: one ADR per decision | when you ask "why?" |
 | 9 | [docs/research/](docs/research/) | spike results, DDS facts, the CLI use-case study | background only |
@@ -294,7 +311,8 @@ Specs and tests cite short ids. The letter says what kind of thing it is:
 Ids under 100 come from `skeleton` and `clickable-graph`. Ids from 101 up come from `find-and-look`, ids from
 201 up from `readable-graph`, ids from 301 up from `inspect`, ids from 401 up from `networks`, and ids from 501 up
 from `doctor`, ids from 601 up from `groundwork`, ids from 701 up from `trace`, and ids from 801 up from
-`timeline`. Ids from 1001 up come from `distros`, and ids from 1020 up from `early-rows`. A test's
+`timeline`. Ids from 1001 up come from `distros`, ids from 1020 up from `early-rows`, and ids from 1100 up from
+`zenoh`. A test's
 function name carries its id, for example `test_f150_readme_names_every_command`.
 
 ## How one slice runs

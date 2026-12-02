@@ -1,7 +1,8 @@
 # ADR-058: `networks` comes right after `inspect`; `networks-and-zenoh` splits, and Zenoh is parked
 
 ## Status
-Accepted. Amends the order of [ADR-048](ADR-048-inspect-after-readable-graph.md).
+Accepted. Amends the order of [ADR-048](ADR-048-inspect-after-readable-graph.md). Superseded in part by [ADR-143](ADR-143-zenoh-leaves-the-parked-list.md):
+`zenoh` leaves the Parked list as slice 15; the scope written here stays.
 
 ## Date
 2026-11-22

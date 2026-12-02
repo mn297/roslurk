@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from roslurk import host, spdp
-from roslurk.address import MAX_DOMAIN, Address, format_address
+from roslurk.address import MAX_DOMAIN, ZENOH_ROUTER, Address, format_address, parse_address, zenoh_router
 from roslurk.assemble import participant
 from roslurk.model import Participant, RawGraph, RawParticipant
 from roslurk.sources import open_observer
@@ -38,7 +38,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 NOT_CHECKED = ("Fast DDS Discovery Server", "shared-memory-only systems", "Zenoh")
+# What a scan that asked one Zenoh router names in place of "Zenoh": it finds no router by itself.
+OTHER_ROUTERS = "Zenoh routers on other hosts or ports"
 NO_SS = "local sockets (ss not found)"
+ROUTER_SECONDS = 1.0  # s the router look's query may take; the whole look took 65 to 80 ms on the bench
 # Sightings the scan keeps per domain; every announcement past them is dropped and counted, so a sender that makes up
 # a new participant in each packet cannot grow the scan without bound.
 SIGHTINGS_MAX = 10_000
@@ -351,6 +354,39 @@ def probe_targets(quick: Address | None, domains: Iterable[int]) -> tuple[Addres
     return tuple(targets)
 
 
+def scan_router(environ: Mapping[str, str]) -> tuple[str, int] | None:
+    """Name the Zenoh router the scan asks: `ROSLURK_ZENOH_ROUTER`, else rmw_zenoh's `127.0.0.1:7447`.
+
+    The variable lets the slow tests point the scan at their own router, away from a live one on port 7447. It reads
+    as the router part of a `zenoh:` address, `HOST` or `HOST:PORT`. A value that names no router gives None and a
+    warning, so a mistyped one never falls back to port 7447.
+    """
+    value = environ.get("ROSLURK_ZENOH_ROUTER")
+    if not value:
+        return ZENOH_ROUTER
+    try:
+        return zenoh_router(parse_address(f"zenoh:0:{value}"))
+    except ValueError as error:
+        log.warning("roslurk: ROSLURK_ZENOH_ROUTER names no router: %s; the scan asks no Zenoh router", error)
+        return None
+
+
+def router_look(router: tuple[str, int]) -> dict[int, RawGraph]:
+    """Read every ROS domain behind one Zenoh router, a raw graph per domain; `{}` when no router answers."""
+    from roslurk import zenoh_observer
+
+    return zenoh_observer.router_graphs(router, ROUTER_SECONDS)
+
+
+def zenoh_tranches(graphs: Mapping[int, RawGraph], router: tuple[str, int]) -> tuple[Tranche, ...]:
+    """Make one tranche per domain whose graph has a process, sorted by domain, with the address that opens it."""
+    entries = parse_address(f"zenoh:0:{router[0]}:{router[1]}").interfaces  # the address of `serve`'s hub
+    return tuple(
+        Tranche(Address("zenoh", domain, entries),
+                tuple(sorted(map(participant, graph.participants), key=lambda p: p.id)), ("router",))
+        for domain, graph in sorted(graphs.items()) if graph.participants)
+
+
 PROBE_POLL = 0.2  # s between two looks at `stopped` while a probe waits for its observers
 
 
@@ -520,8 +556,10 @@ def scan(seconds: float, on_start: Callable | None = None, on_first: Callable | 
          partial_every: float = PARTIAL_SECONDS) -> ScanResult:
     """Listen for `seconds`, probe unless passive, and group what was found into tranches, reporting them as found.
 
-    Unless passive, the probes watch the shell's domain on `lo` and on each physical interface (`quick_look`),
-    and each local domain on `lo`. `on_start(interfaces, skipped, probed, quick)` runs once before listening;
+    Unless passive, the scan first asks the Zenoh router of `scan_router` once, when it names one, and every result
+    holds one tranche per domain behind it, after the DDS tranches of that domain. Unless passive, the probes watch the shell's domain on
+    `lo` and on each physical interface (`quick_look`), and each local domain on `lo`.
+    `on_start(interfaces, skipped, probed, quick)` runs once before listening;
     `on_first(domain, interface, seconds_since_start)` runs at the first multicast sighting of each domain.
     `on_partial(result)` gets the result so far, with `done` false and no `unread`: once after `on_start`, then
     `partial_every` s after each change not yet reported, one call at a time, and never after `scan` returns. An
@@ -537,9 +575,14 @@ def scan(seconds: float, on_start: Callable | None = None, on_first: Callable | 
     holders: dict[int, tuple[Holder, ...]] = {}
     table = None
     quick = None
+    zenoh_rows: tuple[Tranche, ...] = ()
     addresses = host.read_addresses()
     physical = host.physical_interfaces()
     if not passive:
+        # The router look ends before the listener joins, so the first result so far holds its rows.
+        if (router := scan_router(environ)) is not None:
+            zenoh_rows = zenoh_tranches(router_look(router), router)
+            not_checked = (*NOT_CHECKED[:-1], OTHER_ROUTERS)
         table = host.read_socket_table()
         if table is None:
             not_checked += (NO_SS,)
@@ -555,9 +598,12 @@ def scan(seconds: float, on_start: Callable | None = None, on_first: Callable | 
     def result(done: bool) -> ScanResult:
         sightings, dropped = found.copy()
         rows = tranches(sightings, preferred)
+        # A Zenoh row says nothing of the DDS processes that hold a domain's port pairs.
         read = {t.address.domain for t in rows}
         # Only the end of the listening time says that a probe read nothing.
         unread = tuple(Unread(domain, holders[domain]) for domain in probed if domain not in read) if done else ()
+        # A stable sort keeps the DDS rows of a domain in their order, before its Zenoh row.
+        rows = tuple(sorted(rows + zenoh_rows, key=lambda t: (t.address.domain, t.address.transport == "zenoh")))
         return ScanResult(seconds, run.interfaces, run.skipped, probed, rows, not_checked, unread, servers, dropped,
                           quick, done)
 

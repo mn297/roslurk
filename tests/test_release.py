@@ -476,14 +476,30 @@ def test_f971_python_3_12_or_3_13_and_cyclonedds_11_1():
     python = "Programming Language :: Python :: 3."
     versions = [c.rsplit(" :: ", 1)[1] for c in project["classifiers"] if c.startswith(python)]
     assert versions == ["3.12", "3.13"]
-    assert "cyclonedds>=11.1,<11.2" in project["dependencies"]
+    assert "cyclonedds>=11.1,<11.2" in project["dependencies"] and "eclipse-zenoh>=1.10,<2" in project["dependencies"]
     pixi = tomllib.loads((ROOT / "pixi.toml").read_text())
     assert pixi["pypi-dependencies"]["cyclonedds"] == ">=11.1,<11.2"
+    assert pixi["pypi-dependencies"]["eclipse-zenoh"] == ">=1.10,<2"
     install = (ROOT / "README.md").read_text().split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
     words = " ".join(install.split())
     for text in ("Python 3.12 or 3.13", "uvx --python 3.13 roslurk", "pipx install --python python3.13 roslurk",
                  "Python 3.14"):
         assert text in words, text
+
+
+def test_f1129_eclipse_zenoh_is_a_dependency_and_notice_and_readme_say_so():
+    assert "eclipse-zenoh>=1.10,<2" in PROJECT["project"]["dependencies"]
+    pixi = tomllib.loads((ROOT / "pixi.toml").read_text())
+    assert pixi["pypi-dependencies"]["eclipse-zenoh"] == ">=1.10,<2"
+    readme = (ROOT / "README.md").read_text()
+    install = readme.split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
+    for name, text in (("NOTICE", (ROOT / "NOTICE").read_text()), ("install", install)):
+        words = " ".join(text.split())
+        for phrase in ("three packages", "eclipse-zenoh", "EPL-2.0 or Apache-2.0"):
+            assert phrase in words, (name, phrase)
+    words = " ".join(readme.split())
+    for phrase in ("--on zenoh:", "`zenoh:80`", "Zenoh routers on other hosts or ports"):
+        assert phrase in words, phrase
 
 
 def test_f985_security_and_readme_say_what_a_snapshot_discloses():

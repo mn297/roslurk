@@ -86,7 +86,7 @@ outside this file are in [SPEC-observer.md](SPEC-observer.md), [SPEC-snapshot.md
 |---|---|---|
 | "best ros graph viewer, god eye view" | `skeleton`: live graph grouped by namespace, with bundles. `clickable-graph`: collapsed start over 30 nodes, focus fade (R24 to R42) | none |
 | "see all nodes, topics, types, rates dynamically" | `skeleton`: nodes and topics update live (R34). `clickable-graph`: types show for a selected topic or action (R41) | Rates: `inspect` ([ADR-034](../docs/decisions/ADR-034-rates.md)) |
-| "observability/awareness across all modality of dds, zenoh, cyclone, fast dds" | `skeleton`: Fast DDS and Cyclone nodes on one DDS domain, on one page | Zenoh graphs: parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)) |
+| "observability/awareness across all modality of dds, zenoh, cyclone, fast dds" | `skeleton`: Fast DDS and Cyclone nodes on one DDS domain, on one page | Zenoh graphs: built in `zenoh` (R1121 to R1124, R1130), measured on rmw_zenoh_cpp 0.2.13 on Jazzy only ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)) |
 | "we can see/know which domain and modality has things going on and choose that" | `find-and-look`: `roslurk scan` in the CLI ([SPEC-scan.md](SPEC-scan.md)). The page shows one address, picked with `serve --on` | The systems list: `networks` (R417 to R420) |
 | "click inspect nodes, it will show files, process, any other information" | `clickable-graph`: a click selects and fades; the status bar names the element (R38, R41). `skeleton`: the snapshot already holds process name, PID and host per participant | Inspect panel: `inspect`. PID, executable and files for local nodes: `release` |
 | "click on edges and panel appear with live data" | `clickable-graph`: a click on an edge selects it; the status bar shows its types (R41) | Live messages in a panel: `inspect` |
@@ -2275,7 +2275,7 @@ type Card = {
   card's title is R28's label. With `shortIds`, a title that ends in `_` and 6 or more digits, or `_` and 10 or more
   hex characters, keeps `_…` and its last 4 characters.
 - `sub` is `<process name> · pid <pid>` when `showProcess` is on and the card is not inside a process frame. A
-  missing process name falls back as in R28; a missing PID drops the ` · pid` part.
+  missing process name falls back as R1130 says; a missing PID drops the ` · pid` part.
 
 **Loose rows and quiet cards (R205).**
 
@@ -3171,6 +3171,96 @@ Measurements:
 |---|---|---|---|---|
 | C1021 | seconds from the stream request of S1022 to its first line with a row of domain 71 | none recorded; S1022 fails above 3 s | 0.53 s, 0.49 s and 0.38 s in three runs of S1022 (the bench up 5 s before; 6 or 7 lines in 8.3 s) | 2026-11-30 |
 
+### Zenoh in the server and the page (R1121 to R1124, R1130, `zenoh`)
+
+Specified 2026-12-01. The owner wants the `bev_ws` stack, on `rmw_zenoh_cpp` and domain 80, in the page. The observer
+reads it ([SPEC-observer.md](SPEC-observer.md), R1104 to R1117), the scan lists it as `zenoh:80`
+([SPEC-scan.md](SPEC-scan.md), R1102), and the snapshot has the shape of a DDS one
+([SPEC-snapshot.md](SPEC-snapshot.md), R1118, R1119). So the server and the page change little. The ruling is
+[ADR-151](../docs/decisions/ADR-151-zenoh-in-the-server-and-the-page.md), proposed.
+
+**Server (R1121).**
+
+- A socket that names `on=zenoh:80` or `on=zenoh:80:robot-pc` opens a hub by the steps of R411. The opener is
+  `sources.open_observer`, which gives a `ZenohObserver`.
+- Step 6 compares `sources.exclusive_key`, which for a Zenoh address is its full text. So a Zenoh hub never makes
+  another hub give way or wait: two Zenoh hubs, or `zenoh:80` beside `dds:80`, run side by side. The `busy`
+  refusal stays a DDS case.
+- The hub key is the address in full form, and the spellings of one router read as one address (R1100 of
+  [SPEC-scan.md](SPEC-scan.md)): `zenoh:80`, `zenoh:80:127.0.0.1` and `zenoh:80:127.0.0.1:07447` open one hub, one
+  thread and one session. What bounds the Zenoh hubs is the pages: a hub stops `HUB_LINGER_SECONDS` = 10 s after its
+  last socket closes (R411), so the open Zenoh hubs are the routers and domains that open sockets name, plus those
+  named in the last 10 s. No count caps them, as none caps the sockets.
+- Each Zenoh hub applies the rules of Server and of Server for `inspect`: the throttle, `seq`, the taps through
+  `set_taps` and `tap_report`, `rates`, `sample`, `definitions`, the budget, and the doctor findings, where the QoS
+  checks are quiet ([SPEC-doctor.md](SPEC-doctor.md), R1120). A hub with no router delivers nothing until one
+  answers; its page shows the empty graph with the label `zenoh:80`.
+- `serve` with no `--on` in a shell with `RMW_IMPLEMENTATION=rmw_zenoh_cpp` writes `shell` `zenoh:80` in its `start`
+  message ([SPEC-cli.md](SPEC-cli.md), R1125). `serve --on zenoh:80` makes it the start key.
+- `GET /api/env?on=zenoh:80` answers the text of `env_text` (R426): the Zenoh lines of R1127 in
+  [SPEC-cli.md](SPEC-cli.md).
+- The page's scan reads the Zenoh rows as any row (R1102 of [SPEC-scan.md](SPEC-scan.md)).
+
+**Label and wire type (R1122).** `wire.ts` types `source.transport` as `'dds' | 'fake' | 'zenoh'`. `sourceLabel`
+gives `dds:77` and `zenoh:80`, and the transport word for `fake`. A Zenoh source with a named router also reads
+`zenoh:80`: the snapshot holds no router. The header's address shows the page's address when it has one, as for DDS:
+`zenoh:80` for `serve --on zenoh:80`, and `zenoh:80:127.0.0.1:17447` after a row or a typed text opened that address.
+`sourceLabel` names the source where the page has no address, as in a replay's line.
+
+**The systems list (R1123).**
+
+- A Zenoh row shows its address, `PROCESSES`, `HOSTS`, `VENDORS` (`Zenoh 3`) and `FOUND BY` `router`, as any row
+  (`systemRows`). Its link opens `?on=ADDRESS`.
+- The shell row matches a Zenoh tranche of the same address and is tagged `this shell`.
+- A process with no PID reads as `processLabel` gives it: the zid's first 8 hex digits and the host.
+- The address form stays DDS only. It reads the domain from the shell address, `zenoh:80` too, and writes
+  `dds:80` or `dds:80:eno1`. The not-checked line shows the scan's entries as they come.
+
+**Typed address (R1124).** The header picker passes a typed text to the URL and the server parses it, as before. A
+typed `zenoh:80:robot-pc` opens that address; a typed `zenoh:80:ro_bot` gets the `bad_address` refusal with the
+reason of R1100.
+
+**A process with no PID (R1130).** The page names a process by its `process_name`; without one, by its host only
+beside a PID, as `robot · pid 1201`; else by the first 8 characters of its participant id. The card's `sub`, a
+process frame's label, the legend's process swatches, a process card's title and the panel's process block all read
+this name. The panel's second line still names the host and the vendor. The reason: on the owner's stack each of the
+seven processes carries the host `HOST` (this host's name) and no PID (the sockets are root's, R1117 in
+[SPEC-observer.md](SPEC-observer.md)). With the host as the name, seen on 2026-12-02, the single-node cards' sub line,
+the frame of the 32-node container and all seven legend swatches read `HOST`, and the panel read `HOST`, then
+`HOST · Zenoh`: no two processes could be told apart. With this rule they read their zid prefixes.
+
+Test servers and fixtures:
+
+- `tests/fixtures/scan_zenoh.json`, written by `tools/write_fixtures`: a final scan message of schema 2 with the rows
+  `dds:5:eth0` (one Cyclone process) and `zenoh:80:127.0.0.1:17447` (three Zenoh processes on `fake-host`, one with
+  `__Pid` 1201 and two with none, found by `router`), and `not_checked` with
+  `Zenoh routers on other hosts or ports`.
+- A browser test server `zenoh` on port 8788: `serve --source fake:tests/fixtures/scenario_small.json --scan-file
+  tests/fixtures/scan_zenoh.json`, through `web/e2e/serve.py`, with `env -u CYCLONEDDS_URI -u RMW_IMPLEMENTATION
+  ROS_DOMAIN_ID=5`. A fake-source `serve` opens every address but a demo with its scenario file, so a Zenoh address
+  opens no Zenoh session there: its hub plays `scenario_small.json`. Every Zenoh address a browser test opens still
+  names `127.0.0.1:17447`, so no test names port 7447.
+
+#### Requirements and tests of `zenoh` (server and page)
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1121 | **Zenoh hubs.** The server SHALL open a hub for a `zenoh:` address with `sources.open_observer`, SHALL never refuse it as `busy` or make another hub give way for it unless the other hub has the same address, SHALL open one hub for the spellings of one router, which read as one address (R1100 of [SPEC-scan.md](SPEC-scan.md)), and SHALL run its snapshots, taps, rates, samples and doctor findings as for a DDS hub. Example: `serve --on zenoh:71:127.0.0.1:17447` on the Zenoh bench shows the five bench nodes, and a page on `dds:71` opens beside it | F1121, S1121, H1121, H1113, H1114 | built, passing (F1121, S1121, 2026-12-02; one hub per router, F1121, 2026-12-02); owner checks H1121, H1113, H1114 open |
+| R1122 | **Zenoh label.** `sourceLabel` SHALL give `zenoh:D` for a Zenoh source, and `isSnapshot` SHALL accept a snapshot whose `source.transport` is `zenoh` | W1122 | built, passing (W1122, 2026-12-02) |
+| R1123 | **Zenoh rows.** The systems list SHALL show a Zenoh tranche as a row with its vendor count and `router` in `FOUND BY`, whose link opens its address, and SHALL tag it `this shell` when its address is the shell's. The address form SHALL write DDS addresses only | W1123, B1123 | built, passing (W1123, B1123, 2026-12-02) |
+| R1124 | **Typed Zenoh address.** A Zenoh address typed in the header picker SHALL open that address, and an invalid one SHALL show the server's `bad_address` text | B1124 | built, passing (B1124, 2026-12-02) |
+| R1130 | **A process with no PID.** The page SHALL name a process by its `process_name`, else by its host when its PID is known, else by the first 8 characters of its participant id, in the card's `sub`, a process frame's label, the legend's process swatches, a process card's title and the panel's process block. Example: a Zenoh process on `fake-host` with no PID reads `bbbbbbbb`; a Fast DDS process on `robot` with PID 1201 and no name reads `robot · pid 1201` | W1130 | built, passing (W1130, 2026-12-02) |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1121 | F411's app, its opener a factory of stand-in observers that records each address; one hub open on `dds:80` with a socket | open `/ws?on=zenoh:80:127.0.0.1:17447`; then `/ws?on=zenoh:80:127.0.0.1:17448`; then `/ws?on=dds:80:lo`; `GET /api/env?on=zenoh:80:robot-pc` | the first two each get a new hub, with no `refused` frame and no give-way of `dds:80`; the third gets `refused` `busy` (DDS as before); the env answer holds `export RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `tcp/robot-pc:7447`. Then four sockets on `zenoh:80:127.0.0.1:17447`, `zenoh:80:127.0.0.1:017447`, `zenoh:80` and `zenoh:80:127.0.0.1:7447`: two hubs open, `zenoh:80:127.0.0.1:17447` and `zenoh:80`, one per router | R1121 |
+| S1121 | the DDS bench on domain 71; `serve --on zenoh:71:127.0.0.1:17447 --port P` started before the router; then the Zenoh bench of [SPEC-observer.md](SPEC-observer.md) on domain 71 | a socket with no `on`, before and after the router starts; an `inspect` of `/chatter`; a second socket on `on=dds:71` | `GET /api/start` names `zenoh:71:127.0.0.1:17447`; the first snapshot has no node and `source` `zenoh` 71; a snapshot with the five Zenoh nodes within 15 s of the router's start (1.5 s in two runs, 2026-12-02); a `rates` message with `/chatter` about 1 Hz and a `sample` whose bytes hold `Hello World`; the second socket gets the DDS nodes, and the first keeps its hub | R1121 |
+| W1122 | sources `{transport: 'zenoh', domain: 80}`, `{transport: 'dds', domain: 77}`, `{transport: 'fake', domain: null}`; a fixture snapshot with the first source | `sourceLabel`; `isSnapshot` | `zenoh:80`, `dds:77`, `fake`; true | R1122 |
+| W1123 | `scan_zenoh.json`; shells `zenoh:80:127.0.0.1:17447`, `zenoh:80` and `dds:5` | `systemRows`; `formAddress(80, [])` | the Zenoh row with `Zenoh 3`, `router` and three labels, one `...[1201] on fake-host` and two `XXXXXXXX on fake-host`; tagged `this shell` for the first shell only; with `zenoh:80` a shell row `zenoh:80` first; `dds:80` | R1123 |
+| B1123 | the `zenoh` test server | open `/?systems=1`; wait for the rows; click the Zenoh row's link | the row reads `zenoh:80:127.0.0.1:17447`, `3`, `1`, `Zenoh 3`, `router`; the not-checked line ends `Zenoh routers on other hosts or ports`; after the click the URL holds `on=zenoh:80:127.0.0.1:17447` and the header reads `zenoh:80:127.0.0.1:17447` | R1123 |
+| B1124 | the `zenoh` test server | type `zenoh:80:127.0.0.1:17447` in the header picker and press Enter; then `zenoh:80:ro_bot` | the URL holds the first address and the header reads it; then the page shows the refusal text with `router host may hold letters, digits, '.' and '-' only` | R1124 |
+| W1130 | participants with host `fake-host` and vendor `Zenoh`: id `b` x 32 with no PID and no name; one with PID 1201 and no name; one named `talker` with PID 1201; a node card on the first | `processName`, `processLine`; `buildCards` with `showProcess`; `nodeFacts` | `bbbbbbbb`, `bbbbbbbb`; `fake-host`, `fake-host · pid 1201`; `talker`, `talker · pid 1201`; the card's `sub` `bbbbbbbb`; the panel's process `bbbbbbbb` with host `fake-host`, vendor `Zenoh` and no PID | R1130 |
+
 ### Doctor on the page (R519 to R527, `doctor`)
 
 Specified and built 2026-11-23; the owner check H502 is open. The decisions are [ADR-071](../docs/decisions/ADR-071-doctor-cli-first-then-page.md)
@@ -3497,6 +3587,23 @@ as passed.
 | H801 | `pixi run -e bench python -m tests.slow.bench up --domain 71` in one shell, `pixi run roslurk serve --on 71 --port 8767` in a second, the page open; then `kill -9` the bench's `talker` | the timeline shows a mark when the node leaves; a click on it shows the graph right after the talker left (R1049), and the left arrow the graph with the talker; Esc returns to live. The owner then ticks each field of the group `Timeline` on the bench and on a live system, and says keep or drop per field, and the default |
 | H802 | the same setup, the bench and `serve` on one host | within 2 s of the `kill -9` the talker's card reads `process ended, still announced` and the strip has a mark; about 20 s later the node leaves. The owner says whether the stale look reads right |
 
+### Owner checks (`zenoh` step `owner-checks`)
+
+Specified 2026-12-01. The owner's stack in `bev_ws` runs on `rmw_zenoh_cpp` 0.2.13, domain 80, router on
+`tcp/[::]:7447`, in Docker with `network_mode: host`. The builder prepares the commands and stops; the builder never
+marks an H check as passed, and never stops or restarts the stack's container.
+
+| Check | Command | Expected |
+|---|---|---|
+| H1102 | `pixi run roslurk scan > /tmp/roslurk-h1102.txt 2>&1` with the stack up | a row `zenoh:80` with the stack's processes, vendor `Zenoh N`, found by `router` |
+| H1121 | `RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID=80 pixi run roslurk serve`, the page open | the page opens on `zenoh:80` and draws the stack's graph: `/foxglove_bridge`, `/tf_relay`, `/tf_static_relay` and the rest of what `ros2 node list` shows in the stack |
+| H1113 | the same page; select a topic with messages, such as `/tf` | the panel shows live messages and a rate |
+| H1114 | the same page, a topic open for 5 min; Foxglove open on the stack | Foxglove and the stack keep working; `ros2 node list` in the stack shows no new node |
+
+H1117 ([SPEC-observer.md](SPEC-observer.md)) checks that each node reads this host and no PID on the stack, and the
+optional H1127 ([SPEC-cli.md](SPEC-cli.md)) the `env` lines. The PID of a Zenoh process is checked on the bench
+(S1117), not on the stack: the stack's processes run as root.
+
 ## Code Style
 
 The shared bar is [../CONSTRAINTS.md](../CONSTRAINTS.md). Module rules:
@@ -3521,11 +3628,11 @@ The shared bar is [../CONSTRAINTS.md](../CONSTRAINTS.md). Module rules:
 
 | Level | Ids | Runs with | Notes |
 |---|---|---|---|
-| Fast Python | F15 to F21; F308 to F314, F317 to F322 (`inspect`); F410 to F417 (`networks`); F518 (`doctor`); F603 (`groundwork`, `tests/test_wire_parity.py`); F1030 to F1035 (`early-rows`) | `pixi run test` | `ManualObserver` reports raw graphs on demand, and from `inspect` takes `set_taps` and gives a `TapReport` the test sets; `TestServer` and `TestClient` inside `asyncio.run` |
-| Web unit | W1 to W23 (W2 to W12, W15, W18 to W20, W22 and W23 retired; W1, W13, W14, W16, W17 and W21 run), W214 retired, W201 to W229, C203, C204, C209, C210; W301 to W314 (`inspect`); W401 to W407 (`networks`); W501 to W508 (`doctor`); W601 to W615 (`groundwork`); W1020 to W1023 (`early-rows`) | `pixi run web-test` (Vitest in Node) | elkjs runs in Node, so W13, W14, W211, C203 and C204 need no browser. W306 and W307 read `tests/fixtures/samples/` and `type_hashes.json`; W401 and W403 read `scan_networks.json` |
-| Browser | B1 to B9 (B5 on `?focus=fade` from step 3, Q9), C3, C4, B201 to B214, C201, C202, C205 to C208, C211; B301 to B308, C304, C305 (`inspect`); B401 to B411 (`networks`); B501 to B504 (`doctor`); B1020 and B1021 (`early-rows`) | `pixi run e2e` (Playwright, installed Chrome) | Fake servers: port 8799 with `scenario_small.json`, port 8798 with `scenario_300.json`, and from `inspect` port 8797 with `scenario_inspect.json` and `--rate-msgs 100`; from `networks` port 8796 with `scenario_small.json`, `--scan-file tests/fixtures/scan_networks.json`, `ROS_DOMAIN_ID=5` and no `CYCLONEDDS_URI`; from `doctor` port 8794 with `scenario_doctor.json`; from `early-rows` port 8790 with `scenario_small.json`, `--scan-file tests/fixtures/scan_early.ndjson --scan-file-pause 2` and the shell of port 8796, each a row of `SERVERS` in `web/e2e/servers.ts`. All serve `web/dist`, so `e2e` runs `web-build` first |
-| Slow, real ROS | S7; S304, S305, S308, S309, C301, C303 (`inspect`); S403, C401, C402 (`networks`); S502 (`doctor`) | `pixi run -e bench test-slow` | Bench on domain 71; S305 reads the bench install only; S403 serves on port 8795; S502 on a free port |
-| Owner | H2, H3, H4, H201, H202 (H1 in [SPEC-cli.md](SPEC-cli.md)); H301 to H303 (`inspect`); H401 to H403 (`networks`); H502 (`doctor`; H501 in [SPEC-doctor.md](SPEC-doctor.md)) | by hand | Prepared, never run by the builder |
+| Fast Python | F15 to F21; F308 to F314, F317 to F322 (`inspect`); F410 to F417 (`networks`); F518 (`doctor`); F603 (`groundwork`, `tests/test_wire_parity.py`); F1030 to F1035 (`early-rows`); F1121 (`zenoh`) | `pixi run test` | `ManualObserver` reports raw graphs on demand, and from `inspect` takes `set_taps` and gives a `TapReport` the test sets; `TestServer` and `TestClient` inside `asyncio.run` |
+| Web unit | W1 to W23 (W2 to W12, W15, W18 to W20, W22 and W23 retired; W1, W13, W14, W16, W17 and W21 run), W214 retired, W201 to W229, C203, C204, C209, C210; W301 to W314 (`inspect`); W401 to W407 (`networks`); W501 to W508 (`doctor`); W601 to W615 (`groundwork`); W1020 to W1023 (`early-rows`); W1122, W1123, W1130 (`zenoh`) | `pixi run web-test` (Vitest in Node) | elkjs runs in Node, so W13, W14, W211, C203 and C204 need no browser. W306 and W307 read `tests/fixtures/samples/` and `type_hashes.json`; W401 and W403 read `scan_networks.json` |
+| Browser | B1 to B9 (B5 on `?focus=fade` from step 3, Q9), C3, C4, B201 to B214, C201, C202, C205 to C208, C211; B301 to B308, C304, C305 (`inspect`); B401 to B411 (`networks`); B501 to B504 (`doctor`); B1020 and B1021 (`early-rows`); B1123, B1124 (`zenoh`, server `zenoh` on port 8788) | `pixi run e2e` (Playwright, installed Chrome) | Fake servers: port 8799 with `scenario_small.json`, port 8798 with `scenario_300.json`, and from `inspect` port 8797 with `scenario_inspect.json` and `--rate-msgs 100`; from `networks` port 8796 with `scenario_small.json`, `--scan-file tests/fixtures/scan_networks.json`, `ROS_DOMAIN_ID=5` and no `CYCLONEDDS_URI`; from `doctor` port 8794 with `scenario_doctor.json`; from `early-rows` port 8790 with `scenario_small.json`, `--scan-file tests/fixtures/scan_early.ndjson --scan-file-pause 2` and the shell of port 8796, each a row of `SERVERS` in `web/e2e/servers.ts`. All serve `web/dist`, so `e2e` runs `web-build` first |
+| Slow, real ROS | S7; S304, S305, S308, S309, C301, C303 (`inspect`); S403, C401, C402 (`networks`); S502 (`doctor`); S1121 (`zenoh`, the Zenoh bench) | `pixi run -e bench test-slow` | Bench on domain 71; S305 reads the bench install only; S403 serves on port 8795; S502 on a free port |
+| Owner | H2, H3, H4, H201, H202 (H1 in [SPEC-cli.md](SPEC-cli.md)); H301 to H303 (`inspect`); H401 to H403 (`networks`); H502 (`doctor`; H501 in [SPEC-doctor.md](SPEC-doctor.md)); H1102, H1121, H1113, H1114 (`zenoh`) | by hand | Prepared, never run by the builder |
 
 - **Fixtures.** The web tests read `tests/fixtures/snapshot_small.json` and `snapshot_300.json` from
   `../tests/fixtures/` with `node:fs`, through `testFixtures.ts`. One Python generator makes them
@@ -4153,7 +4260,8 @@ The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
   for `networks` as the env block of the address form (R420).
 - How a pick reaches the backend: specified for `networks`: the URL names the address (R410, R411,
   [ADR-059](../docs/decisions/ADR-059-address-in-the-url.md)).
-- Zenoh rows and Zenoh graphs in the page. Parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
+- Zenoh rows and Zenoh graphs in the page: built in `zenoh` (R1121 to R1124, R1130). Still out: a Zenoh choice in
+  the address form, and the router's name in `sourceLabel` (the header names it through the page's address).
 - Another default port than 8765, which `foxglove_bridge` also uses: 8767 from `networks` (R425,
   [ADR-063](../docs/decisions/ADR-063-default-port-8767.md), proposed).
 - Two systems on one domain open at the same time in one `serve`: one Cyclone config per domain per process forbids
@@ -4171,7 +4279,8 @@ The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
 - Change timeline with a scrubber; a killed node shows in it; stale nodes are marked. `timeline`.
 - Duplicate nodes told apart in the drawing (V1 merges them, [ADR-009](../docs/decisions/ADR-009-node-id-is-full-name.md)).
   `timeline`.
-- PID and executable for local nodes, and their files. `release`; node-to-PID for rmw_zenoh is a `release` decision.
+- PID and executable for local nodes, and their files. `release`; node-to-PID for rmw_zenoh: `zenoh` (R1117 of
+  [SPEC-observer.md](SPEC-observer.md)).
 - One-command install, packaging outside this repository, a README demo. `release`.
 - Services drawn as edges. Parked.
 - Process stats (CPU, memory) for local nodes. Parked.
@@ -4914,3 +5023,4 @@ The builder's rules, 2026-11-30 (Tasks 154 to 171), each with its cost if wrong.
 - [ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md), proposed: a mark click shows the mark's own snapshot (R1049).
 - Layout thresholds (300 ms collapsed, 2000 ms expanded, 10% moved): [../CONSTRAINTS.md](../CONSTRAINTS.md).
 - Edge path style: a builder call, in Design, Interaction and look.
+- [ADR-151](../docs/decisions/ADR-151-zenoh-in-the-server-and-the-page.md), proposed: a Zenoh address opens a hub as any other; its exclusive key is its full text (R1121 to R1124).

@@ -191,7 +191,7 @@ export function SystemsList({ start, scanning, rows, width, onOpen }: ListProps)
   )
 }
 
-/** Read the domain of the server's own shell address, which `start.shell` always writes in full: `dds:D` or `dds:D:...`. */
+/** Read the domain of the server's own shell address, which `start.shell` always writes in full: `dds:D` or `zenoh:D`. */
 const shellDomain = (shell: string) => Number(shell.split(':')[1] ?? 0)
 
 /** Write an address from a domain and checked interfaces, show its shell lines from the server, copy them, open it. */

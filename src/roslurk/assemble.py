@@ -117,5 +117,6 @@ def participant(raw: RawParticipant) -> Participant:
     pid_text = props.get("__Pid", props.get("fastdds.physical_data.process", ""))
     pid = int(pid_text) if pid_text.isdecimal() else None
     guid = raw.guid.hex()
-    vendor = VENDORS.get(guid[:4], f"unknown 0x{guid[:4]}")
+    # A Zenoh session id is random from its first byte, so its observer names the vendor itself.
+    vendor = props.get("roslurk.vendor") or VENDORS.get(guid[:4], f"unknown 0x{guid[:4]}")
     return Participant(guid, vendor, host, pid, props.get("__ProcessName"))

@@ -4,9 +4,12 @@ import pytest
 from cyclonedds.core import Policy, Qos
 
 from roslurk import dds_readers
-from roslurk.dds_observer import Gid, NodeEntitiesInfo, ParticipantEntitiesInfo, _qos, announced_types, claims_of
+from roslurk.assemble import participant
+from roslurk.dds_observer import (
+    Gid, NodeEntitiesInfo, ParticipantEntitiesInfo, _properties, _qos, announced_types, claims_of,
+)
 from roslurk.dds_taps import plan_taps
-from roslurk.model import RawNodeClaim
+from roslurk.model import RawNodeClaim, RawParticipant
 from roslurk.observer import TapSpec
 
 STRING, INT32 = "std_msgs/msg/String", "std_msgs/msg/Int32"
@@ -55,6 +58,14 @@ def test_f608_qos_reads_reliability_and_durability_from_the_policy_text():
     ]
     for qos, direction, expected in cases:
         assert _qos(qos, direction) == expected, (qos, direction)
+
+
+def test_f1133_a_dds_participant_cannot_name_its_own_vendor():
+    qos = Qos(Policy.Property("roslurk.vendor", "Zenoh"), Policy.Property("roslurk.x", "1"),
+              Policy.Property("__Pid", "4242"))
+    assert _properties(qos) == (("__Pid", "4242"),)
+    cyclone = bytes.fromhex("0110") + bytes(14)
+    assert participant(RawParticipant(cyclone, _properties(qos))).vendor == "Cyclone DDS"
 
 
 def test_f609_plan_taps_opens_drops_and_follows_the_announced_type_id():

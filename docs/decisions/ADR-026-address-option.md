@@ -2,7 +2,8 @@
 
 ## Status
 Accepted. Amended by [ADR-138](ADR-138-a-demo-address-plays-a-bundled-mock-robot.md): the bare words `demo` and
-`demo-amr` are two more addresses, roslurk's bundled mock robots.
+`demo-amr` are two more addresses, roslurk's bundled mock robots. Amended by [ADR-144](ADR-144-zenoh-address-names-one-router.md) (proposed):
+the transport `zenoh`, with `zenoh:D`, `zenoh:D:HOST` and `zenoh:D:HOST:PORT`.
 
 ## Date
 2026-11-20

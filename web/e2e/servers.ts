@@ -25,6 +25,12 @@ export const SERVERS = {
     port: 8790, scenario: 'scenario_small.json', options: ' --scan-file tests/fixtures/scan_early.ndjson --scan-file-pause 2',
     env: 'env -u CYCLONEDDS_URI ROS_DOMAIN_ID=5 ', program: 'python -I web/e2e/serve.py',
   },
+  // A saved scan with a Zenoh row behind the router 127.0.0.1:17447, and the shell of `systems` with no RMW named. A
+  // fake-source serve opens every address but a demo with its scenario, so no page here opens a Zenoh session.
+  zenoh: {
+    port: 8788, scenario: 'scenario_small.json', options: ' --scan-file tests/fixtures/scan_zenoh.json',
+    env: 'env -u CYCLONEDDS_URI -u RMW_IMPLEMENTATION ROS_DOMAIN_ID=5 ', program: 'python -I web/e2e/serve.py',
+  },
   doctor: { port: 8794, scenario: 'scenario_doctor.json' }, // a type clash, a near name, a silent topic
   timeline: { port: 8793, scenario: 'scenario_timeline.json' }, // six nodes, then /demo/doomed gone at 3 s, no loop
   stale: { port: 8791, scenario: 'scenario_stale.json' }, // the talker's process ends at 2.5 s, still announced
@@ -39,6 +45,7 @@ export const BIG = url(SERVERS.big)
 export const INSPECT = url(SERVERS.inspect)
 export const SYSTEMS = url(SERVERS.systems)
 export const EARLY = url(SERVERS.early)
+export const ZENOH = url(SERVERS.zenoh)
 export const DOCTOR = url(SERVERS.doctor)
 export const TIMELINE = url(SERVERS.timeline)
 export const STALE = url(SERVERS.stale)

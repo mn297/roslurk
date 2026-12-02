@@ -55,10 +55,10 @@ async def first_snapshot_with(ws, names: set[str], timeout: float) -> dict | Non
     return None
 
 
-def start_serve(domain: int, port: int, *options: str) -> subprocess.Popen:
+def start_serve(on: int | str, port: int, *options: str) -> subprocess.Popen:
     env = {k: v for k, v in os.environ.items() if k not in ("CYCLONEDDS_URI", "ROS_LOCALHOST_ONLY")}
     return subprocess.Popen(
-        [sys.executable, "-m", "roslurk.cli", "serve", "--on", str(domain), "--port", str(port), *options],
+        [sys.executable, "-m", "roslurk.cli", "serve", "--on", str(on), "--port", str(port), *options],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
 

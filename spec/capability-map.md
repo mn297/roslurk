@@ -47,7 +47,7 @@ The quality bar is in [../CONSTRAINTS.md](../CONSTRAINTS.md).
 | Module id | Responsibility | Code | Depends on | Spec |
 |---|---|---|---|---|
 | `snapshot` | The data model, assembly of a raw graph into a snapshot, the wire schema and its messages, scenario files and fixtures | `names.py`, `model.py`, `assemble.py`, `feed.py` (`groundwork`), `scenario.py`, `messages.py` (`inspect`), `changes.py` (`trace`), `tests/fixtures/` and their writer `tools/write_fixtures.py` | none | [SPEC-snapshot.md](SPEC-snapshot.md) |
-| `observer` | Reads one DDS domain as a read-only participant, or replays a scenario file, and hands raw graphs on; from `inspect`, taps the topics it is asked for | `observer.py`, `dds_observer.py`, `fake_observer.py`, `rates.py` (`inspect`); `sources.py`, `dds_taps.py`, `xtypes_msg.py` and `dds_config.py` (`groundwork`); `programs.py` (`release`): the program of a process on roslurk's host, read from `/proc` | `snapshot` | [SPEC-observer.md](SPEC-observer.md) |
+| `observer` | Reads one DDS domain as a read-only participant, or replays a scenario file, and hands raw graphs on; from `inspect`, taps the topics it is asked for; from `zenoh`, reads an rmw_zenoh domain through a client session of a router | `observer.py`, `dds_observer.py`, `fake_observer.py`, `rates.py` (`inspect`); `zenoh_observer.py` (`zenoh`); `sources.py`, `dds_taps.py`, `xtypes_msg.py` and `dds_config.py` (`groundwork`); `programs.py` (`release`): the program of a process on roslurk's host, read from `/proc` | `snapshot` | [SPEC-observer.md](SPEC-observer.md) |
 | `scan` | Finds the DDS systems in reach and names each one with an address; from `networks`, one row per reach group, and names the local domains and Discovery Servers it cannot read | `scan.py`, `address.py`; `spdp.py` and `host.py` (`groundwork`) | `snapshot`, `observer` | [SPEC-scan.md](SPEC-scan.md) |
 | `web` | Serves snapshots over HTTP and WebSocket, and draws them in a browser: view model, layout, interaction; from `inspect`, the panel, messages and rates; from `networks`, one hub per address and the systems list | `server.py`, `budget.py` and `definitions.py` (`inspect`), `stale.py` (`timeline`), `web/` | `snapshot`, `observer`, and `address` from `networks` | [SPEC-web.md](SPEC-web.md) |
 | `doctor` | Checks one snapshot for wiring faults: QoS pairs that never match, two types on one topic, duplicate node names, unclaimed endpoints, near names, dead ends; each finding with a severity (`doctor`, specified 2026-11-23) | `doctor.py` | `snapshot`, `query.py` of `cli` for the infrastructure and name rules, and `labels.py` of `cli` for the words of a finding | [SPEC-doctor.md](SPEC-doctor.md) |
@@ -61,7 +61,8 @@ functions of `query.py` as `doctor.py` does, and `messages.py` also reads `chang
 
 `cli` imports `server.py` only inside `roslurk serve`, so the other commands do not need `aiohttp`. Only `sources.py`
 imports `dds_observer.py`, inside the call that opens an observer, so a command that reads a snapshot file does not
-need `cyclonedds`.
+need `cyclonedds`. From `zenoh`, only `sources.py` and `scan.py` import `zenoh_observer.py`, each inside one call, and
+only `zenoh_observer.py` imports `zenoh`.
 
 ## Data flow
 
@@ -69,6 +70,8 @@ need `cyclonedds`.
 flowchart LR
   ros["ROS 2 nodes on one DDS domain"]
   dds["observer: dds_observer.py"]
+  zen["observer: zenoh_observer.py (zenoh slice)"]
+  router["rmw_zenohd router"]
   fake["observer: fake_observer.py"]
   sources["observer: sources.py"]
   feed["snapshot: feed.py"]
@@ -82,6 +85,12 @@ flowchart LR
   scan -->|"probe of local domains, dds:D:lo, and of the shell's domain on each physical interface (early-rows slice)"| sources
   srv -->|"each address a page names"| sources
   sources -->|"open_observer(address)"| dds
+  ros -.->|"liveliness tokens, samples of tapped topics (zenoh slice)"| router
+  router -.->|"tokens, admin record, samples, to a client session that declares nothing"| zen
+  sources -.->|"open_observer of a zenoh: address"| zen
+  scan -.->|"router_graphs, once per scan (zenoh slice)"| zen
+  zen -.->|"raw graph on change"| feed
+  srv -.->|"set_taps of a Zenoh hub"| zen
   dds -->|"raw graph on change"| feed
   fake -->|"raw graph per frame"| feed
   feed -->|"last raw graph (watch_for); each changed one, numbered (SnapshotFeed)"| asm
@@ -110,9 +119,9 @@ flowchart LR
 
 | Module | Built | Open |
 |---|---|---|
-| `snapshot` | Model, assembly, wire schema version 1, fixtures | none: R44 passes (F22, 2026-11-21). `trace`: the change record and `feed.Follower`, specified 2026-11-29 (R711 to R716); the Status cells of SPEC-snapshot say what is built. `timeline`: versions per message type, the history and the recording, specified 2026-11-29 (R801 to R806), not built |
-| `observer` | DDS observer, fake observer, taps | Zenoh observer: parked as `zenoh` ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)). `release`: the programs of local processes, specified and built 2026-11-30 (R924 to R927; the snapshot's `local` section, schema 2, is R921 to R923 of SPEC-snapshot) |
-| `scan` | Multicast listen, local socket table, probes on `lo`, addresses | Reach groups, unread domains, Discovery Server names (`networks`, built 2026-11-22; owner checks H402, H403 open). The result so far and the quick look at the shell's domain (`early-rows`, built 2026-11-30; three rulings and H1020 to H1022 open). Zenoh rows: parked |
-| `web` | Server, view model, layout (flow columns, W14 3.0%), live drawing, interaction and look, end-to-end test S7; `inspect`: panel, messages, rates | Owner checks H1 to H4 (`clickable-graph` step 3) and H301, H302 (`inspect`); `networks` built 2026-11-22: one hub per address, the systems list; owner check H401 open. `timeline`: the history in each hub, the timeline strip, the past view and stale marks, specified 2026-11-29 (R807 to R822), not built |
-| `doctor` | nothing | Every part: specified 2026-11-23 ([SPEC-doctor.md](SPEC-doctor.md), spike 6) |
-| `cli` | `scan`, `env`, summary, `ls`, `show`, `dump`, `serve` | Owner checks H101 to H104 (`find-and-look` step 7). `trace`: `graph`, `path`, `diff`, `watch` and `wait`, specified 2026-11-29 (R701 to R727); the Status cells of SPEC-cli say what is built |
+| `snapshot` | Model, assembly, wire schema version 1, fixtures | none: R44 passes (F22, 2026-11-21). `trace`: the change record and `feed.Follower`, specified 2026-11-29 (R711 to R716); the Status cells of SPEC-snapshot say what is built. `timeline`: versions per message type, the history and the recording, specified 2026-11-29 (R801 to R806), not built. `zenoh`: the vendor `Zenoh` and the source `zenoh`, specified 2026-12-01 (R1118, R1119), built 2026-12-01 |
+| `observer` | DDS observer, fake observer, taps | Zenoh observer, its taps and its process facts: specified 2026-12-01 as `zenoh` (R1104 to R1117, R1133 to R1135), built 2026-12-02, checkpoint passed 2026-12-02; owner check H1117 open; a measured risk open for the owner: a burst of token changes holds its sender while roslurk receives it ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)). `release`: the programs of local processes, specified and built 2026-11-30 (R924 to R927; the snapshot's `local` section, schema 2, is R921 to R923 of SPEC-snapshot) |
+| `scan` | Multicast listen, local socket table, probes on `lo`, addresses | Reach groups, unread domains, Discovery Server names (`networks`, built 2026-11-22; owner checks H402, H403 open). The result so far and the quick look at the shell's domain (`early-rows`, built 2026-11-30; three rulings and H1020 to H1022 open). Zenoh addresses and rows: specified 2026-12-01 as `zenoh` (R1100 to R1103, R1132), built 2026-12-02, checkpoint passed 2026-12-02; owner check H1102 open |
+| `web` | Server, view model, layout (flow columns, W14 3.0%), live drawing, interaction and look, end-to-end test S7; `inspect`: panel, messages, rates | Owner checks H1 to H4 (`clickable-graph` step 3) and H301, H302 (`inspect`); `networks` built 2026-11-22: one hub per address, the systems list; owner check H401 open. `timeline`: the history in each hub, the timeline strip, the past view and stale marks, specified 2026-11-29 (R807 to R822), not built. `zenoh`: Zenoh hubs, the label `zenoh:80`, Zenoh rows, a process with no PID named by its id, specified 2026-12-01 (R1121 to R1124, R1130), built 2026-12-02, checkpoint passed 2026-12-02; owner checks H1113, H1114, H1121 open |
+| `doctor` | nothing | Every part: specified 2026-11-23 ([SPEC-doctor.md](SPEC-doctor.md), spike 6). `zenoh`: the QoS checks are quiet on a Zenoh snapshot, specified 2026-12-01 (R1120), built 2026-12-01 |
+| `cli` | `scan`, `env`, summary, `ls`, `show`, `dump`, `serve` | Owner checks H101 to H104 (`find-and-look` step 7). `trace`: `graph`, `path`, `diff`, `watch` and `wait`, specified 2026-11-29 (R701 to R727); the Status cells of SPEC-cli say what is built. `zenoh`: the default address by `RMW_IMPLEMENTATION`, `zenoh:` on every command, the `env` lines, the README, specified 2026-12-01 (R1125 to R1129, R1131), built 2026-12-02, checkpoint passed 2026-12-02; owner check H1127 open |

@@ -1,6 +1,7 @@
 """Fixtures any test takes by name: the fixture folder, the small and big snapshots, no network, empty snapshots.
 
-Two more apply to every test: a fast test runs with no ROS shell variable, and a slow test with a test-domain shell.
+Three more apply to every test: a fast test runs with no ROS shell variable and with no Zenoh router for its scan,
+and a slow test with a test-domain shell.
 """
 
 import os
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from roslurk import cli
+from roslurk import cli, scan
 from roslurk.assemble import assemble
 from roslurk.model import RawGraph, Snapshot, Source, from_wire, to_wire
 from tests.helpers import BIG_FILE, FIXTURES, ROS_SHELL, SMALL_FILE
@@ -30,15 +31,34 @@ def no_ros_shell(request, monkeypatch):
 SLOW_SHELL_DOMAIN = "71"  # the `ROS_DOMAIN_ID` of every slow test: one of the test domains, 71 to 73
 
 
+# The bench router: a slow test's scan asks it in place of rmw_zenoh's default router on port 7447, where the owner's
+# live router may run.
+SLOW_ZENOH_ROUTER = "127.0.0.1:17447"
+
+
 @pytest.fixture(autouse=True)
 def test_domain_shell(request, monkeypatch):
-    """Put the shell of each slow test on a test domain, so a scan it starts never probes the default domain 0.
+    """Put the shell of each slow test on a test domain and the bench router, so it never reaches a live system.
 
-    A scan probes the domain of `ROS_DOMAIN_ID` on `lo` and on each physical interface. The bench names each node's
-    domain itself, and a test that needs another shell domain sets its own.
+    A scan probes the domain of `ROS_DOMAIN_ID` on `lo` and on each physical interface, and asks one Zenoh router. A
+    shell on rmw_zenoh would also turn the default address into a Zenoh one at port 7447. The bench names each node's
+    domain and RMW itself, and a test that needs another shell domain sets its own.
     """
     if request.node.get_closest_marker("slow") or request.node.get_closest_marker("distro"):
         monkeypatch.setenv("ROS_DOMAIN_ID", SLOW_SHELL_DOMAIN)
+        for name in ("RMW_IMPLEMENTATION", "ZENOH_CONFIG_OVERRIDE", "ZENOH_SESSION_CONFIG_URI"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv("ROSLURK_ZENOH_ROUTER", SLOW_ZENOH_ROUTER)
+
+
+@pytest.fixture(autouse=True)
+def no_zenoh_router(request, monkeypatch):
+    """Give the scan of each fast test no Zenoh router, so it never asks port 7447, where the owner's may run.
+
+    A slow test's scan asks the bench router that `test_domain_shell` names.
+    """
+    if not (request.node.get_closest_marker("slow") or request.node.get_closest_marker("distro")):
+        monkeypatch.setattr(scan, "router_look", lambda router: {})
 
 
 @pytest.fixture

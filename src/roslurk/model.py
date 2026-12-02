@@ -61,7 +61,7 @@ def raw_graph(participants, endpoints, node_claims) -> RawGraph:
 class Source:
     """The transport and domain an observer watches; the domain is None for a fake source."""
 
-    transport: str  # "dds" or "fake"
+    transport: str  # "dds", "zenoh" or "fake"
     domain: int | None
 
 

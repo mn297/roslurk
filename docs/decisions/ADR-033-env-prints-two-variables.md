@@ -1,7 +1,8 @@
 # ADR-033: `env` prints `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` only
 
 ## Status
-Accepted
+Accepted. Amended by [ADR-153](ADR-153-env-lines-for-a-zenoh-address.md) (proposed): for a `zenoh:` address `env`
+also prints `RMW_IMPLEMENTATION=rmw_zenoh_cpp`. DDS addresses keep this decision.
 
 ## Date
 2026-11-20

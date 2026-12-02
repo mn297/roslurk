@@ -2,6 +2,7 @@
 
 Run `python -m tests.slow.bench up --domain 71` in the bench environment to start a Fast DDS
 talker and a Cyclone listener; Ctrl-C stops them. Domain 0 is refused: a live system may use it.
+With `--zenoh` it starts an rmw_zenoh router on 127.0.0.1:17447 and five rmw_zenoh processes instead.
 
 The nodes come from the ROS 2 install that `ROSLURK_DISTRO` names: `humble`, `jazzy`, `kilted`,
 `lyrical` or `rolling` for the pixi environment of that distribution, or `iron` for the Docker
@@ -24,6 +25,11 @@ from pathlib import Path
 
 FAST = "rmw_fastrtps_cpp"
 CYCLONE = "rmw_cyclonedds_cpp"
+ZENOH = "rmw_zenoh_cpp"
+# The bench router's port. An rmw_zenoh process connects to 127.0.0.1:7447 by default, where the owner's live router
+# may run, so the bench's router listens here and its Zenoh nodes connect here.
+ZENOH_PORT = 17447
+ZENOH_NODES = ("/add_two_ints_server", "/fibonacci_action_server", "/listener", "/ns1/deep/talker2", "/talker")
 # The owner's b2 binds Cyclone this way. `lo` has no MULTICAST flag, so such a node sends no multicast and is
 # found only by pings to its participant-index ports.
 B2_LO_XML = (
@@ -169,6 +175,8 @@ class Bench:
         self.processes: list[subprocess.Popen] = []
         self.install = ros_install()
         self._of_install: list[subprocess.Popen] = []  # the install's programs, not this interpreter's scripts
+        # More `KEY=VALUE` config entries for the router and every Zenoh program, such as shared memory on.
+        self.zenoh_entries: tuple[str, ...] = ()
 
     def __enter__(self) -> "Bench":
         return self
@@ -176,10 +184,33 @@ class Bench:
     def __exit__(self, *exc) -> None:
         self.stop_all()
 
+    def rmw_env(self, rmw: str) -> dict[str, str]:
+        """Give the variables that put a program on `rmw`; a Zenoh program also gets the bench router's endpoint."""
+        if rmw != ZENOH:
+            return {"RMW_IMPLEMENTATION": rmw}
+        override = ";".join((f'connect/endpoints=["tcp/127.0.0.1:{ZENOH_PORT}"]', *self.zenoh_entries))
+        return {"RMW_IMPLEMENTATION": rmw, "ZENOH_CONFIG_OVERRIDE": override}
+
+    def router(self) -> subprocess.Popen:
+        """Start `rmw_zenohd` listening on 127.0.0.1:`ZENOH_PORT` only, the router of the bench's Zenoh programs."""
+        override = ";".join((f'listen/endpoints=["tcp/127.0.0.1:{ZENOH_PORT}"]', *self.zenoh_entries))
+        return self._start(self.install.node("rmw_zenoh_cpp", "rmw_zenohd"), {"ZENOH_CONFIG_OVERRIDE": override})
+
+    def zenoh_nodes(self) -> list[subprocess.Popen]:
+        """Start the five rmw_zenoh processes of the Zenoh bench, whose nodes are `ZENOH_NODES`."""
+        return [
+            self.start("demo_nodes_cpp", "talker", ZENOH),
+            self.start("demo_nodes_cpp", "listener", ZENOH),
+            self.start("demo_nodes_cpp", "add_two_ints_server", ZENOH),
+            self.start("action_tutorials_cpp", "fibonacci_action_server", ZENOH),
+            self.start("demo_nodes_cpp", "talker", ZENOH,
+                       ["--ros-args", "-r", "__ns:=/ns1/deep", "-r", "__node:=talker2", "-r", "chatter:=chat/ter"]),
+        ]
+
     def start(self, package: str, executable: str, rmw: str, extra_args=(), env=None) -> subprocess.Popen:
         """Start the install's `lib/<package>/<executable>` on this domain with the given RMW."""
         return self._start([*self.install.node(package, executable), *extra_args],
-                           {"RMW_IMPLEMENTATION": rmw, **(env or {})})
+                           {**self.rmw_env(rmw), **(env or {})})
 
     def pid(self, process: subprocess.Popen) -> int:
         """Give the PID a started node has on this host, which its DDS participant announces."""
@@ -187,23 +218,23 @@ class Bench:
 
     def ros2(self, *args: str, rmw: str | None = None, env: Mapping[str, str] | None = None) -> str:
         """Run the install's `ros2 ARGS` on this domain to its end, and return what it printed."""
-        child_env = {"ROS_DOMAIN_ID": str(self.domain), **({"RMW_IMPLEMENTATION": rmw} if rmw else {}), **(env or {})}
+        child_env = {"ROS_DOMAIN_ID": str(self.domain), **(self.rmw_env(rmw) if rmw else {}), **(env or {})}
         done = self.install.run([*self.install.tool("ros2"), *args], child_env)
         if done.returncode != 0:
             raise RuntimeError(f"ros2 {' '.join(args)} exited {done.returncode}: {done.stderr.strip()}")
         return done.stdout
 
     def pub(self, topic: str, type_name: str, values: str, rate: float, rmw: str,
-            qos: tuple[str, str] | None = None) -> subprocess.Popen:
+            qos: tuple[str, str] | None = None, history: str | None = None) -> subprocess.Popen:
         """Start `ros2 topic pub -r RATE` on this domain, like a ROS node that publishes one topic.
 
-        `qos` is a (reliability, durability) pair, such as `("best_effort", "volatile")`; without it the writer
-        keeps the defaults of `ros2 topic pub`.
+        `qos` is a (reliability, durability) pair, such as `("best_effort", "volatile")`, and `history` is
+        `keep_last` or `keep_all`; without them the writer keeps the defaults of `ros2 topic pub`.
         """
         return self._start(
             [*self.install.tool("ros2"), "topic", "pub", "-r", str(rate), *_qos_flags(qos),
-             topic, type_name, values],
-            {"RMW_IMPLEMENTATION": rmw},
+             *(["--qos-history", history] if history else []), topic, type_name, values],
+            self.rmw_env(rmw),
         )
 
     def echo(self, topic: str, type_name: str, rmw: str, qos: tuple[str, str]) -> subprocess.Popen:
@@ -211,7 +242,7 @@ class Bench:
         return self._start(
             [*self.install.tool("ros2"), "topic", "echo", "--no-daemon", *_qos_flags(qos),
              topic, type_name],
-            {"RMW_IMPLEMENTATION": rmw},
+            self.rmw_env(rmw),
         )
 
     def writer(self, topics: list[str], layout: str, rate: float, size: int = 64) -> subprocess.Popen:
@@ -267,17 +298,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m tests.slow.bench")
     parser.add_argument("command", choices=["up"])
     parser.add_argument("--domain", type=int, default=bench_domain())
+    parser.add_argument("--zenoh", action="store_true",
+                        help=f"start rmw_zenohd on 127.0.0.1:{ZENOH_PORT} and five rmw_zenoh processes instead")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # Unwinds the with block, so `kill` also stops the nodes.
     with Bench(args.domain) as bench:
-        bench.start("demo_nodes_cpp", "talker", FAST)
-        bench.start("demo_nodes_cpp", "listener", CYCLONE)
-        print(f"bench: {bench.install.distro or 'ROS'} talker (Fast DDS) and listener (Cyclone DDS) on domain "
-              f"{bench.domain}; Ctrl-C stops them")
+        if args.zenoh:
+            bench.router()
+            bench.zenoh_nodes()
+            print(f"bench: router on 127.0.0.1:{ZENOH_PORT} and {', '.join(ZENOH_NODES)} on rmw_zenoh, domain "
+                  f"{bench.domain}; Ctrl-C stops them", flush=True)
+        else:
+            bench.start("demo_nodes_cpp", "talker", FAST)
+            bench.start("demo_nodes_cpp", "listener", CYCLONE)
+            print(f"bench: {bench.install.distro or 'ROS'} talker (Fast DDS) and listener (Cyclone DDS) on domain "
+                  f"{bench.domain}; Ctrl-C stops them")
         try:
             signal.pause()
         except KeyboardInterrupt:
-            pass
+            # `pixi run` forwards the terminal's Ctrl-C as a second SIGINT, which would cut `stop_all` short.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 if __name__ == "__main__":

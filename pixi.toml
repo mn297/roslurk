@@ -12,6 +12,7 @@ hatchling = ">=1.27"   # the fast test of hatch_build.py imports it; `pixi run -
 
 [pypi-dependencies]
 cyclonedds = ">=11.1,<11.2"   # the range of pyproject.toml: dds_readers.py was checked on 11.1.0 only
+eclipse-zenoh = ">=1.10,<2"   # the range of pyproject.toml: checked on 1.10.2 only
 roslurk = { path = ".", editable = true }
 
 [activation.env]
@@ -40,6 +41,7 @@ e2e = { cmd = "npx playwright test", cwd = "web", depends-on = ["web-build"] }
 ros-jazzy-ros-base = "*"
 ros-jazzy-demo-nodes-cpp = "*"
 ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-rmw-zenoh-cpp = "*"
 ros-jazzy-action-tutorials-cpp = "*"
 
 [feature.bench.tasks]

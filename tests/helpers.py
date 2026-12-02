@@ -22,9 +22,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 SMALL_FILE = str(FIXTURES / "snapshot_small.json")  # the `small` fixture's file, as a `--from` argument
 BIG_FILE = str(FIXTURES / "snapshot_300.json")  # the `big` fixture's file
 # The variables of a ROS shell that change what roslurk reads: the definition folders, the domain, the discovery mode,
-# the Cyclone config and the RMW vendor.
+# the Cyclone config, the RMW vendor, and the Zenoh config that rmw_zenoh reads.
 ROS_SHELL = ("AMENT_PREFIX_PATH", "ROS_DISCOVERY_SERVER", "ROS_DOMAIN_ID", "ROS_AUTOMATIC_DISCOVERY_RANGE",
-             "ROS_LOCALHOST_ONLY", "CYCLONEDDS_URI", "RMW_IMPLEMENTATION")
+             "ROS_LOCALHOST_ONLY", "CYCLONEDDS_URI", "RMW_IMPLEMENTATION", "ZENOH_CONFIG_OVERRIDE",
+             "ZENOH_SESSION_CONFIG_URI")
 
 
 def run_main(argv, capsys):

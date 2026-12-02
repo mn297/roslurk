@@ -68,7 +68,13 @@ def _finding(check: CheckName, subject: str, writers=(), readers=(), related=(),
 
 
 def check_reliability(snapshot: Snapshot) -> tuple[Finding, ...]:
-    """Flag each topic where a best_effort writer meets a reliable reader, which then receives nothing."""
+    """Flag each topic where a best_effort writer meets a reliable reader, which then receives nothing.
+
+    A Zenoh snapshot gets no finding: rmw_zenoh matches every publisher with every subscription of a topic, whatever
+    their QoS (rmw_zenoh `docs/design.md`, "Quality of Service").
+    """
+    if snapshot.source.transport == "zenoh":
+        return ()
     found = []
     for t in snapshot.topics:
         writers = [w for w in t.publishers if w.reliability == "best_effort"]
@@ -79,7 +85,12 @@ def check_reliability(snapshot: Snapshot) -> tuple[Finding, ...]:
 
 
 def check_durability(snapshot: Snapshot) -> tuple[Finding, ...]:
-    """Flag each topic where a writer's durability ranks below a reader's, naming both sides of each such pair."""
+    """Flag each topic where a writer's durability ranks below a reader's, naming both sides of each such pair.
+
+    A Zenoh snapshot gets no finding, as in `check_reliability`.
+    """
+    if snapshot.source.transport == "zenoh":
+        return ()
     found = []
     for t in snapshot.topics:
         writers = [w for w in t.publishers if any(RANK[w.durability] < RANK[r.durability] for r in t.subscribers)]

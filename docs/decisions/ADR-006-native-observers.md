@@ -1,7 +1,8 @@
 # ADR-006: Python backend with pixi; native observers (a plain Cyclone participant, later a plain Zenoh session), no rclpy
 
 ## Status
-Accepted
+Accepted. The PID of an rmw_zenoh node, which a Zenoh session does not carry, comes from the router's admin
+space and this host's TCP socket table: [ADR-149](ADR-149-zenoh-processes-from-the-routers-admin-space.md) (proposed).
 
 ## Date
 2026-11-19

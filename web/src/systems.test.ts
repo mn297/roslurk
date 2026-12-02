@@ -60,3 +60,22 @@ test('W1044 the next address is the busiest row not tried yet, and none without 
   expect(nextAddress(rows, tried)).toBeNull()
   expect(nextAddress(systemRows(null, 'dds:5'), new Set())).toBeNull()
 })
+
+test('W1123 a Zenoh tranche is a row found by router, tagged by a shell of its address; the form stays DDS', () => {
+  const zenoh = loadScan('scan_zenoh.json')
+  const row = {
+    address: 'zenoh:80:127.0.0.1:17447', processes: '3', hosts: '1', vendors: 'Zenoh 3', foundBy: 'router',
+    labels: ['talker[1201] on fake-host', 'bbbbbbbb on fake-host', 'cccccccc on fake-host'],
+  }
+  const tagged = systemRows(zenoh, 'zenoh:80:127.0.0.1:17447')
+  expect(tagged.map((r) => [r.address, r.shell])).toEqual([['dds:5:eth0', false], ['zenoh:80:127.0.0.1:17447', true]])
+  expect(tagged[1]).toEqual({ ...row, shell: true })
+  const defaultRouter = systemRows(zenoh, 'zenoh:80')
+  expect(defaultRouter.map((r) => [r.address, r.shell])).toEqual([
+    ['zenoh:80', true], ['dds:5:eth0', false], ['zenoh:80:127.0.0.1:17447', false],
+  ])
+  expect(systemRows(zenoh, 'dds:5').map((r) => [r.address, r.shell])).toEqual([
+    ['dds:5', true], ['dds:5:eth0', false], ['zenoh:80:127.0.0.1:17447', false],
+  ])
+  expect(formAddress(80, [])).toBe('dds:80')
+})

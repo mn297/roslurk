@@ -189,3 +189,27 @@ def test_f1042_announced_hashes_by_ros_type_and_a_snapshot_without_them():
         "arm/action/Move_FeedbackMessage": ("RIHS01_a", "RIHS01_b"), "arm/srv/Get_Request": ("RIHS01_c",)}
     assert announced_hashes(RawGraph(endpoints=tuple(plain))) == {}
     assert assemble(RawGraph(endpoints=tuple(hashed)), SRC, 1) == assemble(RawGraph(endpoints=tuple(plain)), SRC, 1)
+
+
+def test_f1118_a_participant_that_names_its_vendor_reads_that_vendor():
+    zenoh = RawParticipant(bytes.fromhex("07cd00a2d1f9074376305f69a7771d91"),
+                           (("__Hostname", "fake-host"), ("roslurk.vendor", "Zenoh")))
+    named = part(guid("0110", 1), **{"roslurk.vendor": "Zenoh"})
+    cyclone = part(guid("0110", 2))
+    by_id = {p.id: p for p in assemble(RawGraph(participants=(zenoh, named, cyclone)), SRC, 1).participants}
+    z = by_id["07cd00a2d1f9074376305f69a7771d91"]
+    assert (z.vendor, z.host, z.pid) == ("Zenoh", "fake-host", None)
+    assert by_id[guid("0110", 1).hex()].vendor == "Zenoh"
+    assert by_id[guid("0110", 2).hex()].vendor == "Cyclone DDS"
+
+
+def test_f1119_a_zenoh_snapshot_carries_its_source_through_the_wire():
+    from roslurk.model import from_wire
+    from roslurk.zenoh_observer import parse_token, token_graph
+    from tests.helpers import FIXTURES
+
+    keys = (FIXTURES / "zenoh_tokens.txt").read_text().split()
+    snapshot = assemble(token_graph(map(parse_token, keys), {}), Source("zenoh", 71), 1)
+    text = to_wire(snapshot)
+    assert '"source":{"transport":"zenoh","domain":71}' in text
+    assert from_wire(text) == snapshot

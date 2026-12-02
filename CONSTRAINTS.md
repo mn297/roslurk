@@ -12,15 +12,24 @@ A change to this file goes in its own commit, never in the commit of the feature
   topics an open page names, only while the page names them, best effort, with no node and inside the rate budget
   ([ADR-052](docs/decisions/ADR-052-subscribe-to-named-topics.md),
   [ADR-055](docs/decisions/ADR-055-rate-budget.md)). No other command subscribes.
-- **No participant index.** Every observer runs with `ParticipantIndex none`, so it never takes one of the watched
-  system's slots ([ADR-012](docs/decisions/ADR-012-no-participant-index.md)).
+- **No participant index.** Every DDS observer runs with `ParticipantIndex none`, so it never takes one of the watched
+  system's slots ([ADR-012](docs/decisions/ADR-012-no-participant-index.md)). A Zenoh session has no participant
+  index; the next rule binds it.
+- **Zenoh: a client that declares nothing.** On a Zenoh system every session roslurk opens is a client session
+  (`mode` `client`). It declares no liveliness token, no publisher and no queryable, and it makes no `put`. It reads
+  only the liveliness tokens under `@ros2_lv/**`, with a liveliness subscriber or a query, and the router's admin
+  space (`@/*/router`), with a query. It subscribes to topic data only in `roslurk serve`, only to the topics an open
+  page names, only while the page names them, with one plain subscriber per topic whose samples go into a bounded
+  ring that drops its oldest sample, inside the rate budget
+  ([ADR-148](docs/decisions/ADR-148-constraints-a-zenoh-floor.md)).
 - **No copied code** from `third_party/ros2graph_explorer/` ([ADR-004](docs/decisions/ADR-004-fresh-code.md)).
 - **Test ids stay stable.** A test name cites its spec id (`test_f150_...`, `'W14 ...'`). Never reuse or renumber an id.
 - **No new suppression comments:** `@ts-ignore`, `@ts-expect-error`, `# noqa`, `# type: ignore`.
 - **No skipped, `xfail` or deleted tests** without an entry under Exceptions and a reason in the commit message.
 - **No secrets and no personal email address** in source, docs or git metadata. Author fields use
   `mn297@users.noreply.github.com`.
-- **Test domains are 71 to 73.** Tests never use domain 0 or 77: the owner's live systems may run there.
+- **Test domains are 71 to 73.** Tests never use domain 0 or 77, and never talk to a Zenoh router on port 7447: the
+  owner's live systems may run there.
 - **This file does not get weakened to make a change pass.**
 
 ## Enforced with numbers
@@ -33,6 +42,7 @@ A change to this file goes in its own commit, never in the commit of the feature
 | Browser tests | every Playwright test passes | `pixi run e2e` | every web change |
 | Read only on a real domain | with no topic asked for, the watched system shows no new node and no new subscription (S1) | `pixi run -e bench test-slow` | every observer or scan change |
 | Named topics only | while a page names a topic, the watched system shows no new node and one more best-effort subscription on it; 10 s after the page lets go, that subscription is gone (S301 on the observer, S304 through `serve`) | `pixi run -e bench test-slow` | every observer or server change |
+| Read only on a Zenoh system | with no topic named (S1111) and with a topic named (S1114), the liveliness token set of the watched system is the same as before roslurk attached, and `ros2 node list` on `rmw_zenoh_cpp` shows no new node | `pixi run -e bench test-slow` | every Zenoh observer, scan or server change |
 | Rate budget | the topics `serve` counts for the canvas window stay under `--rate-msgs` (default 5000 msg/s), `--rate-bytes` (default 4 MB/s) and 200 readers; `--no-subscribe` opens none (F309, F310) | `pixi run test` (`tests/test_budget.py`, `tests/test_server.py`) | every server change |
 | Query speed | `ls --type PointCloud2` on the 300-node fixture takes under 1.0 s, in process (C101) | `pixi run test` (`tests/test_cli.py`) | every change |
 | Program text | everything roslurk prints is ASCII ([ADR-029](docs/decisions/ADR-029-ascii-output.md)) | `pixi run test` (`tests/test_cli.py`) | every change |

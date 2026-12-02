@@ -1,13 +1,16 @@
 import ipaddress
 import json
+import logging
 import struct
 import threading
 from dataclasses import replace
 
+import pytest
+
 from roslurk.address import Address, format_address
 from roslurk.assemble import participant
-from roslurk.model import RawParticipant
-from roslurk.host import parse_addresses
+from roslurk.model import RawGraph, RawParticipant
+from roslurk.host import parse_addresses, read_tcp_table, tcp_owners
 from roslurk.scan import (
     NOT_CHECKED, Holder, ScanResult, Server, Sighting, arrival_entry, cover, discovery_servers, port_holders, tranches,
 )
@@ -207,7 +210,7 @@ def test_f407_scan_text_and_json_name_unread_domains_and_servers():
         "unread: dds:74 is held by listener[1007], talker[1008]; the lo probe read nothing",
         "discovery server: fast-discovery-[1009] on udp 7411, 11811; roslurk cannot read its clients",
         "discovery server: 127.0.0.1:11811 in ROS_DISCOVERY_SERVER; roslurk cannot read its clients",
-        "not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh",
+        "not checked: Fast DDS Discovery Server, shared-memory-only systems, Zenoh routers on other hosts or ports",
     ]
     assert lines[0].startswith("TRANCHE") and [line.split()[0] for line in lines[1:4]] == [
         "dds:0:eno1", "dds:0:lo", "dds:71:eno1"]
@@ -235,6 +238,129 @@ def test_f422_parse_addresses():
     assert list(found) == ["lo", "enp7s0", "wlp0s20f3", "veth1"]
     assert found["enp7s0"] == tuple(map(ipaddress.IPv4Interface, ("192.168.112.100/24", "192.168.123.222/24")))
     assert parse_addresses("") == {} and parse_addresses("garbage\n2: eth0 inet6 ::1/128") == {}
+
+
+TCP_TEXT = """\
+ESTAB 0      0               127.0.0.1:52714          127.0.0.1:17447 users:(("talker",pid=3652213,fd=48))
+ESTAB 0      0      [::ffff:127.0.0.1]:41432 [::ffff:127.0.0.1]:7447 users:(("foxglove_bridge",pid=812,fd=31))
+ESTAB 0      0               127.0.0.1:41500          127.0.0.1:7447
+ESTAB 0      0               127.0.0.1:53318          127.0.0.1:17447 users:(("talker",pid=7,fd=48),("sh",pid=8,fd=3))
+"""
+
+
+def test_f1116_tcp_owners_maps_each_local_socket_to_its_process(monkeypatch, tmp_path):
+    bench, stack = ("127.0.0.1", 17447), ("127.0.0.1", 7447)
+    assert tcp_owners(TCP_TEXT) == {
+        (("127.0.0.1", 52714), bench): ("talker", 3652213),
+        (("127.0.0.1", 41432), stack): ("foxglove_bridge", 812),
+        (("127.0.0.1", 41500), stack): None,
+        (("127.0.0.1", 53318), bench): ("talker", 7),
+    }
+    monkeypatch.setenv("PATH", str(tmp_path))  # an empty folder: no `ss` to run
+    assert read_tcp_table() is None
+
+
+def test_f1116_a_table_that_is_not_utf8_reads_as_no_table(monkeypatch, tmp_path):
+    # A process may name itself with any bytes, and `ss` prints them as they are.
+    ss = tmp_path / "ss"
+    ss.write_bytes(b"#!/bin/sh\nprintf 'ESTAB 0 0 127.0.0.1:1 127.0.0.1:2 users:((\"\\377\",pid=1,fd=3))\\n'\n")
+    ss.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert read_tcp_table() is None
+
+
+def _zenoh(n: int, *properties: tuple[str, str]) -> RawParticipant:
+    return RawParticipant(bytes([n]) * 16, (*properties, ("roslurk.vendor", "Zenoh")))
+
+
+ROUTER_GRAPHS = {71: RawGraph((_zenoh(1, ("__Pid", "4242")), _zenoh(2))), 80: RawGraph((_zenoh(3),))}
+
+
+def _zenoh_scan(monkeypatch, graphs=ROUTER_GRAPHS) -> list[tuple[str, int]]:
+    """Stub the listener (one DDS sighting on domain 71), the probes, the socket table and the router look."""
+    from roslurk import scan as scan_module
+
+    looked: list[tuple[str, int]] = []
+
+    def listen(seconds, joined, addresses=None):
+        joined(("eno1",), ())
+        yield Sighting(71, A, "eno1", "multicast")
+
+    def look(router):
+        looked.append(router)
+        return graphs
+
+    monkeypatch.setattr(scan_module, "listen", listen)
+    monkeypatch.setattr(scan_module, "probe", lambda targets, seconds, stopped=None: [])
+    monkeypatch.setattr(scan_module.host, "read_socket_table", lambda: "")
+    monkeypatch.setattr(scan_module, "router_look", look)
+    return looked
+
+
+def test_f1102_the_scan_lists_each_domain_behind_the_router_from_its_first_partial_result(monkeypatch):
+    from roslurk import scan as scan_module
+
+    looked = _zenoh_scan(monkeypatch)
+    partials: list[ScanResult] = []
+    result = scan_module.scan(0, on_partial=partials.append, environ={}, partial_every=0)
+    assert looked == [("127.0.0.1", 7447)]
+    first = partials[0].tranches
+    assert [(format_address(t.address), len(t.participants), t.found_by) for t in first] == [
+        ("zenoh:71", 2, ("router",)), ("zenoh:80", 1, ("router",))]
+    assert {p.vendor for p in first[0].participants} == {"Zenoh"} and 4242 in {p.pid for p in first[0].participants}
+    assert _rows(result)[0][0] == "dds:71:eno1" and [row for row, _ in _rows(result)] == [
+        "dds:71:eno1", "zenoh:71", "zenoh:80"]
+    message = json.loads(scan_json(result))
+    assert message["schema"] == 2
+    assert {k: v for k, v in message["tranches"][1].items() if k != "participants"} == {
+        "address": "zenoh:71", "domain": 71, "interfaces": [], "found_by": ["router"]}
+
+    other = scan_module.scan(0, environ={"ROSLURK_ZENOH_ROUTER": "127.0.0.1:17447"})
+    assert looked[-1] == ("127.0.0.1", 17447)
+    assert [row for row, _ in _rows(other)][1:] == ["zenoh:71:127.0.0.1:17447", "zenoh:80:127.0.0.1:17447"]
+
+    passive = scan_module.scan(0, passive=True, environ={})
+    assert len(looked) == 2 and [row for row, _ in _rows(passive)] == ["dds:71:eno1"]
+    _zenoh_scan(monkeypatch, {})
+    assert [row for row, _ in _rows(scan_module.scan(0, environ={}))] == ["dds:71:eno1"]
+
+
+@pytest.mark.parametrize("value, router, rows", [
+    ("robot-pc", ("robot-pc", 7447), ["zenoh:71:robot-pc", "zenoh:80:robot-pc"]),
+    ("robot-pc:07448", ("robot-pc", 7448), ["zenoh:71:robot-pc:7448", "zenoh:80:robot-pc:7448"]),
+    ("", ("127.0.0.1", 7447), ["zenoh:71", "zenoh:80"]),
+])
+def test_f1102_the_variable_names_the_router_as_an_address_does(monkeypatch, value, router, rows):
+    from roslurk import scan as scan_module
+
+    looked = _zenoh_scan(monkeypatch)
+    result = scan_module.scan(0, environ={"ROSLURK_ZENOH_ROUTER": value})
+    assert looked == [router]
+    assert [row for row, _ in _rows(result)][1:] == rows
+
+
+@pytest.mark.parametrize("value", ["robot-pc:abc", 'x","tcp/evil:1', "[::1]:7447", "h:99999", "h:0"])
+def test_f1102_a_variable_that_names_no_router_asks_none_and_says_so(monkeypatch, caplog, value):
+    from roslurk import scan as scan_module
+
+    looked = _zenoh_scan(monkeypatch)
+    with caplog.at_level(logging.WARNING, logger="roslurk.scan"):
+        result = scan_module.scan(0, environ={"ROSLURK_ZENOH_ROUTER": value})
+    assert looked == []  # never the router on 127.0.0.1:7447 that the variable keeps a test away from
+    assert [row for row, _ in _rows(result)] == ["dds:71:eno1"] and result.not_checked[2] == "Zenoh"
+    (record,) = caplog.records
+    message = record.getMessage()
+    assert message.startswith(f"roslurk: ROSLURK_ZENOH_ROUTER names no router: bad address 'zenoh:0:{value}")
+
+
+def test_f1103_a_scan_that_asked_the_router_names_the_routers_it_did_not_ask(monkeypatch):
+    from roslurk import scan as scan_module
+
+    _zenoh_scan(monkeypatch)
+    assert scan_module.scan(0, environ={}).not_checked == (
+        "Fast DDS Discovery Server", "shared-memory-only systems", "Zenoh routers on other hosts or ports")
+    assert scan_module.scan(0, passive=True, environ={}).not_checked == (
+        "Fast DDS Discovery Server", "shared-memory-only systems", "Zenoh")
 
 
 def test_f423_arrival_entry():

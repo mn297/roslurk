@@ -218,7 +218,9 @@ def _user_data(qos) -> bytes | None:
 
 
 def _properties(qos) -> tuple[tuple[str, str], ...]:
-    return tuple(sorted((p.key, p.value) for p in qos if isinstance(p, Policy.Property)))
+    # `roslurk.*` keys are roslurk's own, such as the vendor the Zenoh observer names; a participant does not set them.
+    return tuple(sorted((p.key, p.value) for p in qos
+                        if isinstance(p, Policy.Property) and not p.key.startswith("roslurk.")))
 
 
 def _qos(qos, direction: str) -> tuple[str, str]:

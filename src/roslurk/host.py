@@ -1,4 +1,4 @@
-"""Read this host's facts: its interfaces and their order, its IPv4 addresses, its UDP socket table and its processes.
+"""Read this host's facts: its interfaces and their order, its IPv4 addresses, its socket tables and its processes.
 
 The readers run `ip` and `ss` or ask the kernel, and change nothing. The parsers take the programs' text and return
 values, so tests feed them recorded text.
@@ -170,3 +170,35 @@ def socket_rows(ss_text: str) -> list[SocketRow]:
         users = tuple((name, int(pid)) for name, pid in _USER.findall(line))
         rows.append(SocketRow(int(port), users, tuple(int(pid) for pid in _PID.findall(line))))
     return rows
+
+
+def read_tcp_table() -> str | None:
+    """Return what `ss -H -tnp` prints, or None when `ss` is missing or fails, or prints a byte that is not UTF-8."""
+    try:
+        done = subprocess.run(["ss", "-H", "-tnp"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _tcp_end(text: str) -> tuple[str, int] | None:
+    # An IPv4-mapped address, `[::ffff:127.0.0.1]`, is the IPv4 socket that a router listening on `[::]` sees.
+    address, _, port = text.rpartition(":")
+    if address.startswith("[::ffff:") and address.endswith("]"):
+        address = address[len("[::ffff:"):-1]
+    return (address, int(port)) if port.isascii() and port.isdecimal() and len(port) <= 5 else None
+
+
+def tcp_owners(ss_text: str) -> dict[tuple[tuple[str, int], tuple[str, int]], tuple[str, int] | None]:
+    """Map each TCP socket of `ss -H -tnp` text, by its local and peer address and port, to its first process.
+
+    The process is a name and PID, or None: `ss` names a socket's process only to the user who owns it, and cuts the
+    name to 15 characters.
+    """
+    owners = {}
+    for line in ss_text.splitlines():
+        fields = line.split()
+        if len(fields) >= 5 and (local := _tcp_end(fields[3])) and (peer := _tcp_end(fields[4])):
+            user = _USER.search(line)
+            owners[local, peer] = (user[1], int(user[2])) if user else None
+    return owners

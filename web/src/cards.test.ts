@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { ColourRegistry, VIEW_FIELDS, allFrameIds, buildCards, foldedSet, type CardView, type Row } from './cards'
+import { ColourRegistry, VIEW_FIELDS, allFrameIds, buildCards, foldedSet, processLine, processName, type CardView, type Row } from './cards'
+import { nodeFacts } from './facts'
 import { legendEntries } from './legend'
 import { CHOICES, DEFAULTS, type Settings } from './settings'
 import { STATS, build, cardSnapshot, clone, condensed, loadSnapshot, settingsWith, topicIds } from './testFixtures'
@@ -124,7 +125,7 @@ test('W204 a card carries its title, process line and counts', () => {
   expect(card(build({ frameBy: 'none', showProcess: false }), 'node:/viz').sub).toBeNull()
   const s = cardSnapshot()
   s.participants[1] = { ...s.participants[1], process_name: null, pid: null }
-  expect(card(build({ frameBy: 'none' }, s), 'node:/viz').sub).toBe('robot')
+  expect(card(build({ frameBy: 'none' }, s), 'node:/viz').sub).toBe('P2')
 })
 
 test('W205 loose rows trim by loose, and counts stay', () => {
@@ -415,4 +416,21 @@ test('W224 a setting outside VIEW_FIELDS leaves the view and the legend equal, s
       expect(legendEntries(view, settingsWith(patch)), `${field}=${value}`).toEqual(legend)
     }
   }
+})
+
+test('W1130 a process with no PID reads its id prefix, and its host only beside a PID', () => {
+  const zid = 'b'.repeat(32)
+  const zenoh = { id: zid, vendor: 'Zenoh', host: 'fake-host', pid: null, process_name: null }
+  const withPid = { ...zenoh, pid: 1201 }
+  const named = { ...withPid, process_name: 'talker' }
+  expect([zenoh, withPid, named].map((p) => [processName(p, p.id), processLine(p, p.id)])).toEqual([
+    ['bbbbbbbb', 'bbbbbbbb'], ['fake-host', 'fake-host · pid 1201'], ['talker', 'talker · pid 1201'],
+  ])
+  // `/viz` runs in the Zenoh process: every reference to its participant `P2` becomes the zid.
+  const s: Snapshot = JSON.parse(JSON.stringify(cardSnapshot()).replaceAll('"P2"', `"${zid}"`))
+  s.participants[1] = zenoh
+  expect(card(build({ frameBy: 'none' }, s), 'node:/viz').sub).toBe('bbbbbbbb')
+  expect(nodeFacts(s, '/viz', DEFAULTS)!.process).toEqual({
+    processes: [{ participant: zid, name: 'bbbbbbbb', pid: null, host: 'fake-host', vendor: 'Zenoh' }], duplicate: null,
+  })
 })

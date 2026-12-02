@@ -30,4 +30,4 @@ def node_list(nodes: Iterable[str | None]) -> str:
 
 
 def source_label(source: Source) -> str:
-    return f"dds:{source.domain}" if source.transport == "dds" else source.transport
+    return f"{source.transport}:{source.domain}" if source.transport in ("dds", "zenoh") else source.transport

@@ -99,7 +99,7 @@ def test_f424_an_address_entry_binds_one_ipv4_address(monkeypatch):
 @pytest.mark.parametrize(
     "argv, environ",
     [
-        (["dump", "--on", "zenoh:73"], {}),
+        (["dump", "--on", "zenoh:73:robot-pc:0"], {}),
         (["dump", "--on", "71:nosuch0"], {}),
         (["dump"], {"ROS_DOMAIN_ID": "abc"}),
     ],
@@ -111,8 +111,8 @@ def test_f107_errors_exit_2(argv, environ, monkeypatch, capsys, no_network):
     out, err = capsys.readouterr()
     assert out == ""
     assert len(err.splitlines()) == 1 and err.startswith("roslurk: ")
-    if argv[-1] == "zenoh:73":
-        assert err == "roslurk: bad address 'zenoh:73': zenoh is not supported yet\n"
+    if argv[-1] == "zenoh:73:robot-pc:0":
+        assert err == "roslurk: bad address 'zenoh:73:robot-pc:0': port must be a number from 1 to 65535\n"
 
 
 def test_f107_old_flag_is_gone(no_network):
@@ -694,10 +694,28 @@ def test_f981_a_scan_that_hears_nothing_says_what_to_try(capsys, monkeypatch):
             'roslurk --on DOMAIN:INTERFACE. The README section "What the scan cannot hear" lists what a scan misses\n')
     for result, json_option, code in ((empty, [], 1), (empty, ["--json"], 1), (heard, [], 0)):
         monkeypatch.setattr(scan, "scan", lambda *args, result=result, **kwargs: result)
-        found, out, err = run_main(["scan", "--seconds", "3", *json_option], capsys)
+        found, out, err = run_main(["scan", "--passive", "--seconds", "3", *json_option], capsys)
         assert found == code and err.endswith(hint) == (code == 1), (json_option, err)
     readme = (Path(__file__).parent.parent / "README.md").read_text()
     assert "\n### What the scan cannot hear\n" in readme
+
+
+def test_f1131_a_scan_that_asked_a_router_and_found_nothing_names_zenoh(capsys, monkeypatch):
+    from roslurk import scan
+    from tools.write_fixtures import fixture_result
+
+    heard = fixture_result()
+    empty = dataclasses.replace(heard, tranches=())
+    rest = (' in 3 s. Try a longer --seconds, or name the domain and interface: roslurk --on DOMAIN:INTERFACE. '
+            'The README section "What the scan cannot hear" lists what a scan misses\n')
+    for result, passive, code, line in ((empty, [], 1, "found no DDS or Zenoh system"),
+                                        (empty, ["--passive"], 1, "heard no DDS system"), (heard, [], 0, None)):
+        monkeypatch.setattr(scan, "scan", lambda *args, result=result, **kwargs: result)
+        found, out, err = run_main(["scan", "--seconds", "3", *passive], capsys)
+        assert found == code, (passive, err)
+        assert ("roslurk: found no" in err or "roslurk: heard no" in err) == (line is not None), err
+        if line:
+            assert err.endswith(f"roslurk: {line}{rest}"), err
 
 
 def test_f984_serve_help_lists_no_scan_file_and_serve_still_takes_it(capsys):
@@ -764,3 +782,123 @@ def test_f1034_a_scan_file_of_several_lines_plays_as_partial_results_and_a_final
         main(["serve", "--help"])
     assert "--scan-file" not in capsys.readouterr().out
     assert cli.build_parser().parse_args(["serve", "--scan-file-pause", "2"]).scan_file_pause == 2.0
+
+
+@pytest.mark.parametrize("environ, expected", [
+    ({"RMW_IMPLEMENTATION": "rmw_zenoh_cpp", "ROS_DOMAIN_ID": "80"}, Address("zenoh", 80, ())),
+    ({"RMW_IMPLEMENTATION": "rmw_zenoh_cpp"}, Address("zenoh", 0, ())),
+    ({"RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp", "ROS_DOMAIN_ID": "80"}, Address("dds", 80, ())),
+    ({"ROS_DOMAIN_ID": "80"}, Address("dds", 80, ())),
+])
+def test_f1125_the_default_address_follows_rmw_implementation(environ, expected):
+    assert cli.resolve_address(None, environ) == expected
+
+
+def test_f1125_a_zenoh_shell_with_a_bad_domain_fails_and_serve_names_the_zenoh_shell(monkeypatch):
+    from roslurk import server
+
+    with pytest.raises(CliError, match="ROS_DOMAIN_ID is 'abc'"):
+        cli.resolve_address(None, {"RMW_IMPLEMENTATION": "rmw_zenoh_cpp", "ROS_DOMAIN_ID": "abc"})
+    runs = []
+    monkeypatch.setattr(server, "run", lambda observer, host, port, **options: runs.append(options))
+    monkeypatch.setenv("RMW_IMPLEMENTATION", "rmw_zenoh_cpp")
+    monkeypatch.setenv("ROS_DOMAIN_ID", "80")
+    assert main(["serve"]) == 0
+    assert runs[-1]["start"].shell == "zenoh:80"
+
+
+class StandIn:
+    """An observer of `zenoh:80` that delivers its one graph at start, and says whether a router answered."""
+
+    def __init__(self, graph, answered):
+        from roslurk.model import Source
+
+        self.source = Source("zenoh", 80)
+        self.graph, self.answered = graph, answered
+
+    def start(self, on_change):
+        if self.graph is not None:
+            on_change(self.graph)
+
+    def stop(self):
+        pass
+
+
+def stand_ins(monkeypatch, graph, answered):
+    """Make every observer `cli` opens a `StandIn`, and every call of `dds_config` fail the test."""
+    from roslurk import sources
+
+    opened = []
+
+    def factory(address, environ):
+        opened.append(address)
+        return StandIn(graph, answered)
+
+    monkeypatch.setattr(sources, "open_observer", factory)
+    monkeypatch.setattr(sources, "dds_config", must_not_call("dds_config"))
+    return opened
+
+
+def one_node():
+    from roslurk.model import RawGraph, RawNodeClaim, RawParticipant
+
+    guid = bytes.fromhex("07cd00a2d1f9074376305f69a7771d91")
+    return RawGraph((RawParticipant(guid, (("roslurk.vendor", "Zenoh"),)),), (),
+                    (RawNodeClaim(guid, "/", "talker", frozenset()),))
+
+
+def test_f1126_every_command_takes_a_zenoh_address_and_none_prints_a_cyclone_line(monkeypatch, capsys):
+    from roslurk import server
+
+    opened = stand_ins(monkeypatch, one_node(), True)
+    code, out, err = run_main(["ls", "--on", "zenoh:80", "--seconds", "0"], capsys)
+    assert code == 0 and "/talker" in out and err == ""
+    code, out, err = run_main(["dump", "--on", "zenoh:80:robot-pc", "--seconds", "0"], capsys)
+    assert (code, err) == (0, "") and json.loads(out)["source"] == {"transport": "zenoh", "domain": 80}
+    runs = []
+    monkeypatch.setattr(server, "run", lambda observer, host, port, **options: runs.append((observer, options)))
+    code, out, err = run_main(["serve", "--on", "zenoh:80"], capsys)
+    assert code == 0 and "export" not in out + err
+    assert isinstance(runs[-1][0], StandIn) and runs[-1][1]["start"].address == "zenoh:80"
+    assert opened == [Address("zenoh", 80, ()), Address("zenoh", 80, ("robot-pc",)), Address("zenoh", 80, ())]
+    code, out, err = run_main(["dump", "--on", "zenoh:73:robot-pc:0"], capsys)
+    assert (code, out) == (2, "")
+    assert err == "roslurk: bad address 'zenoh:73:robot-pc:0': port must be a number from 1 to 65535\n"
+
+
+def test_f1128_the_empty_line_says_whether_the_zenoh_router_answered(monkeypatch, capsys):
+    stand_ins(monkeypatch, None, True)
+    assert run_main(["ls", "--on", "zenoh:80", "--seconds", "0"], capsys) == (
+        1, "", "roslurk: nothing seen on zenoh:80 in 0 s; the Zenoh router at 127.0.0.1:7447 answered. "
+               "Run 'roslurk scan' to find active systems.\n")
+    stand_ins(monkeypatch, None, False)
+    assert run_main(["ls", "--on", "zenoh:80", "--seconds", "0"], capsys) == (
+        1, "", "roslurk: nothing seen on zenoh:80 in 0 s; no Zenoh router answered at 127.0.0.1:7447.\n")
+    code, out, err = run_main(["ls", "--on", "zenoh:80:robot-pc:7448", "--seconds", "0", "--json"], capsys)
+    selection = json.loads(out)
+    assert code == 1 and [selection[k] for k in ("nodes", "topics", "services", "actions")] == [[], [], [], []]
+    assert err == "roslurk: nothing seen on zenoh:80 in 0 s; no Zenoh router answered at robot-pc:7448.\n"
+
+
+@pytest.mark.parametrize("address, third", [
+    ("zenoh:80", None),
+    ("zenoh:80:robot-pc", "tcp/robot-pc:7447"),
+    ("zenoh:80:10.0.0.5:7448", "tcp/10.0.0.5:7448"),
+])
+def test_f1127_env_of_a_zenoh_address_puts_a_shell_on_rmw_zenoh(address, third, capsys, monkeypatch):
+    from roslurk import sources
+
+    monkeypatch.setattr(sources, "dds_config", must_not_call("dds_config"))
+    code, out, err = run_main(["env", address], capsys)
+    lines = out.splitlines()
+    assert code == 0 and lines[:2] == ["export RMW_IMPLEMENTATION=rmw_zenoh_cpp", "export ROS_DOMAIN_ID=80"]
+    for line in lines:
+        words = shlex.split(line)
+        assert len(words) == 2 and words[0] == "export" and "=" in words[1]
+    if third is None:
+        assert (len(lines), err) == (2, "")
+        return
+    assert len(lines) == 3
+    assert shlex.split(lines[2])[1] == f'ZENOH_CONFIG_OVERRIDE=connect/endpoints=["{third}"]'
+    assert err == "roslurk: ZENOH_CONFIG_OVERRIDE was checked on rmw_zenoh_cpp 0.2.11; older releases may ignore it\n"
+    assert "CYCLONEDDS_URI" not in out

@@ -24,6 +24,13 @@ writer (R1002, [ADR-112](../docs/decisions/ADR-112-a-ros-writers-type-is-not-fet
 [ADR-114](../docs/decisions/ADR-114-two-localhost-configs-and-a-shell-config.md)). The facts and the rules are
 under "Distributions" in Design.
 
+The `zenoh` slice (specified 2026-12-01, not built) adds a third observer, `ZenohObserver`. It reads an rmw_zenoh
+system through one plain `eclipse-zenoh` client session: the liveliness tokens give the graph, the router's admin
+space and this host's TCP socket table give the processes, and one plain subscriber per named topic, read through a
+bounded ring, gives a tap (R1104 to R1117, [ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md)
+to [ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md)). The rules are under
+"Zenoh observer" in Design.
+
 ## Objective
 
 A developer wants to see a running ROS 2 system without a sourced ROS install and without disturbing it. The observer
@@ -50,6 +57,7 @@ Done when:
 |---|---|---|
 | Python | `3.12.*`; 3.12.16 installed (2026-11-21) | |
 | `cyclonedds` (PyPI, the Cyclone DDS Python binding) | `>=11.1,<12` in `pixi.toml` and `pyproject.toml`; 11.1.0 installed (2026-11-21) | Only `dds_observer.py` imports it. No rclpy ([ADR-006](../docs/decisions/ADR-006-native-observers.md)) |
+| `eclipse-zenoh` (PyPI, the Zenoh Python binding; EPL-2.0 OR Apache-2.0) (`zenoh`) | `>=1.10,<2` in `pixi.toml` and `pyproject.toml`; 1.10.2 measured (2026-12-01) | Only `zenoh_observer.py` imports it ([ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md)) |
 | Bench environment `bench` | `ros-jazzy-ros-base` 0.11.0, `ros-jazzy-demo-nodes-cpp` 0.33.11, `ros-jazzy-rmw-cyclonedds-cpp` 2.2.4, `ros-jazzy-action-tutorials-cpp` 0.33.11, from `robostack-jazzy`; with Fast DDS 2.14.7 and Cyclone DDS 0.10.5 (installed 2026-11-21) | For slow tests only. RoboStack has `ros-jazzy-action-tutorials-cpp` and `ros-jazzy-demo-nodes-cpp` (measured with `pixi search`) |
 
 The bench parts of `pixi.toml` (`skeleton` step 2):
@@ -60,6 +68,7 @@ ros-jazzy-ros-base = "*"
 ros-jazzy-demo-nodes-cpp = "*"
 ros-jazzy-rmw-cyclonedds-cpp = "*"
 ros-jazzy-action-tutorials-cpp = "*"
+ros-jazzy-rmw-zenoh-cpp = "*"     # from `zenoh`: rmw_zenoh 0.2.11 and its router rmw_zenohd, on Zenoh 1.9.0
 
 [feature.bench.tasks]
 test-slow = "pytest tests/slow -m slow"
@@ -94,6 +103,9 @@ A recorded run of `dump` on the bench is in [SPEC-cli.md](SPEC-cli.md), under `r
 | `src/roslurk/dds_readers.py` (`distros`) | `name_matched_reader`: a reader that announces no XTypes type (R1001) |
 | `src/roslurk/dds_config.py` (`groundwork`) | `interface_config`, `pick_config`, `LOCALHOST_XML`, `dds_config`: the Cyclone configs, built with no `cyclonedds` |
 | `src/roslurk/fake_observer.py` | `FakeObserver` |
+| `src/roslurk/zenoh_observer.py` (`zenoh`) | `Token`, `parse_token`, `token_qos`, `token_graph`, `publisher_hashes`, `session_entries`, `session_config`, `ZenohObserver` and its taps, `router_graphs`, `admin_links`, `process_facts`, `router_facts` (R1104 to R1117) |
+| `tests/test_zenoh_observer.py` (`zenoh`) | F1104 to F1117, with a stub `zenoh` module: no session opens |
+| `tests/slow/test_zenoh.py` (`zenoh`) | S1106 to S1117, C1107, C1110, C1114, on the Zenoh bench |
 | `src/roslurk/programs.py` (`release`) | `ascii_text`, `program_words`, `bounded`, `program_of`, `LocalPrograms`, `with_local`: which program of a local participant the snapshot keeps (R924 to R926) |
 | `src/roslurk/stale.py`, `src/roslurk/host.py` (`release`) | `ProcFacts`, `Processes.read` and `Processes.local`; `host.read_proc` and `host.processes_of`. Both files belong to other modules (`web` and `scan`); these parts are specified here |
 | `tests/test_programs.py` (`release`) | F924 to F927 of this page, and the `release` tests of SPEC-snapshot, SPEC-cli and SPEC-web |
@@ -155,6 +167,7 @@ Callers:
   `feed.watch_all` ([SPEC-scan.md](SPEC-scan.md)). From `early-rows` it runs one observer per target address, the
   shell's domain on each physical interface among them, and reads their raw graphs from a queue as they come
   (R1021 there).
+- From `zenoh`, `scan` does not start a `ZenohObserver`: it calls `zenoh_observer.router_graphs` once (R1112).
 
 ### Sources (`groundwork`)
 
@@ -177,6 +190,9 @@ names, and the scan's probes call it.
 - `exclusive_key(address)` returns what two observers of one process must not share: the domain, as Cyclone holds one
   config per domain in a process. The server's hub registry asks it before it calls the opener (R412 in
   [SPEC-web.md](SPEC-web.md)), so the registry holds no Cyclone fact.
+- From `zenoh` (R1109): for a `zenoh` address `open_observer` returns `ZenohObserver(address.domain,
+  zenoh_router(address))`, and `exclusive_key` returns the address's full text, `zenoh:80` or `zenoh:80:robot-pc`.
+  A Zenoh session holds no per-domain state in the process, so only an equal address clashes.
 - `open_observer` imports `roslurk.dds_observer` only inside its call, and `dds_config.py` imports no `cyclonedds`, so
   a command that reads a snapshot file runs without `cyclonedds` (R607 in [SPEC-cli.md](SPEC-cli.md)).
 
@@ -388,9 +404,10 @@ process IDs, the participant index, one participant on several interfaces) is in
 
 - The graph covers every participant the observer reaches on the network. DDS nodes carry their process name, PID and
   host name in discovery, so those show for any host. Executable path and files would cover only nodes on the viewer's
-  machine. rmw_zenoh nodes carry no PID. From `release`, the program of a process on roslurk's own host is read from
+  machine. rmw_zenoh nodes carry no PID; from `zenoh` the observer reads it from the router's admin space and this
+  host's TCP socket table, when this host's user owns the process (R1117). From `release`, the program of a process on roslurk's own host is read from
   `/proc` (Programs of local processes, below).
-- The observer takes no participant index. An index would fill one of the watched system's slots, and that system could
+- The DDS observer takes no participant index. An index would fill one of the watched system's slots, and that system could
   then fail to start one more node ([ADR-012](../docs/decisions/ADR-012-no-participant-index.md)).
 
 ### Programs of local processes (R924 to R927, `release`)
@@ -802,6 +819,362 @@ The bench per distribution (R1007, [ADR-110](../docs/decisions/ADR-110-a-bench-o
   Jazzy.
 - The `distro` tests use domain 73.
 
+### Zenoh observer (R1104 to R1117, `zenoh`)
+
+Specified 2026-12-01. The owner: "orchestrate full zenoh support for roslurk ... in bev_ws". The owner's stack runs
+on `rmw_zenoh_cpp` 0.2.13 (Jazzy) in Docker with `network_mode: host`, on domain 80, with one router `rmw_zenohd` on
+`tcp/[::]:7447`; each process is a peer that connects to `tcp/localhost:7447`. `ZenohObserver` reads such a system
+with one plain `eclipse-zenoh` client session: no rclpy, no node. The rulings are
+[ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md) (tokens and the observer),
+[ADR-147](../docs/decisions/ADR-147-zenoh-taps-read-through-a-ring.md) (taps),
+[ADR-148](../docs/decisions/ADR-148-constraints-a-zenoh-floor.md) (the floor) and
+[ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md) (processes), all proposed.
+
+Words:
+
+| Word | Meaning |
+|---|---|
+| router | The `rmw_zenohd` process. Every rmw_zenoh process connects to it and finds the others through it |
+| session | One Zenoh connection of one process. A *client* session talks to the router only; a *peer* session may also talk to other peers |
+| zid | The Zenoh session id: 16 bytes, written as hex with its leading zeros cut, 31 or 32 characters in practice. rmw_zenoh opens one session per process (one rmw context) |
+| liveliness token | A key that a session declares while it lives; a liveliness subscriber gets `PUT` when it appears and `DELETE` when it goes |
+| token key | `@ros2_lv/DOMAIN/ZID/NODE_ID/ENTITY_ID/KIND/ENCLAVE/NAMESPACE/NODE_NAME`, and for an endpoint `/NAME/TYPE/TYPE_HASH/QOS` after it |
+| mangled field | A field of a token key with each `/` written as `%`: the namespace `/ns1/deep` reads `%ns1%deep`, the root namespace `%` |
+| admin space | The keys under `@/` that a Zenoh process answers about itself; the router's record is `@/ROUTER_ZID/router` |
+
+Facts:
+
+| Fact | Tag |
+|---|---|
+| Five rmw_zenoh processes on domain 71 (a talker, a listener, `add_two_ints_server`, `fibonacci_action_server`, a talker in `/ns1/deep`) declared 64 tokens. A liveliness subscriber on `@ros2_lv/71/**` with `history=True` got all 64 within 1 s, as `PUT` samples | measured 2026-12-01, bench |
+| A node token: `@ros2_lv/71/7cd00a2d1f9074376305f69a7771d91/0/0/NN/%/%/listener` (zid of 31 characters) | measured 2026-12-01, bench |
+| A publisher token: `@ros2_lv/71/d550b29a1a40f3cd973f8b175f7fb20c/0/11/MP/%/%/talker/%chatter/std_msgs::msg::dds_::String_/RIHS01_df66...1a18/::,7:,:,:,,` | measured 2026-12-01, bench |
+| In a namespace: `@ros2_lv/71/9adb...d5b9/0/11/MP/%/%ns1%deep/talker2/%ns1%deep%chat%ter/std_msgs::msg::dds_::String_/RIHS01_df66.../::,7:,:,:,,` | measured 2026-12-01, bench |
+| A service is one `SS` token (server) or `SC` token (client), with a type that has no `_Request_` suffix: `@ros2_lv/71/f2e6...1658/0/11/SS/%/%/add_two_ints_server/%add_two_ints/example_interfaces::srv::dds_::AddTwoInts_/RIHS01_e118.../::,10:,:,:,,` | measured 2026-12-01, bench |
+| An action is three `SS` tokens (`send_goal`, `cancel_goal`, `get_result`) and two `MP` tokens (`feedback`, `status`) under `/fibonacci/_action/`, the names DDS uses: `.../SS/%/%/fibonacci_action_server/%fibonacci%_action%send_goal/action_tutorials_interfaces::action::dds_::Fibonacci_SendGoal_/...` and `.../MP/%/%/fibonacci_action_server/%fibonacci%_action%feedback/action_tutorials_interfaces::action::dds_::Fibonacci_FeedbackMessage_/...` | measured 2026-12-01, bench |
+| The QoS field is `RELIABILITY:DURABILITY:HISTORY,DEPTH:DEADLINE_S,DEADLINE_NS:LIFESPAN_S,LIFESPAN_NS:LIVELINESS,LEASE_S,LEASE_NS`. An empty value is the default profile's: reliable, volatile, keep last, depth 10. A value is the rmw enum number: reliability 1 reliable, 2 best_effort; durability 1 transient_local, 2 volatile; 0 is the system default, 3 unknown, 4 best available. `/rosout` reads `:1:,1000:,:10,0:,,` (reliable, transient_local, depth 1000) | read 2026-12-01 in rmw_zenoh's `liveliness_utils.cpp` (`qos_to_keyexpr`, `keyexpr_to_qos`, branch `jazzy`); the `/rosout` key measured on the bench |
+| "In Zenoh, there are essentially no "incompatible" Quality of Service settings." "This means that any publisher can match any subscription." | read 2026-12-01 in rmw_zenoh `docs/design.md`, section "Quality of Service", branch `jazzy` |
+| A data sample of `/chatter` has the key `71/chatter/std_msgs::msg::dds_::String_/RIHS01_df66...`, the same CDR payload as on DDS with its 4-byte encapsulation header first (`00010000 0f000000 "Hello World: 7"`), and a 33-byte attachment. A plain subscriber declares no token: the count stayed 64 while one read `/chatter` | measured 2026-12-01, bench |
+| `session.get("@/*/router")` returned `{"version": ..., "sessions": [{"peer": "<zid>", "whatami": "peer", "links": [{"src": "tcp/127.0.0.1:17447", "dst": "tcp/127.0.0.1:52714"}]}, ...]}`. The zid text is the one in the tokens; `dst` is the peer process's own socket | measured 2026-12-01, bench |
+| On the owner's stack the router writes `"dst": "tcp/[::ffff:127.0.0.1]:41432"` (an IPv4-mapped IPv6 address) and adds `"shm": true` to each session | measured 2026-12-01, owner's stack, router Zenoh 1.10.1 |
+| On the owner's stack, `ss -H -tn` lists each process's socket as `127.0.0.1:41432 127.0.0.1:7447` (local, peer) and the router's side as `[::ffff:127.0.0.1]:7447 [::ffff:127.0.0.1]:41432`. The bench router's record writes each link as `{"dst": "tcp/127.0.0.1:41504", "src": "tcp/127.0.0.1:17447"}`, and its key is `@/ZID/router` with the zid that `session.info.routers_zid()` gives a client attached to it | measured 2026-12-02, owner's stack and bench |
+| `ss -H -tnp` names the process of a socket only to its owner: `127.0.0.1:52710 127.0.0.1:17447 users:(("talker",pid=3652213,fd=48))` (excerpt) on the bench; no `users:` part for the stack's sockets, whose processes run as root | measured 2026-12-01 |
+| A whole bench line reads `ESTAB 0 0 127.0.0.1:53298 127.0.0.1:17447 users:(("add_two_ints_se",pid=3945960,fd=48))`: the local address and port are the fourth field, and the name is the kernel's, cut to 15 characters (`add_two_ints_se`, `fibonacci_actio`). The bench router's record also holds `zid`, `locators`, and per session `region` and `weight`; `get("@/*/router", timeout=1.0)` answered in 0.1 to 0.4 ms | measured 2026-12-02, bench, five processes |
+| A default client session (shared memory on) failed on the owner's stack: `Unable to connect to any of [tcp/127.0.0.1:7447]`, debug log `Unexpected SHM acknowledgement`; the stack's segments in `/dev/shm` are `-rw------- root`. With `transport/shared_memory/enabled=false` it opened in under 10 ms and read 55 tokens of domain 80 | measured 2026-12-01, owner's stack |
+| With no router, `zenoh.open` in client mode raised `ZError` in under 10 ms with `connect/timeout_ms=0`, after 1.5 s with 1500, and never returned with -1. It never returns a session that connects later | measured 2026-12-01, bench, `eclipse-zenoh` 1.10.2, one run each |
+| When the router stopped (SIGINT), a liveliness subscriber got `DELETE` for all 12 tokens at once; 1.05 s after the router started again the 12 tokens were back. `is_closed()` stayed false | measured 2026-12-01, bench, one run |
+| A tap reads again after the router comes back. On the bench, a tap on `/zrate` (100 Hz, rmw_zenoh) read its first sample again 1.90 s after the router was started again, the publisher's token came back at 2.05 s, and the tap read 100.2 Hz over the next 5 s: the session declares its subscribers again by itself (S1134) | measured 2026-12-02, bench, two runs |
+| A burst of token changes holds its sender while roslurk receives it. A client of the test declared and undeclared 15 000 tokens (30 000 samples) in 2.1 to 2.2 s, then published 1000 messages a second for 3 s to another subscriber. With no roslurk on the router, every message came at 1000/s from the end of the tokens, and `close` took 0.01 s, in both of two runs. With roslurk's observer running, the router handed the token samples to roslurk's session at a falling rate (15 006, 6342, 4814, 3838 a second), every message came, but 2 s late, then 5 s late on a second run, whose `close` took 2.16 s. With the observer thread held after its drain until the client had sent its messages, 1302, 455, 461 (a run with a thread of its own that emptied the FIFO), 515 and 2999 of about 3000 reached the other subscriber; `close` took 2.4 s in the first three, where the hold lasted until the client ended, and timed out after 10.3 s in the last two, where it ended before `close`; after the release about 1500 token samples a second came. In every run the reliable KEEP_ALL `/zfast` at 1000 Hz, on another link, read 993.1 to 1000.1 Hz in `ros2 topic hz`, and the observer read all 30 000 samples after the release (S1135) | measured 2026-12-02, bench, nine runs |
+| A held drain slows no publisher. `ros2 topic pub -r 1000` with `--qos-reliability reliable --qos-history keep_all` on rmw_zenoh, read by `ros2 topic hz --window 1000`: 999.997 to 1000.011 Hz before a tap, 999.998 to 1000.061 Hz while a `RingChannel(1000)` tap went undrained for 5 s (S1114; a first run with a bare `RingChannel(1000)` subscriber held 5 s: 998.0 to 1000.0). The ring kept the newest 1000 samples of the 5000 | measured 2026-12-02, bench, two runs |
+| A `RingChannel(n)` keeps the newest `n` samples: 10 `put`s into a ring of 4 gave the last 4 to `try_recv`, which gives None when the ring is empty | measured 2026-12-02, `eclipse-zenoh` 1.10.2, one session with no network |
+
+**Token keys (R1104).** In `zenoh_observer.py`, standard library only:
+
+```python
+@dataclass(frozen=True)
+class Token:
+    domain: int
+    zid: str                 # as in the key, lower-case hex
+    node_id: str             # NODE_ID, as text
+    entity_id: str           # ENTITY_ID, as text
+    kind: str                # "NN", "MP", "MS", "SS" or "SC"
+    namespace: str           # "/" or "/ns1/deep"
+    node_name: str           # "talker"
+    name: str | None         # "/chatter", "/fibonacci/_action/send_goal"; None for "NN"
+    dds_type: str | None     # "std_msgs::msg::dds_::String_"
+    type_hash: str | None    # "RIHS01_..."; None when the field is empty
+    qos: str | None          # the raw QoS field
+
+def parse_token(key: str) -> Token | None: ...
+```
+
+- Split the key on `/`. A node key has 9 parts and the kind `NN`; an endpoint key has 13 parts and a kind of `MP`,
+  `MS`, `SS` or `SC`. The first part is `@ros2_lv`, the domain a number from 0 to 232, the zid 1 to 32 hex digits.
+  Any other key gives None.
+- The namespace, the node name and the name are unmangled: each `%` becomes `/`. The enclave is read and dropped.
+- An endpoint's name must unmangle to `/` and one or more segments with no empty one, `/a/b`. A name such as `%%x`
+  (`//x`), `%x%` (`/x/`), `%` (`/`) or `chatter` gives None: a tap's key holds the name, and Zenoh refuses a key with
+  an empty chunk (`ZError: Invalid Key Expr ... empty chunks are forbidden`, measured 2026-12-02). rmw_zenoh writes no
+  such name; another session may.
+
+**QoS (R1105).** `token_qos(field: str | None) -> tuple[str, str]` gives the raw endpoint's reliability and
+durability in roslurk's words:
+
+- Split on `:`. With fewer than 6 parts, or None: `("reliable", "volatile")`.
+- Reliability `2` gives `best_effort`; any other value, the empty one too, gives `reliable`.
+- Durability `1` gives `transient_local`; any other value gives `volatile`.
+- Examples: `::,7:,:,:,,` gives `("reliable", "volatile")`; `:1:,1000:,:10,0:,,` gives
+  `("reliable", "transient_local")`; `2::,10:,:,:,,` gives `("best_effort", "volatile")`.
+
+**Raw graph (R1106).** `token_graph(tokens, facts) -> RawGraph`, pure, where `tokens` is an iterable of `Token` of one
+domain and `facts` maps a zid to the process properties of R1117:
+
+- One `RawParticipant` per zid: `guid` = `bytes.fromhex(zid.rjust(32, "0"))`, so the participant id reads as the zid
+  with zeros in front; `properties` = `("roslurk.vendor", "Zenoh")` and the zid's facts, sorted by key.
+- One `RawEndpoint` per `MP`, `MS`, `SS` and `SC` token. `guid` = the 16-byte BLAKE2b digest of `ZID/ENTITY_ID`;
+  `participant_guid` = its zid's guid; `type_hash` = the token's.
+  - `MP` and `MS`: `pub` and `sub` on `rt` + the name (`rt/chatter`), the token's type, and `token_qos` of its field.
+  - `SS` and `SC`: `sub` and `pub` on `rq` + the name + `Request` (`rq/add_two_intsRequest`), with the type minus its
+    last `_` plus `_Request_` (`example_interfaces::srv::dds_::AddTwoInts_Request_`). That is the DDS request reader
+    of a server and the request writer of a client, all `assemble` needs to name both
+    ([SPEC-snapshot.md](SPEC-snapshot.md)).
+- One `RawNodeClaim` per zid and `NODE_ID` that has an `NN` token: its namespace, its name, and the guids of the
+  endpoints whose key holds that zid and node id. An endpoint with no `NN` token of its node gets no claim, as a DDS
+  endpoint with no `ros_discovery_info`.
+- The result is `raw_graph(...)`, so equal token sets give equal graphs in any order.
+- On the bench of the Facts this gives the nodes `/listener`, `/talker`, `/add_two_ints_server`,
+  `/fibonacci_action_server` and `/ns1/deep/talker2`, the topic `/chatter` with one publisher and one subscription,
+  `/ns1/deep/chat/ter`, the service `/add_two_ints` with its server, and the action `/fibonacci` with its server:
+  what `ros2 node list`, `ros2 topic list`, `ros2 service list` and `ros2 action list` on rmw_zenoh show.
+
+**Bound (R1107).** The observer keeps at most `TOKENS_MAX` = 20 000 token keys. A key beyond it is dropped. The first
+drop logs one warning, `roslurk: more than 20000 Zenoh tokens; the graph leaves out the rest`. The scale target of
+300 nodes and 1000 topics spelled as tokens is 6049 keys: `zenoh_scale_keys` of `tools/write_fixtures.py` gives each
+node of the 300-node scenario its node token, the ten endpoint tokens every rclcpp node declares, and one token per
+topic it publishes or reads (C1107). The bound leaves about three times that.
+
+**Session (R1108).** Every Zenoh session roslurk opens, the observer's and the scan's, comes from one function:
+
+```python
+def session_entries(host: str, port: int) -> tuple[tuple[str, str], ...]:
+    return (
+        ("mode", '"client"'),
+        ("connect/endpoints", f'["tcp/{host}:{port}"]'),
+        ("connect/timeout_ms", "0"),                  # open raises at once with no router; the thread retries
+        ("scouting/multicast/enabled", "false"),      # no scouting packet
+        ("transport/shared_memory/enabled", "false"), # the owner's router refuses a client with it on
+        ("transport/unicast/open_timeout", "1000"),   # ms for the handshake once TCP connects; Zenoh's default 10 000
+    )
+
+def session_config(host: str, port: int) -> "zenoh.Config": ...  # zenoh.Config(), then insert_json5 of each entry
+```
+
+- `session_config` starts from `zenoh.Config()`, never from `Config.from_env()` or a file, so neither `ZENOH_CONFIG`
+  nor `ZENOH_CONFIG_OVERRIDE` in roslurk's environment changes it.
+- `connect/timeout_ms` bounds the TCP connect only. A port that takes the connection and speaks no Zenoh, a silent
+  listener or a web server that answers `HTTP/1.1 400`, held `zenoh.open` for Zenoh's open timeout of 10 s: 10.04 s
+  each, measured 2026-12-02. With `transport/unicast/open_timeout` 1000 the open raises after 1.04 s, so the scan's
+  look ends within about 1 s (C1102 of [SPEC-scan.md](SPEC-scan.md)) and `stop` ends the thread within its 2 s join.
+- The session declares no liveliness token, no publisher and no queryable, and calls no `put` or `delete`
+  ([../CONSTRAINTS.md](../CONSTRAINTS.md)). Its declarations are one liveliness subscriber and the taps of R1113.
+
+**`ZenohObserver(domain, router=("127.0.0.1", 7447))` (R1109).** It implements `Observer` and `TopicTaps`:
+
+- `source` is `Source("zenoh", domain)` ([SPEC-snapshot.md](SPEC-snapshot.md), R1119).
+- `start(on_change)` starts one daemon thread, `zenoh-observer`, and returns at once.
+- The thread opens the session (R1110), empties the token set, so a restarted observer shows no token that left
+  while it was stopped, declares one liveliness subscriber on `@ros2_lv/DOMAIN/**` with
+  `history=True` and a `FifoChannel` of `TOKENS_MAX` samples, and every `TICK_SECONDS` = 0.2 s
+  ([ADR-010](../docs/decisions/ADR-010-poll-alive-set.md)) drains it: a `PUT` adds the key, a `DELETE` removes it.
+  One tick drains at most `TOKENS_MAX` samples, one FIFO's worth: a sender that outpaces the drain leaves the rest
+  for the next tick, so the tick still ends and delivers. When the key set changed it reads the facts of new zids (R1117), builds `token_graph`, and calls `on_change` when
+  the graph differs from the one it delivered last. A failed tick logs `observer tick failed` and the loop goes on;
+  the change it was delivering stays pending, so the next tick reads the facts and builds the graph again, though no
+  sample came.
+- `stop()` sets the stop event and joins the thread within 2 s. The thread undeclares its subscriber and closes its
+  session on its way out, so a session that never opened is never closed. The taps stop before it (R1113).
+- Each run has its own stop event: `start` makes a new one when the last is set, and hands it to the thread and its
+  taps thread. A thread that `stop` gave up waiting for, held in `on_change` or `ss`, so still ends at its next wait
+  after a new `start`, delivers nothing more, and closes its own session. `start` takes the taps from that thread's
+  session, and that thread's way out leaves the new run's session and taps alone.
+- `answered` is true once a session opened. `cli` reads it for the empty warning ([SPEC-cli.md](SPEC-cli.md), R1128).
+- `sources.open_observer` returns `ZenohObserver(address.domain, zenoh_router(address))` for a `zenoh`
+  address, and imports `roslurk.zenoh_observer` only inside the call. `exclusive_key` of a `zenoh` address is its full
+  text, `zenoh:80`, so two Zenoh hubs never clash and a Zenoh hub never clashes with `dds:80`
+  ([ADR-151](../docs/decisions/ADR-151-zenoh-in-the-server-and-the-page.md)).
+
+**Router absent or restarting (R1110).**
+
+- `start` never raises for want of a router. The thread calls `zenoh.open(session_config(...))` and, on `ZError`,
+  waits `RETRY_SECONDS` = 1.0 s or until `stop`, then calls it again. A session that fails once open, such as one
+  whose liveliness subscriber cannot be declared, logs `Zenoh session failed`, is closed, and after `RETRY_SECONDS`
+  another opens. With `connect/timeout_ms` 0 each try ends in
+  under 10 ms when nothing listens (measured, Facts), so `stop` ends the thread within one retry.
+- Until a session opens the observer delivers nothing, as an observer of an empty domain.
+- After it opens, the session follows the router by itself. When the router stops, the `DELETE` of every token
+  empties the graph, and the observer delivers the empty graph on its next tick. When the router comes back, the
+  tokens return (1.05 s after the router started, measured once) and the observer delivers the graph again.
+- After a `kill -9` of the bench router the graph emptied 0.2 s later, as after SIGINT: the closed TCP connection
+  ends the session's link at once (C1110). Not measured: a pulled cable, where no `DELETE` may come until the link's
+  lease runs out.
+
+**Footprint (R1111).** The observer adds nothing a ROS tool lists: the token set of the watched system and the
+output of `ros2 node list` on rmw_zenoh stay as they were, and the router's record lists roslurk's session with
+`whatami` `client`. This is the CONSTRAINTS row "Read only on a Zenoh system".
+
+**The router look (R1112).** `router_graphs(router: tuple[str, int], seconds: float) -> dict[int, RawGraph]`, for the
+scan ([SPEC-scan.md](SPEC-scan.md), R1102):
+
+- Opens one session with `session_config`, calls `liveliness().get("@ros2_lv/**", timeout=seconds)`, and parses
+  every reply's key. One `token_graph` per domain that holds a token, with the process facts of R1117 for every zid.
+  Closes the session.
+- A `ZError` from `open` or `get` gives `{}`.
+- One query reads every domain; the scan does not open one session per domain.
+
+**Taps (R1113, R1114).** `ZenohObserver.set_taps(wanted)` and `tap_report()` follow the DDS taps' contract, in Zenoh
+terms ([ADR-147](../docs/decisions/ADR-147-zenoh-taps-read-through-a-ring.md)):
+
+- `set_taps` stores the wanted set under the taps' lock and returns at once. The first non-empty set while a session
+  is open, or the session's opening while the set is not empty, starts one daemon thread, `zenoh-taps`, on that
+  session.
+- Every `TAP_SECONDS` = 0.02 s the taps thread declares one plain subscriber for each wanted topic whose ROS type
+  holds `/msg/`, on `DOMAIN/NAME_WITHOUT_FIRST_SLASH/DDS_TYPE/*` (`71/chatter/std_msgs::msg::dds_::String_/*`, where
+  `DDS_TYPE` is `names.dds_type` of the spec's ROS type), and undeclares each one no longer wanted. A changed ROS type
+  undeclares and declares again; a change of `selected` alone keeps the tap and its counts.
+- Each subscriber's handler is a `zenoh.handlers.RingChannel` of `TAP_DEPTH` = 1000 samples, or `LARGE_DEPTH` = 4 for
+  a type of `LARGE_TYPES`. When the ring is full its oldest sample drops. No `Callback` handler: no Python runs in
+  Zenoh's receive path.
+- The same poll drains each ring with `try_recv` until it is empty or `TAP_DEPTH` samples came out, as a DDS tap
+  takes at most `TAP_DEPTH` per poll. Each sample counts in the topic's `RateCounter` with the drain time and its
+  payload length; only the newest sample's payload becomes bytes, the topic's newest sample, with its 4-byte
+  encapsulation header, as a DDS tap keeps it.
+- `matched` is the count of `MP` tokens of that name and DDS type in the observer's token set; `type_hashes` their
+  distinct hashes, sorted. The observer thread hands the taps thread a new index of the `MP` tokens each time the
+  token set changes; the subscriber has no matching of its own.
+- `tap_report()` returns a copy under the taps' lock, with `at` from `time.monotonic()`. The poll takes the same
+  lock, so a test that holds it holds the drain (S1114). `stop()` stops the taps thread, which undeclares every tap,
+  before the session closes.
+- `TAP_SECONDS`, `TAP_DEPTH` and `LARGE_DEPTH` move from `dds_taps.py` to `observer.py`, beside `LARGE_TYPES`, so
+  `zenoh_observer.py` imports no `cyclonedds`. `dds_taps.py` imports them from there.
+- One topic's failure stops no other tap. A `declare_subscriber` that raises, as for a key Zenoh refuses, gives that
+  topic no tap and one warning, `roslurk: no tap on TOPIC: ERROR`; the topic is not declared again on that session
+  while it stays wanted with that ROS type. An `undeclare` that raises logs `tap undeclare failed` and leaves that
+  subscriber to the session's close; the other taps are undeclared.
+- A tap declares no token, so it shows in no `ros2` tool. A plain subscriber has no reliability setting: the ring is
+  what keeps a slow roslurk from pushing back on the router.
+
+**Processes (R1115 to R1117).** A token names a zid; the PID and host come from the router's admin space and this
+host's TCP socket table ([ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md)):
+
+- `admin_links(record: str) -> dict[str, Link]` (R1115) reads one router record as JSON and maps each session's
+  `peer` to both ends of its first link whose `dst` and `src` are each `tcp/A.B.C.D:P` or `tcp/[::ffff:A.B.C.D]:P`:
+  `(dst, src)`, the session's own socket, then the router's end. Other forms (a plain IPv6 address, `udp/`,
+  `unixsock-stream/`), a link with no `src`, and a record that is not JSON or nests deeper than Python's parser goes
+  give no entry. Example: `"dst": "tcp/[::ffff:127.0.0.1]:41432", "src": "tcp/[::ffff:127.0.0.1]:7447"` gives
+  `(("127.0.0.1", 41432), ("127.0.0.1", 7447))`.
+- `host.read_tcp_table()` (R1116) runs `ss -H -tnp` and returns its text, or None when `ss` is missing, fails, or
+  prints a byte that is not UTF-8 (a process may name itself with any bytes). `host.tcp_owners(text)` maps each
+  socket, by its local and peer address and port, to the process name and PID of its `users:((...))` part, or None
+  when the line has none; `[::ffff:A.B.C.D]` reads as `A.B.C.D` in both columns. The socket table of the scan,
+  `read_socket_table`, does not change.
+- `process_facts(links, sockets, router_host, host_name)` (R1117) gives, per zid, the properties `__Hostname`, and
+  `__Pid` and `__ProcessName` when known:
+  - a link whose `(dst, src)` is a (local, peer) socket of this host's table is on this host. Its owner gives `__Pid`
+    and `__ProcessName`; a socket of another user gives `__Hostname` only. On the owner's stack the router writes
+    `[::ffff:127.0.0.1]` and the process's socket reads `127.0.0.1:41432 127.0.0.1:7447`: both read as IPv4;
+  - an address alone says nothing of the host: 127.0.0.1 may be the far side of a tunnel, and 172.17.0.1 the Docker
+    bridge of this host and of a robot. So any other `dst` on loopback is on the router's host, named as the router's
+    HOST when that is not loopback and left out when it is; any other `dst` gives its IP as `__Hostname`. Neither gets
+    a PID.
+- `router_facts(session, router_host)` asks `@/*/router` with a timeout of `ADMIN_SECONDS` = 1.0 s and keeps only the
+  reply whose key is `@/ZID/router` for a zid of `session.info.routers_zid()`, the router the session is attached
+  to: in a layout of two routers, the robot's router answers too, and its loopback sockets are the robot's. It reads
+  the socket table once and gives `process_facts` of that record's links. Any failure (no answer, a record that is
+  not UTF-8, a closed session) gives `{}`, logs one debug line and raises nothing, so the graph still comes. The
+  observer and `router_graphs` (R1112) share it.
+- The observer calls it once per tick whose token set shows a zid that was not in the set at the last call. A zid
+  that the record does not name gets no facts and is not asked again while it stays in the token set. A failed query
+  or a missing `ss` gives no facts and no error.
+- `assemble.participant`, `programs.py` and `stale.py` read these properties as they read Cyclone's, so a Zenoh
+  process on this host gets its program row and its stale mark. A killed Zenoh process seldom needs the mark: SIGKILL
+  closes its link, and the router drops its tokens at once. On the bench, `serve` on `zenoh:71:127.0.0.1:17447` sent
+  a snapshot with no `/listener` 0.4 s after a SIGKILL of the listener, and a `changes` message that named its
+  process `listener` with its PID; no `stale` message came, since no snapshot listed the dead PID (2026-12-02).
+- On the owner's stack, whose processes run as root, roslurk run as the owner's user gives each process this host's
+  name and no PID: a normal outcome, since `ss -H -tn` lists the root processes' sockets with no `users:` part.
+  Without `ss` roslurk cannot tell the process is here, and it gets no host either. The PID check runs on the bench,
+  where every process is the tester's. Seen by
+  hand on 2026-12-02: `roslurk ls --on zenoh:80` listed 15 nodes, each as `08b732f4 on HOST  Zenoh` (the zid's first
+  8 hex digits and this host), and `roslurk show /foxglove_bridge --on zenoh:80` printed `executable  not read: no
+  PID`.
+
+**The Zenoh bench.** `tests/slow/bench.py` gains:
+
+- `ZENOH` = `rmw_zenoh_cpp` and `ZENOH_PORT` = 17447. `Bench.router()` starts `rmw_zenohd` with
+  `ZENOH_CONFIG_OVERRIDE='listen/endpoints=["tcp/127.0.0.1:17447"]'`. A bench node with the rmw `ZENOH` gets
+  `ZENOH_CONFIG_OVERRIDE='connect/endpoints=["tcp/127.0.0.1:17447"]'`.
+- `python -m tests.slow.bench up --zenoh --domain 71` starts the router and the five processes of the Facts:
+  `demo_nodes_cpp/talker`, `demo_nodes_cpp/listener`, `demo_nodes_cpp/add_two_ints_server`,
+  `action_tutorials_cpp/fibonacci_action_server`, and a talker with `-r __ns:=/ns1/deep -r __node:=talker2 -r
+  chatter:=chat/ter`. It prints `bench: router on 127.0.0.1:17447 and /add_two_ints_server, /fibonacci_action_server,
+  /listener, /ns1/deep/talker2, /talker on rmw_zenoh, domain 71; Ctrl-C stops them` (run 2026-12-01). One SIGINT to
+  its process group, as a terminal's Ctrl-C sends, stopped all six. `pixi run` forwards that Ctrl-C to the bench as a
+  second SIGINT, so the bench ignores SIGINT once it begins to stop its processes.
+- The slow tests' shell fixture sets `ROSLURK_ZENOH_ROUTER=127.0.0.1:17447` ([SPEC-scan.md](SPEC-scan.md), R1102)
+  and unsets `RMW_IMPLEMENTATION`, `ZENOH_CONFIG_OVERRIDE` and `ZENOH_SESSION_CONFIG_URI` before it sets its own.
+- No test talks to port 7447, stops a process it did not start, or touches the owner's Docker container.
+
+#### Requirements and tests of `zenoh` (observer)
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1104 | **Token keys.** `parse_token` SHALL return the `Token` of a node key of 9 parts and of an endpoint key of 13 parts with a known kind, with the namespace, node name and name unmangled, and SHALL return None for any other key, an endpoint key whose name does not read `/a/b` with no empty segment included. Example: `.../MP/%/%ns1%deep/talker2/%ns1%deep%chat%ter/...` gives namespace `/ns1/deep`, node `talker2`, name `/ns1/deep/chat/ter` | F1104 | built, passing (2026-12-01); the name rule, passing (F1104, 2026-12-02) |
+| R1105 | **QoS.** `token_qos` SHALL give `best_effort` for the reliability value `2` and `reliable` for any other, `transient_local` for the durability value `1` and `volatile` for any other, and `("reliable", "volatile")` for a field of fewer than 6 parts. Example: `:1:,1000:,:10,0:,,` gives `("reliable", "transient_local")` | F1105 | built, passing (2026-12-01) |
+| R1106 | **Raw graph.** `token_graph` SHALL give one participant per zid with `roslurk.vendor` `Zenoh`, one endpoint per endpoint token in DDS spelling (`rt` topics; `rq...Request` for services, `sub` for a server, `pub` for a client), and one node claim per zid and node id with an `NN` token. On the Zenoh bench the snapshot of the graph SHALL hold the nodes, topics, services and actions that the `ros2` CLI on rmw_zenoh lists | F1106, S1106 | built, passing (2026-12-01) |
+| R1107 | **Bound.** The observer SHALL keep at most `TOKENS_MAX` = 20 000 token keys and SHALL log one warning at the first drop | F1107, C1107 | built, passing (2026-12-01) |
+| R1108 | **Session.** Every Zenoh session SHALL be built by `session_config` from `zenoh.Config()` with the entries `mode` `client`, `connect/endpoints` of its router, `connect/timeout_ms` 0, `scouting/multicast/enabled` false, `transport/shared_memory/enabled` false and `transport/unicast/open_timeout` 1000, and SHALL declare no liveliness token, publisher or queryable. Example: the owner's router refused a client with shared memory on (`Unexpected SHM acknowledgement`) and accepted one with it off | F1108, S1108 | built, passing (2026-12-01); the open timeout, passing (F1108, 2026-12-02) |
+| R1109 | **Observer.** `ZenohObserver` SHALL have the source `Source("zenoh", D)`, SHALL read the tokens of its domain with one liveliness subscriber with history, and SHALL deliver the raw graph on a 200 ms tick when it changed; a tick that fails after the token set changed SHALL be tried again on the next tick, and one tick SHALL drain at most `TOKENS_MAX` samples. `open_observer` SHALL return it for a `zenoh` address, and `exclusive_key` SHALL be the address's full text | F1109, S1109 | built, passing (2026-12-01); a failed tick and the drain's bound, passing (F1109, 2026-12-02) |
+| R1110 | **Router absent or restarting.** `start` SHALL NOT raise when no router answers; the thread SHALL retry `open` every `RETRY_SECONDS` = 1.0 s until one answers or `stop` is called, and SHALL close a session that fails once open and open another after `RETRY_SECONDS`. A thread that `stop` gave up waiting for SHALL end at its next wait after a new `start`, and SHALL leave the new run's session and taps alone. When the router stops, the observer SHALL deliver the empty graph; when it comes back, the graph again. Example: on the bench the tokens were back 1.05 s after the router restarted | F1110, S1110, C1110 | built, passing (2026-12-01); a failed session and a late thread, passing (F1110, 2026-12-02) |
+| R1111 | **Footprint.** While the observer runs, the token set of the watched system and `ros2 node list` on rmw_zenoh SHALL be what they were before it started, and the router SHALL list its session as `client` | S1111 | built, passing (2026-12-01) |
+| R1112 | **Router look.** `router_graphs` SHALL return one raw graph per domain behind the router from one liveliness query, and `{}` when no router answers, within about 1 s when the port takes connections and speaks no Zenoh | F1112, S1112 | built, passing (2026-12-02); the 1 s bound, passing (F1112, 2026-12-02) |
+| R1113 | **Zenoh taps.** `set_taps` SHALL keep one plain subscriber on `D/NAME/DDS_TYPE/*` for each wanted topic whose type holds `/msg/`, only while it is wanted; `tap_report` SHALL give its rate, bytes, received count and newest payload, `matched` as the count of its `MP` tokens and `type_hashes` as their hashes. A topic whose subscriber cannot be declared SHALL get no tap and one warning, SHALL not be declared again while it stays wanted with that type, and SHALL stop no other tap; an undeclare that fails SHALL leave no other tap declared | F1113, S1113 | built, passing (2026-12-02); one tap's failure, passing (F1113, 2026-12-02) |
+| R1114 | **A tap never pushes back.** Each tap SHALL hand its samples to a `RingChannel` of `TAP_DEPTH`, or `LARGE_DEPTH` for a large type, drained by roslurk's own thread, with no `Callback` handler. With a tap open, the token set SHALL stay as it was, and a publisher's rate SHALL not drop while roslurk's drain is held. A ring that overflows undercounts the rate: past about 50 000 msg/s a tap reads about 49 300/s (C1114) | F1114, S1114, C1114 | built, passing (2026-12-02) |
+| R1115 | **Admin links.** `admin_links` SHALL map each session's zid to the IPv4 address and port of both ends of its first `tcp` link, `dst` then `src`, each in the form `tcp/A.B.C.D:P` or `tcp/[::ffff:A.B.C.D]:P`, SHALL skip any other form, and SHALL give `{}` for a record that is not JSON at any depth | F1115 | built, passing (2026-12-02); both ends, passing (F1115, 2026-12-02) |
+| R1116 | **TCP socket table.** `host.read_tcp_table` SHALL return the text of `ss -H -tnp`, or None when `ss` is missing or prints a byte that is not UTF-8; `host.tcp_owners` SHALL map each socket by its local and peer address and port to its process name and PID, or to None when the line has no `users:` part | F1116 | built, passing (2026-12-02); both ends, passing (F1116, 2026-12-02) |
+| R1117 | **Process facts.** Only the admin record of the router the session is attached to SHALL count. A zid's participant SHALL carry this host as `__Hostname` only when this host's TCP socket table holds a socket from its link's `dst` to its link's `src`, and then `__Pid` and `__ProcessName` when the table names its owner; otherwise the `dst` IP, or the router's HOST for a loopback `dst` behind a router that is not on loopback, and no PID. If no owner is named, no record answers, the record or the table cannot be read, or `ss` is missing, then the participant SHALL carry no PID and the observer SHALL raise no error and still deliver the graph. Example: on the owner's stack, run as the owner's user, each process reads this host and no PID | F1117, S1117, H1117 | built, passing (2026-12-02); the attached router's record and the socket's two ends, passing (F1117, 2026-12-02) |
+| R1133 | **No vendor from the wire.** The DDS observer SHALL drop every participant property whose key starts with `roslurk.`, so a DDS participant that announces `roslurk.vendor` reads the vendor of its GUID | F1133 | built, passing (2026-12-02) |
+| R1134 | **A tap after a router restart.** A tap SHALL read its topic again, with no new `set_taps`, after the router stops and comes back. Example: on the bench the first sample came 1.90 s after the router started again | S1134 | built, passing (2026-12-02) |
+| R1135 | **A held tick.** While the observer thread is held after its drain, a publisher on another link SHALL keep its rate, and after the release the observer SHALL read every liveliness sample that came meanwhile. Not required: that the sender of a burst of token changes keeps its rate; it does not (Facts) | S1135 | built, passing (2026-12-02) |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1104 | the six keys of the Facts; the same with 8 and 14 parts; the kind `XX`; the domain `233` and `abc`; a zid of 33 hex digits and one with `g`; a key that starts `@ros2_lv2/`; the chatter key with the name `%%x`, `%x%`, `%` and `chatter` | `parse_token` of each | the six tokens, with `/ns1/deep`, `talker2`, `/ns1/deep/chat/ter`, `/add_two_ints`, `/fibonacci/_action/send_goal`; None for every other key | R1104 |
+| F1105 | `::,7:,:,:,,`; `:1:,1000:,:10,0:,,`; `2::,10:,:,:,,`; `2:1:,5:,:,:,,`; `4:4:,10:,:,:,,`; `0:0:,10:,:,:,,`; `2:1`; the empty text; None | `token_qos` | `(reliable, volatile)`, `(reliable, transient_local)`, `(best_effort, volatile)`, `(best_effort, transient_local)`, `(reliable, volatile)`, `(reliable, volatile)`, then `(reliable, volatile)` three times | R1105 |
+| F1106 | `tests/fixtures/zenoh_tokens.txt`: the 64 keys of the bench, written by `tools/write_fixtures.py --zenoh-keys` from a run recorded on 2026-12-01, with the zids replaced by fixed ones of the same length, numbered by node name (`111...` `/add_two_ints_server` to `555...` `/talker`; the zid of `/fibonacci_action_server` has 31 digits); facts for one zid (`__Pid` 4242, `__ProcessName` `talker`, `__Hostname` `fake-host`) | `token_graph`, then `assemble` with `Source("zenoh", 71)`; the same keys reversed | the five nodes, `/chatter` with one publisher and one subscription, both reliable and volatile, `/ns1/deep/chat/ter`, `/rosout` transient_local, the service `/add_two_ints` with the server `/add_two_ints_server`, the action `/fibonacci` with the server `/fibonacci_action_server`; every participant's vendor `Zenoh`; the talker's process `talker[4242] on fake-host`; equal graphs for both orders | R1106 |
+| F1107 | `TOKENS_MAX` patched to 3; five `PUT` keys, then one `DELETE` and one more `PUT` | the observer's key set update, as a tick runs it | three keys kept, one warning logged; after the `DELETE`, the new key is kept; no second warning | R1107 |
+| F1108 | `ZENOH_CONFIG_OVERRIDE='mode="peer"'` in `os.environ` | `session_entries("127.0.0.1", 17447)`; `session_config("127.0.0.1", 17447).get_json(key)` for each entry's key | the six entries of Design, in order; each `get_json` gives the entry's value (`"client"`, `["tcp/127.0.0.1:17447"]`, 0, false, false, 1000); no session opened | R1108 |
+| F1109 | `sys.modules["zenoh"]` replaced by a stub module whose `open` returns a stub session (`zenoh_observer` imports `zenoh` inside the calls that open a session); the stub's liveliness subscriber yields the F1106 keys as `PUT`, then a `DELETE` of the listener's `NN` key; `TICK_SECONDS` patched to 0.01 s | `open_observer(parse_address("zenoh:71:127.0.0.1:17447"), {})`; `start(on_change)`; let the thread tick until each delivery; `exclusive_key` of `zenoh:80`, `zenoh:80:robot-pc` and `dds:80` | a `ZenohObserver` with `Source("zenoh", 71)` and the router `("127.0.0.1", 17447)`; the stub's `open` got the entries of F1108 and its subscriber the key `@ros2_lv/71/**` with `history=True`; two deliveries, the second with no node `/listener`; no token, publisher or queryable declared on the stub; the keys `zenoh:80`, `zenoh:80:robot-pc`, `80`; after `stop` and a second `start`, whose session gives the listener's `NN` key alone, the next delivery holds that one node and one participant. Then a `router_facts` that raises on its first call: the graph comes on the next tick, after a second call. Then a liveliness subscriber that never runs dry: the first graph comes within 2 s, after exactly `TOKENS_MAX` samples | R1109 |
+| F1110 | F1109's stub, whose `open` raises `ZError` twice and then returns a session; a fake clock: a stop event whose waits record their timeout and pass at once | `start`; advance the clock; `stop` during the second wait | `start` returns; `open` is called again after each `RETRY_SECONDS`; `answered` turns true at the third call; a `stop` during a wait ends the thread at once and closes no session that never opened. Then the first session refuses its liveliness subscriber: it is closed, a second opens after a `RETRY_SECONDS` wait and delivers the five nodes. Then a tap on `/chatter` and an `on_change` that holds the first thread past `stop`'s 2 s; `start` again, then release it: the first thread delivered once, its session closes and its tap is undeclared; the second session's tap stays declared and is the one `tap_report` shows, until `stop` | R1110 |
+| F1112 | F1109's stub, whose `get` replies with the F1106 keys and three keys of domain 80; then a stub whose `open` raises `ZError` | `router_graphs(("127.0.0.1", 17447), 1.0)` | two graphs, domains 71 and 80, each by `token_graph`; the session asked `@ros2_lv/**`, then the router's admin record, declared nothing and was closed; then `{}`, and no session opened. Then, with the real `zenoh`, the look at a loopback port of the test that never writes, and at one that answers `HTTP/1.1 400`: `{}` in under 2 s each (1.04 s, 2026-12-02) | R1112 |
+| F1113 | F1109's stub; its subscriber declarations recorded; samples put into each recorded ring | `set_taps({"/chatter": TapSpec("std_msgs/msg/String")})`; poll; three samples of 18 bytes; poll; `tap_report()`; `set_taps({"/add_two_ints": TapSpec("example_interfaces/srv/AddTwoInts_Request")})`; poll; `set_taps({})`; poll | one subscriber on `71/chatter/std_msgs::msg::dds_::String_/*`; `received` 3, `newest` the third payload, `matched` 1, `type_hashes` the talker's hash; no subscriber for the service type; after `{}` the `/chatter` subscriber is undeclared. Then a stub whose `declare_subscriber` raises Zenoh's `ZError` for a key Zenoh refuses: `set_taps` of `//x` and `/zzz`, ten more polls: one subscriber, on `/zzz`, which reads a sample; `//x` tried once, one warning `roslurk: no tap on //x: ...`. Then four taps `/a` to `/d` whose `/a` and `/c` raise in `undeclare`: `set_taps` of `/c`, `/d`, then `stop`: `/b` and `/d` undeclared, the session closed | R1113 |
+| F1114 | F1113's stub | `set_taps` of `/chatter` and of a `sensor_msgs/msg/Image` topic | each declaration has a `RingChannel` handler, of 1000 and 4; no declaration has a `Callback` handler | R1114 |
+| F1115 | the bench record of the Facts with three sessions; a session whose `dst` and `src` are `tcp/[::ffff:127.0.0.1]:41432` and `tcp/[::ffff:127.0.0.1]:7447`; one with `tcp/[fe80::1]:7447`, one with `udp/`, one with no link, one with a `udp/` link and then an IPv4 `tcp` link, one with a `dst` and no `src`; the text `not json`, `[1]`, and 100 000 `[` then as many `]` | `admin_links` | the three bench zids with both ends; `(("127.0.0.1", 41432), ("127.0.0.1", 7447))` for the mapped one; the `tcp` link of the fifth; no entry for the others; `{}` for each text | R1115 |
+| F1116 | an `ss -H -tnp` text of four lines: the excerpt of the Facts; a line with `[::ffff:127.0.0.1]:41432 [::ffff:127.0.0.1]:7447` and a `users:` part; a line with no `users:` part; a line with two processes in `users:` | `tcp_owners`; `read_tcp_table` with `ss` missing from `PATH`, then with an `ss` that prints the byte 0xff | four entries by (local, peer), both mapped ends read as `127.0.0.1`, None for the line with no `users:`, the first process of the two; None; None | R1116 |
+| F1117 | links of five zids by (dst, src): a bench socket that the table holds with an owner, a stack socket it holds with no owner, `10.0.0.9:5000`, `172.17.0.1:40001` (an address this host may also have) that it does not hold, and `127.0.0.1:40000` whose local port it holds toward another peer; the routers `127.0.0.1` and `robot-pc`. Then F1109's stub, whose `get` answers a record of the attached router that names the talker's zid with `127.0.0.1:52714` to `127.0.0.1:17447`, and `host.read_tcp_table` that names its owner; then a `get` that raises `ZError`; then `read_tcp_table` None. Then two records, the attached router's (the talker, and a zid on `172.17.0.1:40001`) and another router's (a zid on `127.0.0.1:40000`), with a table whose `firefox` holds local port 40000 toward port 9999. Then a record that is not UTF-8 | `process_facts`; then the observer reads the F1106 keys, then a `DELETE` of one key; `router_graphs` of the record that is not UTF-8 | with the loopback router: this host with `__Pid` and `__ProcessName`; this host only; `10.0.0.9`; `172.17.0.1`; no facts. With `robot-pc` and no table: `robot-pc` for each loopback link, `172.17.0.1` for the fourth. The observer: the talker's process `talker[4242] on` this host, the other four processes no facts; one `get` for the five new zids and none for the `DELETE`; with the failing `get` and with no `ss`, no host, no PID and no error logged. Two records: the talker this host with 4242, the second `172.17.0.1`, the third no facts. The record that is not UTF-8: five processes with no facts and a delivered graph; `router_graphs` gives domain 71 | R1117 |
+| F1133 | a `Qos` with the properties `roslurk.vendor` `Zenoh`, `roslurk.x` `1` and `__Pid` `4242` | `dds_observer._properties`; `assemble.participant` of a Cyclone GUID with them | `(("__Pid", "4242"),)`; vendor `Cyclone DDS` | R1133 |
+| S1106 | the Zenoh bench on domain 71 | `ZenohObserver(71, ("127.0.0.1", 17447))` for 4 s, assembled; then `ros2 node list`, `ros2 topic list`, `ros2 service list` and `ros2 action list` with `RMW_IMPLEMENTATION=rmw_zenoh_cpp`, the bench's `ZENOH_CONFIG_OVERRIDE` and `ROS_DOMAIN_ID=71` | the snapshot's node ids equal the CLI's node list; every topic, service and action of the CLI's lists is in the snapshot | R1106 |
+| S1108 | the Zenoh bench with the router and the nodes started with shared memory on (`transport/shared_memory/enabled=true` in both overrides) | `ZenohObserver` for 4 s | the five nodes; the session opened | R1108 |
+| S1109 | the Zenoh bench | `roslurk dump --on zenoh:71:127.0.0.1:17447 --seconds 4` as a child process | a snapshot with `source` `{"transport": "zenoh", "domain": 71}` and the five nodes | R1109 |
+| S1110 | the Zenoh bench with its router not started yet | start the observer; 2 s later start the router; wait for the graph; stop the router with SIGINT; start it again; then kill it with SIGKILL | `start` returned at once; the graph came within 3 s of the router's start; it emptied within one tick of the stop and came back within 3 s of the restart; after SIGKILL, record when the graph empties (C1110) | R1110 |
+| S1111 | the Zenoh bench | read the token set and `ros2 node list` with no roslurk; start the observer for 4 s and read both again while it runs; read `@/*/router` | the same token set and node list; one router answers, and its record lists one session with `whatami` `client` besides the test's own reading session, and none of another router | R1111, CONSTRAINTS row "Read only on a Zenoh system" |
+| S1112 | the Zenoh bench on domain 71; one more `demo_nodes_cpp/talker` on domain 72 on the same router | `router_graphs(("127.0.0.1", 17447), 1.0)` | two graphs: domain 71 with five participants, domain 72 with one | R1112 |
+| S1113 | the Zenoh bench; `Bench.pub("/zrate", "std_msgs/msg/String", ..., rate=100, rmw=ZENOH)` | `set_taps` of `/chatter` and `/zrate` for 6 s; `tap_report`; the newest `/chatter` bytes through the page's decoder of [SPEC-web.md](SPEC-web.md) | `/zrate` `hz` within 10 % of 100; `/chatter` `hz` about 1; `matched` 1 each; the decoded text `Hello World: N` | R1113 |
+| S1114 | the Zenoh bench; `Bench.pub("/zfast", ..., rate=1000, rmw=ZENOH)` with a reliable KEEP_ALL profile, and a `ros2 topic hz` on `/zfast` | open a tap on `/zfast`; hold the taps thread for 5 s (the test holds the taps' lock); release it; read the token set | the `ros2 topic hz` rate does not drop below 90 % of its rate before the tap while the drain is held; the tap's `received` grows again after the release; the token set is the one before the tap | R1114, CONSTRAINTS row "Read only on a Zenoh system" |
+| S1134 | the Zenoh bench's router; `Bench.pub("/zrate", ..., rate=100, rmw=ZENOH)` | open a tap on `/zrate`; read 1 s; stop the router with SIGINT; wait for the empty graph; start the router again; read 5 s | the tap reads again with no new `set_taps`, at 100 Hz within 10 % over the last 5 s; the test prints the seconds from the router's start to the tap's first sample and to the publisher's token | R1134 |
+| S1135 | S1114's `/zfast` and `ros2 topic hz`; a client of the test that declares and undeclares 15 000 liveliness tokens on domain 71, then publishes 1000 messages a second for 3 s, and another subscriber of its messages | run the client; wait until the observer read its 30 000 samples; hold the observer thread after its drain (the test wraps the observer's `_apply`); run the client again, and release once it has sent its messages | the `ros2 topic hz` rate does not drop below 90 % of its rate before the hold; the observer reads all 30 000 samples of the second run; the test prints the client's token seconds, the messages that reached the other subscriber, and how its `close` ended | R1135 |
+| S1117 | the Zenoh bench | `ZenohObserver` for 4 s, assembled | each of the five participants has this host's name, the PID of its bench `Popen` and its executable name as `ss` prints it, cut to 15 characters | R1117 |
+| H1117 | the owner's stack up | `pixi run roslurk ls --on zenoh:80 > /tmp/roslurk-h1117.txt 2>&1` | each node row names this host and no PID: the stack's processes run as root | R1117 |
+
+Measurements:
+
+| ID | What | Threshold | Measured | Date |
+|---|---|---|---|---|
+| C1107 | ms for `token_graph` of the 300-node scenario spelled as tokens: 6049 keys, 300 nodes and 1000 topics, made by `zenoh_scale_keys` of `tools/write_fixtures.py` | under 50 ms, a quarter of the 200 ms tick (builder's; every C test of `pixi run test` takes `budget_scale`, F988) | 8.4 to 8.8 ms, mean of 10, three runs of `test_c1107_token_graph_of_the_300_node_scenario` | 2026-12-01 |
+| C1110 | seconds from SIGINT of the router to the empty graph; from its restart to the full graph; from SIGKILL to the empty graph | none recorded | S1110, three runs, one talker: `start` 0.000 s; the graph 1.20 to 1.25 s after the router started (the 1 s retry, then the history); empty 0.15 to 0.20 s after SIGINT ended the router; back 1.00 s after it started again; empty 0.20 s after SIGKILL | 2026-12-01 |
+| C1114 | the publish rate on `/zfast` above which the tap's `hz` reads more than 5 % low with the drain running | none recorded | between 50 000 and 55 000 msg/s. A plain Zenoh publisher of the test (its own process, congestion control `BLOCK`, 10-byte payloads) on the key rmw_zenoh gives `/zfast`, one run of 7 s per rate: the tap read 40 000/s +0.3 %, 45 000/s +0.3 %, 50 000/s -3.0 %, 55 000/s -10.4 %, 60 000/s -17.7 %, 100 000/s -50.8 %. From about 50 000/s up it reads about 49 300/s: the ring holds `TAP_DEPTH` samples and the poll comes every `TAP_SECONDS`, 1000 per 20 ms. `test_c1114_the_rate_at_which_a_tap_starts_to_read_low` gave 44 996/s read -0.1 % and 59 994/s read -18.1 % | 2026-12-02 |
+
+**Builder's rules for `zenoh` (observer)**
+
+| Gap | Ruling | Cost if wrong |
+|---|---|---|
+| How a participant names its vendor | A property `roslurk.vendor` that `assemble.participant` reads first ([SPEC-snapshot.md](SPEC-snapshot.md), R1118). The DDS observer drops every participant property whose key starts with `roslurk.` (R1133), so only roslurk's own observers set one | A participant of another transport roslurk adds must carry the property too, or reads by its GUID |
+| An endpoint guid | BLAKE2b of `ZID/ENTITY_ID`, 16 bytes: stable while the process lives, distinct per endpoint | An endpoint id says nothing about a vendor; nothing reads it that way |
+| The liveliness subscriber's handler | A `FifoChannel` of `TOKENS_MAX` samples; the tick drains it. On the bench a FIFO of 4 under 36 history tokens handed over 5 per drain, one more burst per tick, and held a Zenoh receive thread in between (measured 2026-12-01); a FIFO as large as the bound takes the history in one tick | Up to 20 000 samples wait in memory while a burst waits for the tick. A burst of token changes holds its sender's link at the router while roslurk's session receives it, tick held or not; a thread that emptied the FIFO at once did not change it (Facts, S1135) |
+| QoS values 0, 3, 4 | Read as the default: reliable, volatile | A `best available` endpoint reads reliable; the doctor's QoS checks are quiet on Zenoh anyway (R1120) |
+| The bytes of the newest sample | The payload as Zenoh gives it, which holds the 4-byte encapsulation header, as a DDS tap's bytes do. S1113 ran the page's own `decodeSample` on the newest `/chatter` bytes and read `Hello World: 7` (2026-12-02), so the header stays | The page shows no message until the two forms agree |
+| A zid with two links in the record | The first `tcp` link | A process with two links may get the wrong socket; rmw_zenoh opens one |
+| Not measured | A pulled cable, two routers, routers older than Zenoh 1.9, and rmw_zenoh on Humble, Kilted, Lyrical and Rolling (Task 232) | The README names Jazzy only, with rmw_zenoh 0.2.11 (the bench) and 0.2.13 (the owner's stack) |
+
 ### Import boundaries
 
 - In `src/`, only `dds_observer.py`, `dds_taps.py`, `dds_readers.py` and `xtypes_msg.py` import `cyclonedds`.
@@ -816,6 +1189,11 @@ The bench per distribution (R1007, [ADR-110](../docs/decisions/ADR-110-a-bench-o
   does, and imports `programs.ascii_text`.
 - `sources.py` imports `roslurk.address` and `roslurk.dds_config` at its top, and `roslurk.dds_observer` only inside
   `open_observer`; from R1073, `roslurk.fake_observer` too, for a demo word. It is the only module that imports `roslurk.dds_observer`.
+- From `zenoh`: only `zenoh_observer.py` imports `zenoh`. It imports the standard library, `roslurk.address` (for
+  `MAX_DOMAIN` and the default router), `roslurk.model`, `roslurk.observer`, `roslurk.rates`, `roslurk.names` and
+  `roslurk.host`. `sources.py` imports it only inside
+  `open_observer`, and `scan.py` only inside `router_look`, so a command that reads a snapshot file loads no Zenoh
+  library.
 - No module imports `rclpy` or any ROS Python package.
 
 ## Code Style
@@ -858,14 +1236,19 @@ Rules:
 - After a slow run, no bench process may be left (the `pgrep` command above).
 - Test ids of this module: F12, F14, S1 to S5, S8, C1, C2 (all `skeleton`), S9 (`clickable-graph`, Task 0), and
   F301 to F303, F316, F323, S301, S302, S307, S310, C302 (`inspect`), F607 to F611 (`groundwork`), F612 and S602
-  (ADR-093), F924 to F927 (`release`), and F1006, F1007, F1009, S1001 to S1010 and S1012 (`distros`), and F1027 and S1021 (`early-rows`).
+  (ADR-093), F924 to F927 (`release`), and F1006, F1007, F1009, S1001 to S1010 and S1012 (`distros`), and F1027 and S1021 (`early-rows`),
+  and F1104 to F1110, F1112 to F1117, F1133, S1106, S1108 to S1114, S1117, S1134, S1135, C1107, C1110, C1114 and
+  H1117 (`zenoh`).
+- The Zenoh slow tests run on the Zenoh bench: its router listens on 127.0.0.1:17447 and its nodes use domain 71,
+  with one more node on 72 for S1112. No test talks to port 7447, where the owner's stack runs.
 - S1 attaches the observer with no tap. Its code does not change with `inspect`: it still checks that the observer
   alone adds no node and no subscription.
 
 ## Boundaries
 
 - **Always:** keep the observer read-only; use test domains 71 to 73; stop only the processes a test started. Keep
-  every tap best effort and volatile, on the observer's own participant.
+  every tap best effort and volatile, on the observer's own participant. On Zenoh: a client session with shared
+  memory off, and every tap through a ring.
 - **Ask first:** any new DDS entity; a change to the tick period ([ADR-010](../docs/decisions/ADR-010-poll-alive-set.md)),
   to claim keeping ([ADR-011](../docs/decisions/ADR-011-never-drop-node-claims.md)), to the participant index
   ([ADR-012](../docs/decisions/ADR-012-no-participant-index.md)) or to the `lo` config
@@ -875,7 +1258,9 @@ Rules:
   `ros_discovery_info` and the taps the caller asks for (R301); open a tap the caller did not ask for, or a second
   participant for taps; import `rclpy` or any ROS Python package; import `cyclonedds` outside `dds_observer.py`,
   `dds_taps.py` and `xtypes_msg.py`; take a participant index; start a node or a participant on domain 0; stop bench
-  nodes by name with `pkill -f`.
+  nodes by name with `pkill -f`. On Zenoh: declare a liveliness token, a publisher or a queryable; `put` or `delete`;
+  give a tap a `Callback` handler; import `zenoh` outside `zenoh_observer.py`; talk to a router on port 7447 in a
+  test; stop or restart the owner's Docker stack.
 
 ## Success Criteria
 
@@ -995,11 +1380,12 @@ Measurements:
 
 The build order of the slices is in [../tasks/plan.md](../tasks/plan.md).
 
-- Zenoh observer: a plain Zenoh session that reads the rmw_zenoh liveliness tokens under `@ros2_lv/**`
-  ([ADR-006](../docs/decisions/ADR-006-native-observers.md)). Parked as `zenoh`
-  ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
-- Node-to-PID mapping for rmw_zenoh: rmw_zenoh carries no PID. Parked with `zenoh`
-  ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)): no Zenoh graph exists to map.
+- Zenoh observer and node-to-PID mapping for rmw_zenoh: specified in `zenoh` (R1104 to R1117), not built
+  ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)). Still out: a router on another host in the
+  bench, two routers, routers found by multicast scouting, peers with no router, TLS, QUIC or access control, a PID
+  of another user's process, rmw_zenoh on other distributions (Task 232), Zenoh systems that are not rmw_zenoh
+  (`zenoh-bridge-ros2dds`, `zenoh-plugin-ros2dds`), and a Zenoh tap on a service or action type, so no service
+  request or reply payload.
 - Process info for local nodes (PID and executable): specified in `release` (R924 to R927). Open files, the
   environment and the full command line beyond `show --cmdline`: not in `release`. A per-host agent for process info
   on remote machines: parked. Process stats (CPU, memory) for local nodes: parked.
@@ -1045,7 +1431,9 @@ Answered for `networks` on 2026-11-22:
 Decided in the `release` slice:
 
 - Node-to-PID mapping for rmw_zenoh. DDS nodes already carry a PID in discovery. Parked with `zenoh` on 2026-11-30:
-  roslurk reads no Zenoh graph, so it has no node to map.
+  roslurk read no Zenoh graph, so it had no node to map. Answered for `zenoh` on 2026-12-01: the router's admin space
+  and this host's TCP socket table (R1115 to R1117,
+  [ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md)).
 
 From the build:
 
@@ -1090,6 +1478,8 @@ Questions for the owner, not blocking:
 
 - Should a tap of a transient-local topic be transient local too, so a click on `/robot_description` shows it at once?
 - Should a tap read the sample's source timestamp for its rate?
+- Zenoh: a burst of token changes holds its sender while roslurk's session receives it (Known risks). Is that worth
+  an upstream report to Zenoh, or a limit in the README?
 
 Known risks:
 
@@ -1104,6 +1494,7 @@ Known risks:
 | A big-endian writer's message reaches the page with the byte-order flag of the host, and its content still big-endian (the layout check, Design). Read in the `cyclonedds` 11.1.0 source, not run: the bench has no big-endian writer. The `sequence<uint8>` type had the same fault and also swapped the first four bytes | The page decodes such a message wrongly | None today. ROS 2 on x86 and ARM writes little-endian |
 | A later `cyclonedds` refuses a struct with no field | No tap opens | `pixi.toml` pins `cyclonedds` under 12; F316 and S307 fail on the upgrade |
 | A best-effort tap misses messages on a lossy network | A rate reads lower than the writer sends | The page says the rate is the rate roslurk receives. Every spike number is from one host over loopback; H303 in [SPEC-web.md](SPEC-web.md) is the optional check on a second host |
+| A burst of rmw_zenoh token changes, as when many nodes start or stop at once, while roslurk watches | The router holds the sender's link until roslurk's session has the burst: on the bench 30 000 samples delayed the sender's next messages 2 to 5 s, and with roslurk's tick held most were lost and its `close` timed out (Facts, S1135). A launch of 100 nodes is about 2000 tokens | None in roslurk: the slow part is Zenoh's hand-off of token samples to roslurk's session, and a thread that emptied the FIFO at once did not help. Open for the owner |
 | A reliable writer sends each message to the tap | The watched writer does more work | Best effort means the writer keeps nothing for the tap and waits for no acknowledgement. C302 records the writer's CPU with and without a tap |
 
 ## Decisions
@@ -1125,3 +1516,8 @@ Known risks:
 - [ADR-111](../docs/decisions/ADR-111-readers-announce-no-type.md): the readers announce no XTypes type.
 - [ADR-112](../docs/decisions/ADR-112-a-ros-writers-type-is-not-fetched.md): a ROS writer's type is not fetched.
 - [ADR-114](../docs/decisions/ADR-114-two-localhost-configs-and-a-shell-config.md): two configs for a system kept on its host.
+- [ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md): the Zenoh tokens become one raw graph in DDS spelling (`zenoh`, proposed).
+- [ADR-147](../docs/decisions/ADR-147-zenoh-taps-read-through-a-ring.md): a Zenoh tap reads through a bounded ring (`zenoh`, proposed).
+- [ADR-148](../docs/decisions/ADR-148-constraints-a-zenoh-floor.md): the Zenoh floor of CONSTRAINTS.md (`zenoh`, proposed).
+- [ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md): Zenoh processes from the router's admin space (`zenoh`, proposed).
+- [ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md): `eclipse-zenoh` is a dependency (`zenoh`, proposed).

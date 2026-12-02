@@ -1,7 +1,9 @@
 # ADR-007: The wire schema is the boundary between backend and readers
 
 ## Status
-Accepted
+Accepted. Its open point, one service object that both observers fill, is answered by
+[ADR-146](ADR-146-zenoh-tokens-become-one-raw-graph.md) (proposed): the Zenoh observer writes a raw graph in DDS
+spelling, so both fill the snapshot's `Service`.
 
 ## Date
 2026-11-19

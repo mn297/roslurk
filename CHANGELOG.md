@@ -2,6 +2,20 @@
 
 Each release of roslurk, the newest first.
 
+## 0.3.0 (2026-12-02)
+
+- **Zenoh systems.** roslurk reads an `rmw_zenoh` system through its Zenoh router, from a client session that
+  declares no liveliness token. Every command takes `--on zenoh:80`, and `zenoh:80:HOST` or `zenoh:80:HOST:PORT`
+  for a router on another host or port. With `RMW_IMPLEMENTATION=rmw_zenoh_cpp` the default address is `zenoh:`
+  and `ROS_DOMAIN_ID`. `roslurk scan` and the page's systems list ask the router at `127.0.0.1:7447` and list one
+  row per domain, found by `router`. `serve` shows the graph, the live rates and the live messages of a Zenoh
+  system, beside a DDS system of the same domain. `roslurk env zenoh:80` prints the rmw_zenoh shell lines. Measured
+  on Jazzy, on one host, with `rmw_zenoh_cpp` 0.2.11 and 0.2.13.
+- roslurk needs a third package from PyPI: `eclipse-zenoh`, under EPL-2.0 or Apache-2.0.
+- A process with no PID, such as one of another user, is named by the first 8 hex digits of its id on the page, not
+  by its host, so two such processes on one host read apart.
+- A scan that finds nothing says `found no DDS or Zenoh system`; `scan --passive` still says `heard no DDS system`.
+
 ## 0.2.0 (2026-12-01)
 
 - **Two demos with no robot.** `roslurk serve` lists `demo` (turtlesim) and `demo-amr` (a mock mobile robot) under

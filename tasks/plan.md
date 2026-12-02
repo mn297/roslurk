@@ -31,8 +31,9 @@ name when the order changes.
    two systems on one domain get two rows; the scan names Fast DDS Discovery Servers and the local domains it cannot
    read; port 8767. Status: spec written 2026-11-22; steps `groups`, `hubs` and `systems-list` built 2026-11-22, not
    committed; step `owner-checks` (H401 to H403) open. Moved here and split
-   from `networks-and-zenoh` on 2026-11-22; Zenoh is parked
-   ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)).
+   from `networks-and-zenoh` on 2026-11-22; Zenoh was parked
+   ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)) until slice 15, `zenoh`
+   ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)).
 8. `doctor`: `roslurk doctor` flags wiring mistakes, such as a QoS mismatch or a dead-end topic, with an exit code;
    the page marks and lists the same findings. Status: spike 6 done and spec written 2026-11-23 on the owner's six
    answers ([ADR-070](../docs/decisions/ADR-070-doctor-checks-and-severities.md) to
@@ -70,6 +71,16 @@ name when the order changes.
     [ADR-121](../docs/decisions/ADR-121-the-scan-reports-partial-results.md) to
     [ADR-123](../docs/decisions/ADR-123-serve-streams-the-scan-and-remembers-the-last-one.md)). Open: Tasks 254 to
     257.
+15. `zenoh`: roslurk reads an rmw_zenoh system as it runs, the owner's `bev_ws` stack on domain 80 first. `zenoh:`
+    addresses, a Zenoh observer that reads the liveliness tokens through a client session that declares nothing,
+    processes from the router's admin space, taps through a ring, Zenoh rows in the scan and the page, and the `env`
+    lines. Status: specified 2026-12-01 (R1100 to R1129, Tasks 296 to 311, ADR-143 accepted by the owner,
+    [ADR-144](../docs/decisions/ADR-144-zenoh-address-names-one-router.md) to
+    [ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md) proposed), built 2026-12-02 (Tasks 296
+    to 309, with R1130 and R1131), reviewed and fixed 2026-12-02 (Tasks 312 to 320, R1132 to R1135), checkpoint
+    passed 2026-12-02 (Task 310: 492 fast, 178 web, 109 e2e and 73 slow tests). Open: the owner checks and the
+    owner's word on ADR-144 to ADR-154 (Task 311). Taken off the Parked list by the owner on 2026-12-01
+    ([ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md)).
 
 
 ## Overview
@@ -86,7 +97,7 @@ The full index is [../docs/decisions/README.md](../docs/decisions/README.md). Th
 - [ADR-002](../docs/decisions/ADR-002-cli-first.md): the CLI comes first. The browser is a second reader of the same snapshot. The browser work paused after `skeleton` step 5.
 - [ADR-003](../docs/decisions/ADR-003-first-cli-slice.md): the first CLI slice is `find-and-look` (`scan`, `env`, summary, `ls`, `show`, `--json`, `--from`).
 - [ADR-048](../docs/decisions/ADR-048-inspect-after-readable-graph.md): `inspect` comes right after `readable-graph`, ahead of `doctor` and `trace`.
-- [ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md): `networks` comes right after `inspect`; Zenoh is parked.
+- [ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md): `networks` comes right after `inspect`; Zenoh is parked. Superseded in part by [ADR-143](../docs/decisions/ADR-143-zenoh-leaves-the-parked-list.md): `zenoh` is slice 15.
 - [ADR-059](../docs/decisions/ADR-059-address-in-the-url.md): in `networks`, the page's URL names the address, and `serve` runs one observer per named address, one config per domain.
 - [ADR-052](../docs/decisions/ADR-052-subscribe-to-named-topics.md) and [ADR-056](../docs/decisions/ADR-056-page-names-topics-on-ws.md): in `inspect`, the page names topics on `/ws` and `serve` subscribes to them, best effort, with no node. The CONSTRAINTS.md floor changes first, in its own commit.
 - [ADR-071](../docs/decisions/ADR-071-doctor-cli-first-then-page.md): in `doctor`, the checks live once, in `doctor.py`; `roslurk doctor` ships first, then `serve` sends the findings to the page.
@@ -358,7 +369,7 @@ committed): 140 fast tests, 110 web tests, 62 browser tests and 26 slow tests pa
 panel and both side panels resize (Task 86, ADR-064); C401 10.2 s, C402 3104 ms. The
 builder's rules for the gaps are Q13 of [SPEC-web.md](../spec/SPEC-web.md), open for the owner. Next: step
 `owner-checks` (Task 85). Moved right after `inspect` on 2026-11-22, and split from
-`networks-and-zenoh`; Zenoh is parked ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)). Spike 5
+`networks-and-zenoh`; Zenoh was parked ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)), and is phase 15 from 2026-12-01. Spike 5
 measured the two facts the design rests on ([../docs/research/spikes.md](../docs/research/spikes.md)): one process
 holds one Cyclone config per domain at a time, and a plain Cyclone participant reads nothing of a Fast DDS Discovery
 Server system. Modules touched: `scan` ([SPEC-scan.md](../spec/SPEC-scan.md), R401 to R407), `snapshot`
@@ -773,6 +784,71 @@ page's request through `serve` (C1021). Before, the row came with the one docume
   and in the second run. (Task 253)
 - [ ] The owner's word on ADR-121 to ADR-123, and the owner checks H1020 to H1022. (Task 254)
 
+### Phase 15: `zenoh`
+
+Status: specified 2026-12-01, built 2026-12-02 (Tasks 296 to 309), reviewed and fixed 2026-12-02 (Tasks 312 to
+320), checkpoint passed 2026-12-02 (Task 310). Open: the owner checks and the owner's word on ADR-144 to ADR-154 (Task
+311). Modules touched: `scan` ([SPEC-scan.md](../spec/SPEC-scan.md), R1100 to R1103, R1132), `observer`
+([SPEC-observer.md](../spec/SPEC-observer.md), R1104 to R1117, R1133 to R1135), `snapshot`
+([SPEC-snapshot.md](../spec/SPEC-snapshot.md), R1118, R1119), `doctor` ([SPEC-doctor.md](../spec/SPEC-doctor.md),
+R1120), `web` ([SPEC-web.md](../spec/SPEC-web.md), R1121 to R1124, R1130) and `cli`
+([SPEC-cli.md](../spec/SPEC-cli.md), R1125 to R1129, R1131). CONSTRAINTS.md gained a Zenoh floor first, in its own
+commit ([ADR-148](../docs/decisions/ADR-148-constraints-a-zenoh-floor.md)).
+
+The owner, on 2026-12-01: "orchestrate full zenoh support for roslurk ... in bev_ws". The `bev_ws` stack runs on
+`rmw_zenoh_cpp` 0.2.13 (Jazzy), domain 80, with one router on `tcp/[::]:7447`; roslurk showed none of it. ADR-143,
+the owner's decision, takes `zenoh` off the Parked list with the scope of ADR-058. The other rulings are the
+builder's, each proposed and open for the owner:
+
+| Decision | Ruling | ADR |
+|---|---|---|
+| The address | `zenoh:D` (router `127.0.0.1:7447`), `zenoh:D:HOST`, `zenoh:D:HOST:PORT` | [ADR-144](../docs/decisions/ADR-144-zenoh-address-names-one-router.md) |
+| The default address | `RMW_IMPLEMENTATION=rmw_zenoh_cpp` makes it `zenoh:<ROS_DOMAIN_ID>` | [ADR-145](../docs/decisions/ADR-145-the-default-address-follows-rmw-implementation.md) |
+| The graph | The liveliness tokens become one raw graph in DDS spelling; a client session with shared memory off; `open` retried every 1 s | [ADR-146](../docs/decisions/ADR-146-zenoh-tokens-become-one-raw-graph.md) |
+| Taps | One plain subscriber per named topic, read through a `RingChannel` | [ADR-147](../docs/decisions/ADR-147-zenoh-taps-read-through-a-ring.md) |
+| The floor | A client that declares nothing; an unchanged token set; no test on port 7447 | [ADR-148](../docs/decisions/ADR-148-constraints-a-zenoh-floor.md) |
+| Processes | Host from the router's admin space, PID from `ss -H -tnp`; no PID is a normal outcome | [ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md) |
+| The scan | One look at the router at `127.0.0.1:7447`, one row per domain, found by `router` | [ADR-150](../docs/decisions/ADR-150-the-scan-asks-the-local-router.md) |
+| Server and page | A Zenoh hub's exclusive key is its full address; the label `zenoh:80` | [ADR-151](../docs/decisions/ADR-151-zenoh-in-the-server-and-the-page.md) |
+| Doctor | `reliability` and `durability` are quiet on Zenoh | [ADR-152](../docs/decisions/ADR-152-doctor-qos-checks-are-quiet-on-zenoh.md) |
+| `env` | `RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, and `ZENOH_CONFIG_OVERRIDE` for a named router | [ADR-153](../docs/decisions/ADR-153-env-lines-for-a-zenoh-address.md) |
+| Dependency | `eclipse-zenoh>=1.10,<2`, imported only when a Zenoh session opens | [ADR-154](../docs/decisions/ADR-154-eclipse-zenoh-is-a-dependency.md) |
+
+Steps, in this order. The tests are in the six specs, the open task in [todo.md](todo.md), and the done tasks in
+[archive/zenoh.md](archive/zenoh.md). A step marked "bench" needs the Zenoh bench of
+[SPEC-observer.md](../spec/SPEC-observer.md): `rmw_zenohd` on 127.0.0.1:17447 and five rmw_zenoh processes on domain
+71.
+
+| Step | What works after it | Gate in one line |
+|---|---|---|
+| `decisions` | The ADRs, the specs, this phase and the tasks hold the slice; CONSTRAINTS.md has its Zenoh floor (Task 296) | Docs only; `pixi run test` passes |
+| `address` | `zenoh:` addresses parse and print (Task 297) | F1100, F1101 |
+| `graph` | Tokens become a snapshot; `ZenohObserver` on every command; the default address; `env`; the doctor; the bench (Tasks 298 to 303) | F1104 to F1110, F1118, F1119, F1120, F1125 to F1128; bench: S1106, S1108 to S1111, S1120, S1127 |
+| `taps` | A page's named topics show messages and rates on Zenoh (Task 304) | F1113, F1114; bench: S1113, S1114 |
+| `processes` | Host and PID of a Zenoh process (Task 305) | F1115 to F1117; bench: S1117 |
+| `scan` | `roslurk scan` lists `zenoh:D` (Task 306) | F1102, F1103, F1112; bench: S1102, S1112 |
+| `page` | `serve` and the page on a Zenoh address (Tasks 307, 308) | F1121, W1122, W1123, B1123, B1124; bench: S1121 |
+| `docs` | The README, NOTICE, install section and CHANGELOG (Task 309) | F1129, F971, F1008, F1131 |
+| `review` | The review's twelve findings fixed, its two bench questions measured (Tasks 312 to 320) | F1100, F1102, F1104, F1108, F1109, F1110, F1112, F1113, F1115 to F1117, F1121, F1132, F1133; bench: S1134, S1135 |
+| `checkpoint` | Every suite run and recorded (Task 310) | below |
+| `owner-checks` | The owner's stack in the page, and the owner's word on the rulings (Task 311) | H1102, H1113, H1114, H1117, H1121; H1127 optional |
+
+Measured on 2026-12-01 before the spec, with `eclipse-zenoh` 1.10.2 against the bench (Zenoh 1.9.0) and the
+owner's stack (Zenoh 1.10.1): a client session read all 64 bench tokens within 1 s and all 55 of domain 80; the
+stack's router refused a client with shared memory on; with no router `open` raised in under 10 ms; after a router
+restart the tokens came back in 1.05 s. The numbers left for the builder are C1102, C1107, C1110 (SIGKILL) and C1114.
+
+#### Checkpoint: `zenoh`
+
+- [x] `pixi run test`: 492 passed, 73 deselected in 23.00 s. (Task 310)
+- [x] `pixi run web-build`: built in 223 ms. (Task 310)
+- [x] `pixi run web-test`: 178 passed, in 31 files. (Task 310)
+- [x] `pixi run e2e`: 109 passed in 2.1 min. (Task 310)
+- [x] `pixi run -e bench test-slow`, the Zenoh tests included: 73 passed in 704.81 s. A first run gave 72 passed and
+  1 failed: S1135, new in the same day, counted the token samples of its first client in its held window; the test
+  now names each client's tokens (Task 320). No bench process was left and nothing listened on 17447. (Task 310)
+- [ ] The owner's word on ADR-144 to ADR-154, the CONSTRAINTS.md floor, and the owner checks of Task 311
+
 ## Risks and Mitigations
 
 | Module | Risk | Impact (cost if it bites) | Mitigation | Status |
@@ -875,7 +951,8 @@ Until it is built, every demo passes `--port 8767`.
 | `networks` (was `networks-and-zenoh`) | Scan behaviour under Discovery Server. Systems bound to `lo` have a tested answer: an observer bound to `lo` with a `localhost` peer ([ADR-013](../docs/decisions/ADR-013-loopback-systems.md)). Default interface picks: all interfaces, or physical NICs only (docker and tailscale are virtual). One participant on every picked interface, or one per interface to tell apart two systems with the same domain ID. How a pick reaches the backend: in `skeleton` and `clickable-graph` the browser sends nothing. Whether Cyclone accepts a new config for a domain in a running process, or each config needs its own child process | Decided 2026-11-22 by the owner ([ADR-059](../docs/decisions/ADR-059-address-in-the-url.md) to [ADR-062](../docs/decisions/ADR-062-discovery-server-named-not-read.md)) and spike 5: name the server, read neither; the form checks physical interfaces and `lo` (Q13 of [SPEC-web.md](../spec/SPEC-web.md)); one row per reach group; one observer per address; the URL names the address; one process holds one config per domain at a time, and a closed domain takes a new one |
 | `trace` | Which links count; which paths; what a restart is; how fine a change is; what `watch` prints first; the exit codes of `diff` and `wait` | Decided 2026-11-29 by the owner ([ADR-081](../docs/decisions/ADR-081-links-are-topics-and-actions.md) to [ADR-086](../docs/decisions/ADR-086-diff-and-wait-exit-codes.md)) and spike 7. The builder's rules for the gaps are in [SPEC-cli.md](../spec/SPEC-cli.md) and [SPEC-snapshot.md](../spec/SPEC-snapshot.md), open for the owner |
 | `timeline` | Memory or a file; where the history lives and its limits; one schema version or one per message; what a past view does with the live parts; how a stale node looks | Decided 2026-11-29 by the owner ([ADR-087](../docs/decisions/ADR-087-history-in-memory-plus-a-named-file.md) to [ADR-091](../docs/decisions/ADR-091-stale-by-pid-on-own-host.md)). Open until `trace` is built: the points under "What waits on `trace`" in [SPEC-web.md](../spec/SPEC-web.md). The builder's rules are Q15 there |
-| `release` | Node-to-PID mapping for rmw_zenoh. DDS nodes already carry a PID in discovery | Parked with `zenoh` on 2026-11-30 ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)): roslurk reads no Zenoh graph, so it has no node to map |
+| `release` | Node-to-PID mapping for rmw_zenoh. DDS nodes already carry a PID in discovery | Parked with `zenoh` on 2026-11-30 ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)): roslurk read no Zenoh graph. Specified in `zenoh` on 2026-12-01: the router's admin space and `ss -H -tnp` ([ADR-149](../docs/decisions/ADR-149-zenoh-processes-from-the-routers-admin-space.md)), proposed |
+| `zenoh` | The address, the default address, how tokens become a graph, taps, the floor, processes, the scan, the page, doctor, `env`, the dependency | ADR-143 decided by the owner on 2026-12-01; ADR-144 to ADR-154 proposed by the builder, open for the owner (Task 311) |
 
 ## Parallelization Opportunities
 
@@ -906,10 +983,6 @@ After the wire schema is fixed:
 
 These have no design and no date. Promote one by adding a phase.
 
-- `zenoh`: Zenoh rows in the scan, `zenoh:` addresses, a Zenoh observer that reads the rmw_zenoh liveliness tokens,
-  Zenoh graphs in the page, and one service object that both observers fill
-  ([ADR-058](../docs/decisions/ADR-058-networks-next-zenoh-parked.md)). Spike 1 read one local router's graph in
-  under 10 ms; a router on another host is untested.
 - A Fast DDS super-client observer that reads a system behind a Discovery Server
   ([ADR-062](../docs/decisions/ADR-062-discovery-server-named-not-read.md)).
 - Two systems on one domain open at once in one `serve`, with one child process per address
@@ -1031,8 +1104,8 @@ The owner's original wish list, line by line:
 | clean data model, modules, principal engineering level | `skeleton`: the snapshot model and the wire schema ([SPEC-snapshot.md](../spec/SPEC-snapshot.md), [ADR-007](../docs/decisions/ADR-007-wire-schema-boundary.md)); five modules ([../spec/capability-map.md](../spec/capability-map.md)) | built; the wire schema document is `clickable-graph` step 2 |
 | find what libraries, technologies out there best for visualization... | `spikes`, spike 2: ELK.js and React Flow ([ADR-015](../docs/decisions/ADR-015-elk-and-react-flow.md), [../docs/research/spikes.md](../docs/research/spikes.md), [../docs/research/discovery.md](../docs/research/discovery.md)) | done |
 | see all nodes, topics, types, rates dynamically | Nodes, topics and types live: `skeleton` (browser) and `find-and-look` (CLI). Rates: `inspect`, for the topics in the canvas window inside a budget ([ADR-055](../docs/decisions/ADR-055-rate-budget.md)). Rates in the CLI are parked ([ADR-034](../docs/decisions/ADR-034-rates.md)) | nodes, topics, types built; rates specified 2026-11-22 |
-| observability/awareness across all modality of dds, zenoh, cyclone, fast dds | Fast DDS and Cyclone DDS: `skeleton` observer and `find-and-look` scan. Fast DDS Discovery Server: `networks` names it and the domains it hides. Zenoh: parked as `zenoh` | DDS built; Discovery Server specified; Zenoh parked |
-| we can see/know which domain and modality has things going on and choose that | `find-and-look`: `roslurk scan` and `--on ADDR`. `networks`: the browser's systems list. Zenoh rows: parked | CLI built; browser specified 2026-11-22 |
-| god eye view | `networks`: scan and networks in one systems list. Zenoh: parked | specified 2026-11-22 |
+| observability/awareness across all modality of dds, zenoh, cyclone, fast dds | Fast DDS and Cyclone DDS: `skeleton` observer and `find-and-look` scan. Fast DDS Discovery Server: `networks` names it and the domains it hides. Zenoh: `zenoh` (phase 15) | DDS built; Discovery Server specified; Zenoh specified 2026-12-01 |
+| we can see/know which domain and modality has things going on and choose that | `find-and-look`: `roslurk scan` and `--on ADDR`. `networks`: the browser's systems list. Zenoh rows: `zenoh` (R1102, R1123) | CLI built; browser specified 2026-11-22; Zenoh rows specified 2026-12-01 |
+| god eye view | `networks`: scan and networks in one systems list. Zenoh: `zenoh` | specified 2026-11-22; Zenoh specified 2026-12-01 |
 | click inspect nodes, it will show files, process, any other information | `inspect`: clicking a node opens a panel with its process, PID, host, topics, QoS and services. `release`: executable and files of local nodes. Remote process info and process stats are parked | specified 2026-11-22 |
 | click on edges and panel appear with live data | `inspect`: a click on a line or a row shows the topic's live messages | specified 2026-11-22 |

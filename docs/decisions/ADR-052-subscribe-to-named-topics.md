@@ -2,7 +2,8 @@
 
 ## Status
 Accepted. Amends [ADR-001](ADR-001-observe-only.md): its one planned exception, a subscription in `inspect`, gets its
-rules here. [ADR-056](ADR-056-page-names-topics-on-ws.md) gives the page's half.
+rules here. [ADR-056](ADR-056-page-names-topics-on-ws.md) gives the page's half. Extended to Zenoh by
+[ADR-147](ADR-147-zenoh-taps-read-through-a-ring.md) (proposed): a plain subscriber through a bounded ring.
 
 ## Date
 2026-11-22

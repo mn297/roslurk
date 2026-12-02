@@ -46,16 +46,30 @@ def test_f501_check_list():
     assert [c for c in CHECKS if SEVERITY[c] == "info"] == ["unclaimed", "near-name", "dead-end"]
 
 
-def test_f502_reliability():
-    from roslurk.doctor import check_reliability
-
-    s = snap(
+def f502_topics() -> tuple[Topic, ...]:
+    return (
         topic("/a", [ep("a.w", rel="best_effort")], [ep("a.r")]),
         topic("/b", [ep("b.w")], [ep("b.r", rel="best_effort")]),
         topic("/c", [ep("c.w")], [ep("c.r")]),
         topic("/d", [ep("d.w1", rel="best_effort"), ep("d.w2", rel="best_effort")],
               [ep("d.r1"), ep("d.r2", rel="best_effort")]),
     )
+
+
+def f503_topics() -> tuple[Topic, ...]:
+    return (
+        topic("/a", [ep("a.w")], [ep("a.r", dur="transient_local")]),
+        topic("/b", [ep("b.w", dur="transient_local")], [ep("b.r")]),
+        topic("/c", [ep("c.w", dur="transient")], [ep("c.r", dur="persistent")]),
+        topic("/d", [ep("d.w", dur="transient_local")], [ep("d.r", dur="transient_local")]),
+        topic("/e", [ep("e.w1"), ep("e.w2", dur="transient_local")], [ep("e.r", dur="transient_local")]),
+    )
+
+
+def test_f502_reliability():
+    from roslurk.doctor import check_reliability
+
+    s = snap(*f502_topics())
     found = check_reliability(s)
     assert subjects(found) == ["/a", "/d"]
     assert all(f.check == "reliability" and f.severity == "error" for f in found)
@@ -66,13 +80,7 @@ def test_f502_reliability():
 def test_f503_durability():
     from roslurk.doctor import check_durability
 
-    s = snap(
-        topic("/a", [ep("a.w")], [ep("a.r", dur="transient_local")]),
-        topic("/b", [ep("b.w", dur="transient_local")], [ep("b.r")]),
-        topic("/c", [ep("c.w", dur="transient")], [ep("c.r", dur="persistent")]),
-        topic("/d", [ep("d.w", dur="transient_local")], [ep("d.r", dur="transient_local")]),
-        topic("/e", [ep("e.w1"), ep("e.w2", dur="transient_local")], [ep("e.r", dur="transient_local")]),
-    )
+    s = snap(*f503_topics())
     found = check_durability(s)
     assert subjects(found) == ["/a", "/c", "/e"]
     assert all(f.severity == "error" for f in found)
@@ -321,3 +329,25 @@ def test_f516_readme_names_doctor():
     for needle in ("roslurk doctor --fail-on error", "--skip", "--ignore", *(f"`{c}`" for c in CHECKS)):
         assert needle in text, needle
     assert re.search(r"^\| *1[^|]*doctor[^|]*\|", text, re.MULTILINE), "no exit-code row for doctor"
+
+
+def test_f1120_the_qos_checks_are_quiet_on_a_zenoh_snapshot_and_the_others_run(tmp_path, capsys):
+    from dataclasses import replace
+
+    from roslurk.doctor import check_durability, check_reliability, check_types
+    from roslurk.model import Source
+
+    zenoh, dds = Source("zenoh", 71), Source("dds", 71)
+    reliability, durability = snap(*f502_topics()), snap(*f503_topics())
+    assert check_reliability(replace(reliability, source=zenoh)) == ()
+    assert check_durability(replace(durability, source=zenoh)) == ()
+    assert subjects(check_reliability(replace(reliability, source=dds))) == ["/a", "/d"]
+    assert subjects(check_durability(replace(durability, source=dds))) == ["/a", "/c", "/e"]
+    two_types = snap(topic("/a", [ep("a.w")], [ep("a.r", type_="std_msgs/msg/Int32")]))
+    assert subjects(check_types(replace(two_types, source=zenoh))) == ["/a"]
+
+    node = (Node("/n", "/", "n", ("p1",)),)
+    for source, code in ((zenoh, 0), (dds, 1)):  # the DDS file fails on its reliability errors
+        path = tmp_path / f"{source.transport}.json"
+        path.write_text(to_wire(replace(reliability, source=source, nodes=node)))
+        assert run_main(["doctor", "--from", str(path)], capsys)[0] == code
