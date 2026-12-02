@@ -1,9 +1,10 @@
-/** The row above the canvas: address, connection, counts, the doctor's counts and the selection, then search, the panel switches and fit. */
+/** The row above the canvas: address, connection, counts, the doctor's counts and the selection, then the theme, search, the panel switches and fit. */
 import { useReactFlow } from '@xyflow/react'
 import { useSyncExternalStore } from 'react'
 import { AddressPicker } from './AddressPicker'
 import { type ConnectionState, RECONNECT_MS } from './connection'
-import type { SystemRow } from './systems'
+import { CHOICES, type Settings } from './settings'
+import { isDemo, type SystemRow } from './systems'
 import { plural } from './text'
 import { useStores } from './useSession'
 
@@ -41,6 +42,8 @@ type StatusBarProps = {
   doctor: boolean // show the doctor's counts
   search: string | null // the text of the search field; null hides the field
   onSearch: (text: string) => void
+  theme: Settings['theme']
+  onTheme: (theme: Settings['theme']) => void
   past: string | null // `not live:` and the past view's time, or a replay's line, in place of the state; null when live
   notice: string | null // a line the timeline says once, such as that the history lost an entry
 }
@@ -90,7 +93,7 @@ function DoctorCounts() {
 export function StatusBar(props: StatusBarProps) {
   const {
     state, address, systems, onSystems, picker, counts, selection, settingsOpen, onSettingsOpen, legend, onLegend, doctor, search, onSearch,
-    past, notice,
+    theme, onTheme, past, notice,
   } = props
   const { fitView } = useReactFlow()
   return (
@@ -103,9 +106,12 @@ export function StatusBar(props: StatusBarProps) {
           Systems
         </button>
       )}
-      {past === null
-        ? <span className={`roslurk-state roslurk-state-${state}`} data-testid="state">{STATE_TEXT[state]}</span>
-        : <span className="roslurk-state roslurk-past" data-testid="state">{past}</span>}
+      {past !== null
+        ? <span className="roslurk-state roslurk-past" data-testid="state">{past}</span>
+        : state === 'live' && isDemo(address)
+          // A bundled mock robot is never `live`: the dot of `connecting` and words that say so.
+          ? <span className="roslurk-state roslurk-state-connecting" data-testid="state">not a live system</span>
+          : <span className={`roslurk-state roslurk-state-${state}`} data-testid="state">{STATE_TEXT[state]}</span>}
       {notice !== null && <span className="roslurk-notice" data-testid="notice">{notice}</span>}
       {counts && (
         <span className="roslurk-counts">
@@ -121,6 +127,12 @@ export function StatusBar(props: StatusBarProps) {
         </span>
       )}
       <span className="roslurk-tools">
+        <label className="roslurk-button roslurk-theme" title={`theme: ${theme}`}>
+          <span aria-hidden="true">◐</span>
+          <select data-testid="theme" aria-label="theme" value={theme} onChange={(event) => onTheme(event.target.value as Settings['theme'])}>
+            {CHOICES.theme.map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
         {search !== null && (
           <input
             type="search"

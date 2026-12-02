@@ -170,6 +170,10 @@ names, and the scan's probes call it.
   observer of a domain that this process already watches. Only the scan's probes pass one
   ([SPEC-scan.md](SPEC-scan.md), R1021); it raises `ValueError` for an address with no interface, which has no
   config to change.
+- From R1073 of [SPEC-cli.md](SPEC-cli.md) (`release`): for a demo word, `demo` or `demo-amr`, `open_observer`
+  returns `FakeObserver` on its bundled scenario, `roslurk/demo/turtlesim.json` or `roslurk/demo/amr.json`. It opens
+  no DDS participant and imports no `cyclonedds`. `exclusive_key` of a demo is its word, so it never pairs a demo with
+  another address.
 - `exclusive_key(address)` returns what two observers of one process must not share: the domain, as Cyclone holds one
   config per domain in a process. The server's hub registry asks it before it calls the opener (R412 in
   [SPEC-web.md](SPEC-web.md)), so the registry holds no Cyclone fact.
@@ -498,6 +502,13 @@ What is guaranteed, and what is not:
 - Its `processes` is `Processes("fake-host", alive, read)`. `alive` follows the scenario's `ended` section;
   `read(pid)` gives the scenario's `programs` entry of that PID as a `ProcFacts`, and None for a PID it lacks (R927,
   `release`). The section's form is in [SPEC-snapshot.md](SPEC-snapshot.md) (Scenario files).
+- From R1071 (`release`), for the bundled demo (R1074 of [SPEC-cli.md](SPEC-cli.md)):
+  - `processes` names the scenario's `host` (R1070 of [SPEC-snapshot.md](SPEC-snapshot.md)), `fake-host` by default.
+  - With `loop_seconds`, `alive` reads the time inside the loop, as `poll()` does: a PID that ends at 40 s runs again
+    at the start of each loop.
+  - A scripted topic whose writers in the last delivered frame all belong to ended processes reads as a tap that
+    gets nothing: `hz` None and no newest sample. `matched` stays, as the writer stays announced, so `serve` reads it
+    `silent`. A topic with no writer in that frame, as before the first `poll()`, counts by its script as before.
 
 The `thread` keyword is a ruling of `skeleton` step 3: the spec gave no way to start the clock without the thread.
 Cost: one extra keyword argument outside the `Observer` protocol.
@@ -804,7 +815,7 @@ The bench per distribution (R1007, [ADR-110](../docs/decisions/ADR-110-a-bench-o
 - `programs.py` imports the standard library, `roslurk.model` and `roslurk.stale`. It reads no file: `host.read_proc`
   does, and imports `programs.ascii_text`.
 - `sources.py` imports `roslurk.address` and `roslurk.dds_config` at its top, and `roslurk.dds_observer` only inside
-  `open_observer`. It is the only module that imports `roslurk.dds_observer`.
+  `open_observer`; from R1073, `roslurk.fake_observer` too, for a demo word. It is the only module that imports `roslurk.dds_observer`.
 - No module imports `rclpy` or any ROS Python package.
 
 ## Code Style
@@ -889,6 +900,7 @@ Rules:
 | R925 | **Keep the right program** (`release`). `LocalPrograms` SHALL read only the participants `Processes.local` names, each once while it stays in the graph, and SHALL keep a program only by the check of Design: the announced process name's last path part equals that of `argv[0]`, or its first 15 characters equal `comm`; with no process name, unchecked. | F925, F810 | built, passing (F925, F810) 2026-11-30 |
 | R926 | **Program words and the cut** (`release`). A kept program's `argv` SHALL hold the program words, or every word only with `cmdline`, and `argv` and `exe` SHALL each be cut to 512 characters joined by one space, the cut word ending with `...`. | F926 | built, passing (F926) 2026-11-30 |
 | R927 | **Fake programs** (`release`). The fake observer's `processes.read(pid)` SHALL answer the scenario's `programs` entry of `pid`, and None for any other PID. | F927 | built, passing (F927) 2026-11-30 |
+| R1071 | **Fake host, loop and ended writers** (`release`). The fake observer SHALL name the scenario's host, SHALL read `ended` inside the loop, and SHALL report a scripted topic whose writers all belong to ended processes with no rate and no new sample, as Design says. | F1071, F14, F303 | built, passing (F1071, F14, F303) 2026-12-01 |
 | R608 | Tap spec (`groundwork`). If the ROS type of a wanted topic's `TapSpec` differs from the ROS type its open tap was opened for, then the DDS observer SHALL drop that tap and open one of the new type in the same poll. A change of `selected` alone SHALL keep the open tap and its counts. | F607 | built, passing (F607) 2026-11-26 |
 | R964 | Kept claims (`release`). If more than 4096 `ros_discovery_info` samples are kept, then the DDS observer SHALL drop the longest-kept samples of participants that are not alive until 4096 remain, and SHALL NOT drop the sample of an alive participant ([ADR-109](../docs/decisions/ADR-109-bounded-claims-and-sightings.md)). | F962 | built, passing (F962) 2026-11-30 |
 | R1001 | Readers match by name (`distros`). The reader on `ros_discovery_info` and each tap reader of the type with no field SHALL announce no XTypes type, so that Cyclone matches it with a writer by topic name and type name alone. If the binding keeps its type information where `name_matched_reader` does not find it, then the reader SHALL be a plain one and the process SHALL log one warning ([ADR-111](../docs/decisions/ADR-111-readers-announce-no-type.md)). | S1001, S1002, S1003, S1009, F1009 | built, passing on all six distributions (2026-11-30). Before the change S1001 to S1003 failed on Kilted: no Fast DDS node name, 0 matched writers |
@@ -935,6 +947,7 @@ Tests:
 | F925 | participants on `fake-host` and on `robot`, with and without a PID and a process name; `read` tables of facts | `Processes.local`; `program_of`; a `LocalPrograms` over three snapshots | `local` holds only for `fake-host` with a PID. Kept: name `talker` with `argv[0]` `/opt/x/talker`; name `python3` with `argv` `/usr/bin/python3 /opt/l` and `comm` `l`; name `/opt/x/talker` with `argv[0]` `talker`; name `a_very_long_process` with `comm` `a_very_long_pro`; no name with `argv[0]` `/usr/bin/bash`. Not kept: name `talker` with `argv[0]` `/usr/bin/bash` and `comm` `bash`; facts None; facts with `comm` alone. `read` ran once per local id over two equal snapshots, never for `robot` or a missing PID, and again for an id that left and came back | R925 |
 | F926 | `argv` lists: a C++ talker with `--ros-args -r x`; `/usr/bin/python3 /opt/l --ros-args`; `python3 -m x`; `/opt/pythonista/run secret`; empty; long words | `program_words`, plain and with `cmdline`; `bounded` | `("/opt/x/talker",)`; the interpreter and `/opt/l`; `("python3",)`; `("/opt/pythonista/run",)`; `()`; with `cmdline` every word. A 600-character word gives 509 characters and `...`; two 300-character words give the first and 208 of the second with `...`; 510 and 1 characters stay whole (512); 511 and 5 give the first alone | R926 |
 | F927 | `tests/fixtures/scenario_inspect.json` | `FakeObserver(...).processes.read` of PIDs 1002, 1001 and 1003; `with_local` of the first frame's snapshot with those processes | the talker's facts; the listener's with `comm` `listener`; None. The section holds the talker (`argv` its path alone) and the listener (`/usr/bin/python3` and the script, not `--ros-args`), and not `/robot/viz`, whose PID runs `bash` | R927, R925, R926 |
+| F1071 | a scenario with `host` `demo-host`, `loop_seconds` 10, a writer of `/scan` and of `/diag` in PID 7 that ends at 4 s, a second writer of `/diag` in PID 8, and taps of both at 10 Hz; a fake clock | `poll`; `set_taps`; `tap_report` at 2, 5 and 11 s; `processes` | `host` `demo-host`; at 2 s both counting; at 5 s `/scan` with `hz` None, no newest sample and `matched` 1, `/diag` counting; PID 7 not alive at 5 s and alive at 11 s; at 11 s `/scan` counting again | R1071 |
 | F612 | messages with no node, one node with no endpoint, one node and two nodes, each packed with 16-byte and with 24-byte Gids; `tests/fixtures/discovery_info_humble.cdr` | `ParticipantEntitiesInfo.deserialize`, then `claims_of` | the same owner GUID and the same claims from both sizes; from the file the node `/costmap_node` with 17 endpoint GUIDs of 16 bytes that share the participant's first 12 | R609 |
 | F962 | 4100 kept samples, GUIDs 0 to 4099 in that order; the alive set {0, 1, 4099} | `keep_claim` of GUID 2 again, then `prune_claims` with the limit 4096; then with the limit 4; then 5 alive samples and the limit 4 | 4096 samples: GUIDs 3 to 6 are gone and 2 is the newest; then 0, 1, 4099 and 2 remain; then all 5 stay | R964 |
 | F1006 | `RANGE_XML` | parse it | no `Interfaces` element; `AllowMulticast` `false`; `ParticipantIndex` `none`; one peer, `localhost`; `InitialLocatorPruneDelay` `inf` and `SPDPInterval` `1 s` | R1005 |

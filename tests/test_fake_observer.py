@@ -1,3 +1,5 @@
+import json
+
 from roslurk.fake_observer import FakeObserver
 from roslurk.observer import TapSpec
 
@@ -49,3 +51,33 @@ def test_f303_fake_taps_follow_the_script_on_the_clock(fixtures_dir):
     clock.now = 110.0
     nobody = observer.tap_report().taps["/nobody"]
     assert (nobody.matched, nobody.received, nobody.hz) == (1, 0, None)
+
+
+def test_f1071_an_ended_process_runs_again_each_loop_and_its_topic_sends_nothing_meanwhile(tmp_path):
+    string = "std_msgs/msg/String"
+    path = tmp_path / "scenario.json"
+    path.write_text(json.dumps({"host": "demo-host", "loop_seconds": 10, "ended": {"7": 4}, "frames": [
+        {"at": 0, "nodes": [{"name": "/lidar", "pid": 7, "pubs": {"/scan": string, "/diag": string}, "subs": {}},
+                            {"name": "/manager", "pid": 8, "pubs": {"/diag": string}, "subs": {}}]}],
+        "taps": {"/scan": {"hz": 10, "size": 8}, "/diag": {"hz": 10, "size": 8}}}))
+    clock = Clock()
+    observer = FakeObserver(path, clock=clock)
+    assert observer.processes.host == "demo-host"
+    observer.start(lambda graph: None, thread=False)
+    observer.poll()
+    observer.set_taps({"/scan": TapSpec(string), "/diag": TapSpec(string)})
+
+    def at(seconds):
+        clock.now = 100.0 + seconds
+        observer.poll()
+        return observer.tap_report()
+
+    report = at(2)
+    assert report.taps["/scan"].hz == report.taps["/diag"].hz == 10.0
+    report = at(5)
+    assert not observer.processes.alive(7) and observer.processes.alive(8)
+    scan = report.taps["/scan"]
+    assert (scan.hz, scan.matched, "/scan" in report.newest) == (None, 1, False)
+    assert report.taps["/diag"].hz == 10.0  # Its second writer still runs.
+    report = at(11)
+    assert observer.processes.alive(7) and report.taps["/scan"].hz == 10.0

@@ -1212,10 +1212,10 @@ is what `pixi install` does.
 | `tools/check_dist.py` | `Layout`, `LAYOUTS`, `problems(names, kind, index_html)`, `read_archive(path)` and `check_dist(folder)`: the allow-lists of R904 |
 | `tools/publish_snapshot.py` | `tree_problems(repo, home, host)`, `identity_problems(repo)`, `snapshot_commit(repo, remote, version)`, `publish(repo, remote, push, tag)` and `main`: the public commit of R987 |
 | `tools/demo_systems.py` | `Node`, `Process`, `System`, `systems(faults)`, `child_env`, `discovery_server`, `run_process` and `main`: the mock systems of R989 |
-| `tools/promo.py` | `Scene`, `SCENES`, `busy_domains`, `record`, `encode`, `contact_sheet` and `main`: the recorder of R990 |
+| `tools/promo.py` | `Scene`, `SCENES`, `THEMES`, `busy_domains`, `media`, `record`, `encode`, `contact_sheet`, `arguments` and `main`: the recorder of R990 and R1092 |
 | `web/promo/redact.ts` | `machineFacts`, `rulesOf`, `redact`, `leaks`, `unredactAddress`, `pruneScan` and `scanText`: the privacy filter of R990 |
-| `web/promo/stage.ts`, `terminal.ts`, `scenes.spec.ts`, `playwright.config.ts` | The filter on the page's traffic, the caption bar, the pointer and the frames; the terminal page; one Playwright scene per GIF (R990) |
-| `docs/media/*.gif` | The GIFs the README shows, one per scene (R990) |
+| `web/promo/stage.ts`, `terminal.ts`, `scenes.spec.ts`, `playwright.config.ts` | The filter on the page's traffic, the caption bar, the pointer, the frames and the colours of each theme (`COLOURS`); the terminal page; one Playwright scene per GIF (R990, R1092) |
+| `docs/media/*.gif`, `docs/media/dark/*.gif` | The light GIFs the README shows, one per scene (R990), and the dark set of the same scenes (R1092) |
 | `tools/build_notices.py` | `npm_components`, `ros_components`, `licence_of_text`, `notices` and `main`: writes `THIRD_PARTY_NOTICES.md` (R906) |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | The three licence files of R905 and R906 |
 | `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md` | The public files of R910 |
@@ -1252,8 +1252,9 @@ hook writes the mapping into `build_data["force_include"]`, which also takes fil
 
 | File | Allowed paths | Required |
 |---|---|---|
-| wheel | `roslurk/*.py`, `roslurk/ros_msgs.json.gz`, `roslurk/web/index.html`, `roslurk/web/assets/*`, `INFO/METADATA`, `INFO/WHEEL`, `INFO/RECORD`, `INFO/entry_points.txt`, `INFO/licenses/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md}` | `roslurk/web/index.html`, each `assets/` file that `index.html` names, one `roslurk/web/assets/elk-worker.min-*.js`, the three licence files, `roslurk/ros_msgs.json.gz`, the modules `__init__.py`, `cli.py` and `server.py`, and the four `INFO` files |
-| sdist | `ROOT/PKG-INFO`, `ROOT/pyproject.toml`, `ROOT/README.md`, `ROOT/hatch_build.py`, `ROOT/.gitignore`, `ROOT/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md}`, `ROOT/src/roslurk/*.py`, `ROOT/src/roslurk/ros_msgs.json.gz`, `ROOT/web/dist/index.html`, `ROOT/web/dist/assets/*` | the same files at their sdist paths, with `PKG-INFO`, `pyproject.toml`, `README.md` and `hatch_build.py` in place of the `INFO` files. `.gitignore` is allowed and not required |
+| wheel | `roslurk/*.py`, `roslurk/ros_msgs.json.gz`, from R1075 `roslurk/demo/turtlesim.json`, `roslurk/demo/amr.json` and `roslurk/demo/samples/*.cdr`, `roslurk/web/index.html`, `roslurk/web/assets/*`, `INFO/METADATA`, `INFO/WHEEL`, `INFO/RECORD`, `INFO/entry_points.txt`, `INFO/licenses/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md}` | `roslurk/web/index.html`, each `assets/` file that `index.html` names, one `roslurk/web/assets/elk-worker.min-*.js`, from R1052 one
+`roslurk/web/assets/FONT-*.woff2` for each of the six font files of [SPEC-web.md](SPEC-web.md), the three licence files, `roslurk/ros_msgs.json.gz`, from R1075 `roslurk/demo/turtlesim.json` and `roslurk/demo/amr.json`, the modules `__init__.py`, `cli.py` and `server.py`, and the four `INFO` files |
+| sdist | `ROOT/PKG-INFO`, `ROOT/pyproject.toml`, `ROOT/README.md`, `ROOT/hatch_build.py`, `ROOT/.gitignore`, `ROOT/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md}`, `ROOT/src/roslurk/*.py`, `ROOT/src/roslurk/ros_msgs.json.gz`, `ROOT/src/roslurk/demo/...` as in the wheel, `ROOT/web/dist/index.html`, `ROOT/web/dist/assets/*` | the same files at their sdist paths, with `PKG-INFO`, `pyproject.toml`, `README.md` and `hatch_build.py` in place of the `INFO` files. `.gitignore` is allowed and not required |
 
 The sdist allow-list in `pyproject.toml` stays `only-include = ["src"]`. hatchling adds `pyproject.toml`,
 `hatch_build.py`, `.gitignore` and the licence files by itself; the hook adds the page. The allow-list also names
@@ -1263,8 +1264,8 @@ The sdist allow-list in `pyproject.toml` stays `only-include = ["src"]`. hatchli
 
 - `LICENSE` is the Apache-2.0 text, byte for byte (SHA-256
   `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`).
-- `pyproject.toml`: `license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT"`, the licences of every
-  file in the wheel, and `license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]`. The build backend is
+- `pyproject.toml`: `license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"`, the
+  licences of every file in the wheel (`OFL-1.1` from R1052: the page's two fonts), and `license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]`. The build backend is
   `hatchling>=1.27`, the first with PEP 639.
 - `NOTICE` names the product, the holder line "Copyright 2026 The roslurk authors", the notices file, and the two
   runtime dependencies that pip installs and the wheel does not hold.
@@ -1274,10 +1275,11 @@ The sdist allow-list in `pyproject.toml` stays `only-include = ["src"]`. hatchli
 | Part | Read from | Rule |
 |---|---|---|
 | The npm components | every entry of `web/package-lock.json` with no `dev` flag | name, version and declared licence from the lock file; the source from `repository` of the package's own `package.json`, and the lock file's `resolved` URL |
+| The fonts (from R1052) | `FONTS` in the script, and each font's licence text in `web/src/fonts/` | one row each in the page's table, as an npm component: the package the files were copied from, its version and declared licence, the package's repository and its npm file; the copyright lines of its licence text. A line that starts with the OFL's term `Copyright Holder` is no copyright line. The OFL text holds the MIT phrase, so `licence_of_text` tries OFL-1.1 first |
 | An npm copyright line | the package's licence file in `web/node_modules` | each line that starts with `Copyright`, `(c)` or the copyright sign, as written; none found: "copyright the package's authors" |
 | A dual licence | `CHOSEN` in the script | `elkjs`: EPL-2.0. A declared licence with ` OR ` and no entry stops the script |
 | The message packages | the package names of the types in `ros_msgs.json.gz` | from the database's `packages` (R1006 in [SPEC-web.md](SPEC-web.md)): the version in each distribution, written as `4.9.2 (Humble); 5.3.8 (Jazzy)` with equal versions joined; the licence names, which must be the same in every distribution; the newest distribution's `repository` or `website` URL when given, and always `https://index.ros.org/p/PKG/`; "copyright the package's authors". Before `distros` these came from the `msgdb` environment's `package.xml` files |
-| The licence texts | the npm licence files, and `LICENSE` for Apache-2.0 | one section per distinct text. Two texts are one when they are equal after the copyright lines and a title line are left out, the case is folded and everything but letters and digits is dropped. A text that `licence_of_text` cannot name stops the script |
+| The licence texts | the npm licence files, the fonts' licence texts, and `LICENSE` for Apache-2.0 | one section per distinct text. Two texts are one when they are equal after the copyright lines and a title line are left out, the case is folded and everything but letters and digits is dropped. A text that `licence_of_text` cannot name stops the script |
 | `elkjs` | a fixed paragraph | it is distributed under EPL-2.0, unmodified, as `assets/elk-worker.min-*.js` and inside the main script; its source is `https://github.com/kieler/elkjs` at the tag of its version, compiled from `https://github.com/eclipse-elk/elk` |
 
 The file is the same bytes for the same inputs. It is committed, and the wheel and the sdist carry it as a licence
@@ -1378,9 +1380,9 @@ command line, cut to 512 characters, in the snapshot it prints from
 |---|---|---|---|
 | R901 | **Version.** When `roslurk --version` runs, roslurk SHALL print `roslurk X.Y.Z` on standard output, with the version of the installed distribution, and exit 0 | F901 | built, passing |
 | R903 | **Page in the wheel.** A standard wheel SHALL hold the built page as `roslurk/web`, and an sdist SHALL hold it as `web/dist`. If `web/dist/index.html` is missing, then a standard build SHALL fail. An editable build SHALL add no page and SHALL NOT need one | F903; the build check | built, passing (2026-11-30; Verification of `release`) |
-| R904 | **Nothing else.** `tools/check_dist.py` SHALL exit 1 when the wheel or the sdist lacks a required file or holds a path outside its allow-list | F904; the build check | built, passing (2026-11-30) |
+| R904 | **Nothing else.** `tools/check_dist.py` SHALL exit 1 when the wheel or the sdist lacks a required file or holds a path outside its allow-list | F904; the build check | built, passing (2026-11-30); the six font files required from R1052, 2026-12-01 |
 | R905 | **Licence files.** `LICENSE` SHALL be the unmodified Apache-2.0 text. `pyproject.toml` SHALL name the licence of the whole wheel as one SPDX expression, and SHALL list `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` as licence files | F905 | built, passing (2026-11-30) |
-| R906 | **Notices.** `THIRD_PARTY_NOTICES.md` SHALL name every production package of `web/package-lock.json` and every package of the message database, each with its version, its licence and its source; SHALL hold each distinct licence text once; and SHALL say that `elkjs` is distributed under EPL-2.0, with its source | F906 | built, passing (2026-11-30): 34 npm packages, 40 message packages, 5 texts, 44 810 bytes; `pixi run -e msgdb notices` wrote the same SHA-256 twice. Open: the upstream licence files of the message packages (Task 193) |
+| R906 | **Notices.** `THIRD_PARTY_NOTICES.md` SHALL name every production package of `web/package-lock.json`, from R1052 each font the page ships, and every package of the message database, each with its version, its licence and its source; SHALL hold each distinct licence text once; and SHALL say that `elkjs` is distributed under EPL-2.0, with its source | F906 | built, passing (2026-11-30): 34 npm packages, 40 message packages, 5 texts, 44 810 bytes; `pixi run -e msgdb notices` wrote the same SHA-256 twice. Open: the upstream licence files of the message packages (Task 193) |
 | R907 | **README.** The README's first section SHALL be `Install`, with the `pip`, `pipx` and `uvx` lines, the Python version and the `cyclonedds` note for Linux aarch64. It SHALL hold no relative link; an image names a file of the tree by its path (R992). It SHALL state that roslurk is not affiliated with or endorsed by Open Robotics | F907, F150 | built, passing (2026-11-30); `twine check --strict` renders it. Not seen on PyPI yet (Task 191) |
 | R1008 | **Distributions in the README** (`distros`). The README SHALL hold a section `Supported ROS 2 distributions` with one table row per distribution (Humble, Iron, Jazzy, Kilted, Lyrical, Rolling) and RMW vendor (Fast DDS, Cyclone DDS), the date of the measurement, what is not supported (`rmw_zenoh`, Connext, a Discovery Server) and the command that runs the checks again. A paragraph that names `ROS_AUTOMATIC_DISCOVERY_RANGE` SHALL also name Humble's `ROS_LOCALHOST_ONLY` | F1008 | built, passing (F1008) 2026-11-30 |
 | R908 | **Build task.** `pixi run -e release build` SHALL build the page, the sdist and, from the sdist, the wheel; run `tools/check_dist.py` and `twine check`; and fail when one of them fails | the build check, the install check | built; both checks pass (Verification of `release`, 2026-11-30) |
@@ -1394,10 +1396,10 @@ command line, cut to 512 characters, in the snapshot it prints from
 |---|---|---|---|---|
 | F901 | the installed distribution of the test environment | `main(["--version"])` | `SystemExit` with code 0; standard output is `roslurk ` plus `importlib.metadata.version("roslurk")` and a newline; the number equals the `version` of `pyproject.toml`; standard error is empty. Then, with `metadata.version` replaced by one that raises `PackageNotFoundError`: `roslurk unknown`, code 0 | R901 |
 | F903 | a temp root, first with no `web/dist`, then with `web/dist/index.html` | `page_files(root, target, version)` for the three rows of the table above; `PageHook(root, ..., "wheel").initialize("standard", build_data)` | `PageMissing` for both standard builds while the page is missing, and its text names `pixi run web-build`; `{}` for the editable build both times; then the two mappings; `initialize` adds the mapping to `build_data["force_include"]` and keeps what was there; `pyproject.toml` registers the custom hook | R903 |
-| F904 | name lists of a good wheel and a good sdist | `problems` on each; then with one path removed (`index.html`, an asset `index.html` names, the worker, `NOTICE`, the database, `server.py`) or added (a `.map` file in `assets/` is allowed; `tests/test_cli.py`, `dds.json`, `web/node_modules/react/index.js`, `src/roslurk/web/index.html`, a folder inside `assets/`, a screenshot, `.claude/settings.json` are not) | no problem for the good lists; `KIND: missing: PATH` or `KIND: not allowed: PATH` for each bad one | R904 |
+| F904 | name lists of a good wheel and a good sdist | `problems` on each; then with one path removed (`index.html`, an asset `index.html` names, the worker, from R1052 a font file, `NOTICE`, the database, `server.py`) or added (a `.map` file in `assets/` is allowed; `tests/test_cli.py`, `dds.json`, `web/node_modules/react/index.js`, `src/roslurk/web/index.html`, a folder inside `assets/`, a screenshot, `.claude/settings.json` are not) | no problem for the good lists; `KIND: missing: PATH` or `KIND: not allowed: PATH` for each bad one | R904 |
 | F904, the files | a temp folder with a wheel of the good names and an sdist with one stray `dds.json` | `read_archive`; `check_dist(folder)`; then with the wheel deleted | the wheel's kind, names and `index.html`; return 1 with the `not allowed` line and `check_dist: 1 problem`, all ASCII; return 1 with `expected one wheel and one sdist` | R904 |
 | F905 | the repository | read `LICENSE` and `pyproject.toml` | the SHA-256 above; `license` is the expression above; each `license-files` entry is a file; no `License ::` classifier; `requires` asks for `hatchling>=1.27` | R905 |
-| F906 | the repository | read `THIRD_PARTY_NOTICES.md`, the lock file and the database | a row with the name and the version of each of the lock file's production packages; a row with the name of each package of the database's types, and its version where the database lists one; the package count, also in `NOTICE`; the sentence on `elkjs` and EPL-2.0 with both source URLs; one `text` block each for MIT, ISC, BSD-3-Clause, EPL-2.0 and Apache-2.0, which are the five terms of the `license` expression; `licence_of_text` names the five texts and returns `None` for another text | R906 |
+| F906 | the repository | read `THIRD_PARTY_NOTICES.md`, the lock file and the database | a row with the name and the version of each of the lock file's production packages; a row with the name of each package of the database's types, and its version where the database lists one; the package count, also in `NOTICE`; the sentence on `elkjs` and EPL-2.0 with both source URLs; a row for `@fontsource/inter` and `@fontsource/ibm-plex-sans` 5.3.0 (from R1052); one `text` block each for MIT, ISC, BSD-3-Clause, EPL-2.0, Apache-2.0 and, from R1052, OFL-1.1, which are the six terms of the `license` expression; `licence_of_text` names the six texts and returns `None` for another text | R906 |
 | F906, the generator | a temp `web` folder with a lock file of two production packages and one `dev` package, their licence files and `package.json`; a temp `share` with two `package.xml`; a small database | `npm_components`, `ros_components`, `notices` | the two production packages with their versions, declared licences, sources and copyright lines; the two message packages, a doubled licence tag once; one MIT block for two wordings of the MIT text; the same text twice. `SystemExit` for a version that differs from the database's, for an unknown text, and for a dual licence with no choice | R906 |
 | F907 | `README.md` | read it | the first `## ` heading is `Install`; that section holds `pip install roslurk`, `pipx run roslurk`, `uvx roslurk`, `Python 3.12`, `Linux`, `aarch64`, `### From source` and `pixi install`; every Markdown link target and every `src` or `href` starts with `https://`, `http://` or `#`; every image target is the path of a file of the tree; each link into the repository names a file with `blob/main/` or a folder with `tree/main/`, and that path exists; the file ends with the Open Robotics sentence, and links `LICENSE` and the notices; it links `CONTRIBUTING.md` and no `START-HERE` | R907 |
 | F1008 | the README | read the section `Supported ROS 2 distributions`; read every paragraph outside a code block | a row for each of the six distributions with Fast DDS and one with Cyclone DDS; a date; the words `rmw_zenoh`, `Connext`, `Discovery Server`, both localhost variables and `pixi run test-distro`; no paragraph names the range variable without `ROS_LOCALHOST_ONLY` | R1008 |
@@ -1432,7 +1434,7 @@ Run by the builder on 2026-11-30, on Linux x86_64 with Python 3.12, hatchling 1.
 | The install check, `--version` | `roslurk --version`, from a folder outside the checkout, in a new virtual environment with the wheel | `roslurk 0.1.0`, exit 0 |
 | The install check, `ls` | `roslurk ls /demo --from .../tests/fixtures/snapshot_small.json` | `NODES 2`, `/demo/listener` and `/demo/talker`, exit 0 |
 | The install check, `serve` | `roslurk serve --source fake:.../tests/fixtures/scenario_small.json --port 8791` | the ready line; `GET /` gives 392 bytes equal to the built `index.html`; the script, the style file and the worker file each answer 200 with the built file's bytes; Ctrl-C exits 0; no listener is left on 8791 |
-| The metadata | `METADATA` of the wheel | `Metadata-Version: 2.5`, `License-Expression: Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT`, three `License-File` lines. PyPI's upload code lists 2.5 among the versions it accepts (`warehouse/forklift/metadata.py`, read 2026-11-30) |
+| The metadata | `METADATA` of the wheel | `Metadata-Version: 2.5`, `License-Expression: Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT` (from R1052 `AND OFL-1.1`), three `License-File` lines. PyPI's upload code lists 2.5 among the versions it accepts (`warehouse/forklift/metadata.py`, read 2026-11-30) |
 
 The build and the install check were run again on the last commit of the packaging half; the sizes are from that
 run. The suites the workflows run passed on the checkout: `pixi run test` 269 passed, `pixi run web-test` 129
@@ -1562,7 +1564,16 @@ holds an exclusive lock on FILE while a scene's systems run, and `--max-load N` 
 recorder refuses a scene when a DDS process already holds the first participant port of a domain it needs.
 
 The scenes are `graph`, `inspect`, `search`, `doctor`, `timeline`, `scan` and `cli`. A scene adds three things to
-the page: a caption bar under it, a pointer that follows the mouse with a ripple on a click, and the filter. Chrome captures
+the page: a caption bar under it, a pointer that follows the mouse with a ripple on a click, and the filter.
+
+The `graph` scene, the README's first GIF, adds a camera as well, on the owner's request of 2026-12-01 to open on
+the whole tool and then show each part. It lays the page out 1800 CSS px wide and shrinks it into the frame with a
+CSS transform on `#root`, so the whole page shows and its status bar reads whole. It then moves that transform, half
+a second a move, and Chrome draws the text again at each new scale. The caption bar and the pointer sit outside
+`#root` and keep their size. The scene runs on `amr`: it opens on the whole page, its 19 node cards fitted, the topic
+table on and Inspect on `/joint_states`; it moves in on `sick_scan`, where a row lights `/scan` and its readers; on
+the table, where `type:sensor_msgs` leaves 4 of 37 rows; on the live message and its definition; and back out to the
+whole page. Chrome captures
 2 device px per CSS px, and the caption bar and the terminal page use JetBrains Mono from the `demo` environment, under
 a family name of the recorder's own (R993, [ADR-128](../docs/decisions/ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md)). The
 `cli` scene runs `roslurk scan`, `roslurk --on ADDR` and `roslurk doctor --on ADDR`, and replays their text in a page
@@ -1601,8 +1612,8 @@ address of a clicked row.
 | R988 | **Time budgets on a runner.** Each fast test named `test_cNNN` SHALL multiply its time budget by the fixture `budget_scale`, which is 1 or the number in `ROSLURK_BUDGET_SCALE`. The CI workflow and the publish workflow SHALL set the variable to 3 for the fast tests. A plain `pixi run test` keeps each budget as its spec states it ([ADR-120](../docs/decisions/ADR-120-time-budgets-scale-on-a-ci-runner.md)) | F988 | built, passing (F988) 2026-11-30 |
 | R989 | **Mock systems.** `tools/demo_systems.py`, run as `pixi run -e demo demo [SYSTEM ...]`, SHALL start `rclpy` nodes that stand for six systems and stop them all on Ctrl-C: `amr` on the base domain (41), `cell` on base + 1, `fleet` on base + 2, `pendant` on base + 1 with Cyclone DDS bound to `lo`, `hil` on base + 3 with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, and `sorter` on base + 4, whose processes SHALL run Fast DDS as clients of a Discovery Server that the command starts on UDP port 11845. Every process of `cell` SHALL run Cyclone DDS. No child SHALL get a discovery variable of the calling shell. A system without `--faults` SHALL hold no duplicate node name, no topic with two types, no reliable reader of a best-effort writer, and no client without a server except in `pendant`. `--faults` SHALL add a reliable reader of `/scan` to `amr`, a second `/object_detector` to `cell` and a second type on `/amr_03/odometry/filtered` to `fleet`. A child that a signal ends SHALL leave the others running; a child that exits with an error SHALL stop them all. The command SHALL refuse a system on domain 0, 71 to 73 or 77. `--list` SHALL print the systems and start nothing | F989; a run by hand | built, passing (F989) 2026-11-30. By hand, with `--faults --base-domain 51`, since another session's systems held domains 41 and 42: `roslurk scan` printed `dds:51:IFACE` (8 processes, multicast and probe), `dds:52:IFACE` (8), `dds:52:lo` (1, probe), `dds:53:IFACE` (12), `dds:54:lo` (5, probe), `unread: dds:55 is held by` four processes, the `discovery server:` line with UDP ports 7411 and 11845, and the `not checked:` line. `roslurk --on dds:52` read 11 nodes, `--on dds:52:lo` 13 (the pendant and the cell: every local process answers on `lo`), `--on dds:54:lo` 5 and `--on dds:54` none. `doctor` reported `reliability /scan` on 51 and `duplicate /object_detector` on 52; the page listed `types /amr_03/odometry/filtered` on 53 |
 | R990 | **Promo recorder.** `pixi run -e demo promo [SCENE ...]` SHALL, for each scene of Design, start the scene's mock systems and `roslurk serve`, run the scene on the real page, stop every process it started and write `docs/media/SCENE.gif` of at most 4 MB. It SHALL refuse a scene when a DDS process already runs on a domain the scene needs. Every `/api/*` answer and WebSocket message that reaches the recorded page, and every line of the `cli` scene, SHALL pass the filter of Design; a payload that holds a real value after the filter SHALL stop the scene, and no GIF is written. The README SHALL show one GIF per scene, each by its path `docs/media/SCENE.gif` (R992) with an alt text of 8 words or more, the `graph` GIF before the first heading; each path SHALL name a file of the tree, and the GIFs SHALL weigh at most 24 MB together | F990, W990; the recording by hand | built, passing (F990, W990) 2026-11-30. Recorded by hand with `--base-domain 51 --lock FILE`, at a load average of 9 to 16: seven GIFs of 960 x 600 px at 12 frames per second, 15.6 to 20.2 s each, 0.21 to 2.0 MB, 5.7 MB in sum. In each page scene, 70 to 98 % of the frames came within 50 ms of the frame before, so the load did not starve the capture. The builder read a contact sheet and eight full-size frames of each GIF: no host name, user name, home path, real interface name or address. Open: the owner's look (Task 262) |
-| R992 | **README images.** The README SHALL name each image by its path in the repository, such as `docs/media/graph.gif`, and SHALL hold no `raw.githubusercontent.com` URL: GitHub draws a path in a private repository too, and a full URL into the public repository draws nothing until that repository is public. A build SHALL set the package's description to the README with each such path replaced by `https://raw.githubusercontent.com/mn297/roslurk/main/PATH`, and the sdist SHALL hold `README.md`. `tools/check_dist.py` SHALL report each image of a built archive's description whose target is no `https://` URL | F992; the build by hand | built, passing (F992) 2026-12-01. `pixi run -e release build`: `check_dist: 0 problems`, `twine check` passed, and `METADATA` and `PKG-INFO` each held 7 images, all with the full URL. Before this the owner saw no image on the README of either private repository. Not seen: the README as GitHub draws it, and the page on PyPI (Task 191) |
-| R993 | **Sharp GIFs.** `promo` SHALL capture the frames at 2 device px per CSS px and SHALL write each GIF at least 1400 px wide. The caption bar and the terminal page SHALL use JetBrains Mono from the `demo` environment, and a recording SHALL stop when the page has not loaded it. The recorder SHALL leave the fonts of roslurk's own page as they are ([ADR-128](../docs/decisions/ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md)) | F993; the recording by hand | built, passing (F993) 2026-12-01. Recorded by hand with `--base-domain 51`: seven GIFs of 1600 x 1000 px at 12 frames per second, 0.36 to 3.9 MB, 10.8 MB in sum. Frames of 2400 x 1500 px; in `graph` 96 % came within 50 ms of the frame before. Open: the owner's look (Task 262) |
+| R992 | **README images.** The README SHALL name each image by its path in the repository, such as `docs/media/graph.gif`, and SHALL hold no `raw.githubusercontent.com` URL: GitHub draws a path in a private repository too, and a full URL into the public repository draws nothing until that repository is public. A build SHALL set the package's description to the README with each such path replaced by `https://raw.githubusercontent.com/mn297/roslurk/main/PATH`, and the sdist SHALL hold `README.md`. `tools/check_dist.py` SHALL report each image of a built archive's description whose target is no `https://` URL | F992; the build by hand | built, passing (F992) 2026-12-01. `pixi run -e release build`: `check_dist: 0 problems`, `twine check` passed, and `METADATA` and `PKG-INFO` each held 7 images, all with the full URL. Before this the owner saw no image on the README of either private repository. Not seen: the README as GitHub draws it, and the page on PyPI (Task 191) R1090 adds four badges as `<img>` tags from img.shields.io: they are no Markdown images, so this row does not reach them |
+| R993 | **Sharp GIFs.** `promo` SHALL capture the frames at 2 device px per CSS px and SHALL write each GIF at least 1400 px wide. The caption bar and the terminal page SHALL use JetBrains Mono from the `demo` environment, and a recording SHALL stop when the page has not loaded it. The recorder SHALL leave the fonts of roslurk's own page as they are ([ADR-128](../docs/decisions/ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md)) | F993; the recording by hand | built, passing (F993) 2026-12-01. Recorded again by hand on 2026-12-01 with `--base-domain 51`, in the look of ADR-134 and in both themes (R1092): seven GIFs a theme, 1600 x 1000 px, 14.8 to 21.7 s, at 12 frames per second but the dark `graph` at 10. Light 0.54 to 3.89 MB, 10.5 MB in sum; dark 0.50 to 3.70 MB, 10.7 MB in sum. `graph`, `scan` and `cli` come from the page built at 21:10, the other four from the page built at 20:25. The builder viewed three frames or more of each GIF and one full-size frame of each camera stop of `graph`: text sharp at every zoom. Open: the owner's look (Task 262) |
 | R994 | **Browser first.** The README's Install section SHALL hold, after the `pip install` line and before every other way to run roslurk, a section `Open it in a browser` with `roslurk serve`, the URL to open, `uvx roslurk serve`, `--on` and the `ssh -L` line for a robot. That section SHALL show no output of a command, and a block of output anywhere in the README SHALL NOT directly follow a block of commands: GitHub draws both as the same grey box | F994 | built, passing (F994) 2026-12-01 |
 
 | ID | Setup | Action | Expected | R |
@@ -1649,6 +1660,146 @@ R1030 to R1036 of [SPEC-web.md](SPEC-web.md). The rulings are
 | ID | Setup | Action | Expected | R |
 |---|---|---|---|---|
 | F1037 | `README.md`; the changelog's first entry; `SECURITY.md` | read the section "What the scan sends, and what it cannot hear", the section "Look at the graph in a browser", the first entry and `SECURITY.md` | the scan section holds `physical interface`, `ROS_DOMAIN_ID`, `--passive` and `subscribes to no topic`; the browser section holds `while the scan runs` and `Rows from a scan`; the README holds `roslurk scan --json --stream`; the entry holds `--stream`, `physical interface` and `while the scan runs`; `SECURITY.md` holds `physical interface` and `scan --passive` | R1037 |
+
+### Demo network (R1072 to R1076, `release`)
+
+Specified 2026-12-01 on the owner's rulings ([docs/research/polish.md](../docs/research/polish.md), section 4): the
+demo is a fake scenario shaped like the `amr` mock robot, not a recording; it shows in the page of a plain
+`roslurk serve`, with no flag; nobody may take it for a live system. Added the same day by the owner: a second demo,
+turtlesim, comes first, since every ROS 2 beginner has seen its graph; the AMR stays, for the doctor's findings and
+the timeline. The rulings are [ADR-138](../docs/decisions/ADR-138-a-demo-address-plays-a-bundled-mock-robot.md) and
+[ADR-139](../docs/decisions/ADR-139-turtlesim-types-in-the-built-in-set.md), proposed. The page's rows and mark are
+R1077 and R1078 of [SPEC-web.md](SPEC-web.md); turtlesim's types in the built-in set are R1079 there; the scenario
+keys the demos need are R1070 of [SPEC-snapshot.md](SPEC-snapshot.md) and R1071 of
+[SPEC-observer.md](SPEC-observer.md).
+
+**The words (R1072).** Two more addresses, beside the DDS forms, in `DEMOS` of `address.py`:
+
+| Word | Plays |
+|---|---|
+| `demo` | turtlesim: `/turtlesim` and `/teleop_turtle`, the turtle driven in a circle |
+| `demo-amr` | the `amr` mock robot with its two wiring faults and its story |
+
+`parse_address(word)` returns `Address(word, -1, ())`, and `format_address` prints the word back. Only these two
+bare words are addresses: `DEMO`, `demo:1`, `demo:amr` and `dds:demo` stay bad. The word has a hyphen, not a colon,
+so it needs no escape in a URL and reads as one name. `exclusive_key` of a demo is its word, which no other address
+has: a page on `dds:0` stays open while another page opens a demo, and the two demos open side by side. `env_text`
+raises `ValueError` for a demo, `WORD is a mock robot built into roslurk; no shell joins it`, so `roslurk env demo`
+exits 2 and `GET /api/env?on=demo` answers 400.
+
+**The opener (R1073).** `sources.open_observer` of a demo word returns a `FakeObserver` on its bundled file,
+`roslurk/demo/turtlesim.json` or `roslurk/demo/amr.json` (`DEMO_SCENARIOS`). It opens no DDS participant and sends
+nothing on any network. So every command that reads a live graph by `--on` takes the words: `roslurk --on demo`, `ls`,
+`show`, `doctor`, `graph`, `path`, `dump`, `watch`, `wait` and `serve --on demo`. Their snapshots carry the fake
+source, so the command line names it `fake`. A page of `serve` that names a demo gets it through the same opener.
+`serve --source fake:FILE` gives a demo word to that opener too and every other address to FILE, so the browser tests
+open the bundled demos beside their own scenario. A replay (`serve --from`) opens no other address, and refuses a
+demo as it refuses any.
+
+**The scenarios (R1074).** One source of truth: `tools/demo_scenario.py` builds both from tables of the `System`,
+`Process` and `Node` records of `tools/demo_systems.py`: turtlesim from its own `TURTLESIM` table, the AMR from
+`amr(faults=True)`, the mock network's own. `python -m tools.demo_scenario` writes `src/roslurk/demo/turtlesim.json`,
+`amr.json` and turtlesim's samples; `pixi run -e demo python -m tools.demo_scenario --samples` also writes the AMR's
+samples, which needs `rclpy`. Every process runs on the host `demo-host`.
+
+| Part | Rule, both |
+|---|---|
+| Nodes | Every node of the table, with its process: `pid` 1001 plus the process's index, `process` its name |
+| Topics | Each publisher and subscriber, its type as `pkg/msg/Name`, its QoS: `default` reliable volatile, `sensor` best_effort volatile, `latched` reliable transient_local |
+| Services and actions | Each served service under `services`. Each action server writes `ACTION/_action/feedback` as `pkg/action/X_FeedbackMessage`; each action client reads it |
+| Left out | Service clients, which a scenario cannot script; `/rosout`, `/parameter_events` and the parameter services, as in every scenario |
+| Taps | One per topic whose writers send at a rate above 0: `hz` the sum of the writers' rates, a sample file `samples/SYSTEM_TOPIC.cdr` (`/odometry/filtered` of the AMR is `samples/amr_odometry_filtered.cdr`), `type_hash` the Jazzy hash of the built-in database |
+
+| Part | Turtlesim (`demo`) |
+|---|---|
+| Graph | As `ros2 node info` lists the real Jazzy turtlesim 1.8.4 and `turtle_teleop_key`: `/turtlesim` in `turtlesim_node` reads `/turtle1/cmd_vel` (`geometry_msgs/msg/Twist`), writes `/turtle1/pose` (`turtlesim/msg/Pose`) and `/turtle1/color_sensor` (`turtlesim/msg/Color`), serves `/clear`, `/reset` (`std_srvs/srv/Empty`), `/spawn`, `/kill`, `/turtle1/set_pen`, `/turtle1/teleport_absolute` and `/turtle1/teleport_relative`, and the action `/turtle1/rotate_absolute` (`turtlesim/action/RotateAbsolute`); `/teleop_turtle` in `turtle_teleop_key` writes `/turtle1/cmd_vel` and is the action's client. Every endpoint reliable, volatile |
+| Rates | `/turtle1/pose` and `/turtle1/color_sensor` 62.5 Hz, as measured. `/turtle1/cmd_vel` 1 Hz: the real teleop sends only on a key press; the demo drives as the tutorial's `ros2 topic pub --rate 1` does |
+| Samples | Written by the tool itself, as `rclpy` serializes them (little-endian CDR, padded to 4 bytes): one lap of a circle at 2.0 m/s and 1.8 rad/s from turtlesim's start `(5.544445, 5.544445)`, as 218 poses at 62.5 Hz in one file (`split` 24); a `Twist` of `linear.x` 2.0 and `angular.z` 1.8; a `Color` of turtlesim's default background `(69, 86, 255)` |
+| Story | None: one frame, `loop_seconds` null, a clean doctor |
+
+| Part | AMR (`demo-amr`) |
+|---|---|
+| Graph | Every node of `amr(faults=True)`. The lifecycle topics `*/transition_event` are left out: each sends one message at start, which a tap never reads, so each would add a `silent` finding |
+| Samples | The `filled` message of `demo_systems` for the type, serialized by `rclpy`: the bytes the mock's publisher sends, but with every header stamp 0 |
+| Story | A frame at 0 s: every node, the lidar driver `sick_scan_xd` in PID 1001. `ended`: PID 1001 at 40 s. A frame at 60 s: the lidar driver in a new process, the next free PID. `loop_seconds` 90 |
+| Faults | `/scan_logger` reads `/scan` reliable while `/sick_scan` writes it best effort: the doctor error `reliability`. `/hmi/battery_monitor` reads `/hmi/battery_state` while `/battery_state` has no reader: the doctor info `near-name` |
+
+What a person sees in the AMR on its loop: at 0 s the full robot, rates on its rows, a message on a click, and the two
+doctor findings. At 40 s the lidar driver's node reads stale and `/scan` goes `silent` (the page's own check). At
+60 s the timeline gets the restart's mark. At 90 s the loop starts again, with one more mark.
+
+**The wheel (R1075).** The wheel holds `roslurk/demo/turtlesim.json`, `roslurk/demo/amr.json` and every
+`roslurk/demo/samples/*.cdr`; the sdist holds them under `src/roslurk/demo/`. `tools/check_dist.py` reports an archive
+without one of the two scenarios and allows the samples.
+
+**README (R1076).** The README says how to open the demos in the page, and gives `roslurk --on demo` as a command that
+works with no robot.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1072 | **The demo words.** `parse_address` SHALL read the bare words `demo` and `demo-amr` as demo addresses and `format_address` SHALL print them back; `exclusive_key` SHALL give each a key no other address has; `env_text` SHALL refuse them with `ValueError` | F1072 | built, passing (F1072) 2026-12-01 |
+| R1073 | **The demos' observers.** `sources.open_observer` of a demo word SHALL return a `FakeObserver` on its bundled scenario and SHALL open no DDS participant; every command that takes `--on` SHALL take the words; the opener of `serve` SHALL open them for a page, with `--source dds` and with `--source fake:FILE` | F1073 | built, passing (F1073) 2026-12-01 |
+| R1074 | **The bundled scenarios.** `src/roslurk/demo/turtlesim.json`, `amr.json` and turtlesim's samples SHALL equal what `tools/demo_scenario.py` writes from its tables, by the tables of Design; every sample file a scenario names SHALL exist | F1074 | built, passing (F1074) 2026-12-01 |
+| R1075 | **The demos in the wheel.** The wheel and the sdist SHALL carry both scenarios and their samples, and `tools/check_dist.py` SHALL report an archive that lacks a scenario | F1075, F904 | built, passing (F1075, F904) 2026-12-01 |
+| R1076 | **README.** The README SHALL say how to open the demos in the page and SHALL give `roslurk --on demo` | F1076 | built, passing (F1076) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1072 | none | `parse_address` of `demo`, `demo-amr`, `DEMO`, `demo:1`, `dds:demo`, `demo:amr`, `demo-`; `format_address` of each word's address; `exclusive_key` of `dds:0` to `dds:232` and of both words; `main(["env", WORD])` for each | the two demo addresses; five `ValueError`s; the words; 235 distinct keys; exit 2 and the refusal on standard error | R1072 |
+| F1073 | none | `sources.open_observer` of each word; `main(["doctor", "--on", "demo"])` and `--on demo-amr`; a `serve` app whose opener is that of `--source dds`, with a page that names `demo` | a `FakeObserver` on `turtlesim.json`, then on `amr.json`; exit 0 with no finding; exit 1 with the `reliability` and `near-name` findings; the page gets a snapshot of `/teleop_turtle` and `/turtlesim` on `demo-host` | R1073 |
+| F1074 | the bundled files | `scenario_texts()` and `turtle_samples()` against the files; `cdr` of a Pose, a Color and a Twist; `frames`, `taps` and `diagnose` of each scenario | equal texts and bytes; the bytes `rclpy` gave on Jazzy for the same three messages; turtlesim: no finding, 218 distinct poses at 62.5 Hz; the AMR: every sample file starts with a CDR header, two frames at 0 and 60 s, `ended` of PID 1001 at 40 s, `loop_seconds` 90, `demo-host`, the lidar driver in PID 1001 then 1010, the two findings of Design and no other | R1074 |
+| F1075 | the good wheel and sdist of F904 | `problems` with `turtlesim.json`, then `amr.json`, taken out; with a turtlesim sample added; with a stray `demo/notes.txt` and `demo/samples/deep/x.cdr` | `missing: .../demo/NAME.json`; no problem; `not allowed` for each stray file | R1075 |
+| F1076 | `README.md` | read it | it holds `roslurk --on demo` and the demo rows' words | R1076 |
+
+### The README's badges (R1090, `release`)
+
+Specified 2026-12-01 on the owner's word: a line of badges under the title, as the README of ruff has
+([ADR-140](../docs/decisions/ADR-140-readme-badges-are-no-images-of-the-tree.md), proposed). The four badges, in
+order: the version on PyPI, the Python versions, the licence as the fixed text `Apache-2.0`, and the state of the `CI`
+workflow. The licence badge is fixed text because PyPI's licence field holds the whole expression of `pyproject.toml`,
+with the licences of the bundled parts.
+
+A badge is an `<img>` inside an `<a>`, not a Markdown image. So R990 and R992 keep their rule for every Markdown
+image: each is a GIF of the tree, and the build aims it at its raw URL. The CI badge links to the workflow's file,
+because R907 lets a link into the repository name only a file or a folder of the tree.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1090 | **Badges.** The README SHALL hold, directly under its title, one `<p>` with four badges: `PyPI version`, `Python versions`, `License: Apache-2.0` and `CI status`. Each SHALL be an `<a>` around an `<img>` from `https://img.shields.io/` with that alt text, and SHALL link to the project's page on PyPI or to a file of the repository. No badge SHALL be a Markdown image, and the README SHALL hold no other `<img>` | F1090 | built, passing (F1090) 2026-12-01. Not checked: that the four badges draw, which needs the package on PyPI and the public repository |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1090 | `README.md` | read it up to the first `</p>` | it starts with the title, then the `<p>`; the four alt texts in order; every `src` under `https://img.shields.io/`; every `href` under the PyPI page or the repository; no `![` before the `</p>` and no `<img` after it | R1090 |
+
+### A light and a dark set of GIFs (R1092, `release`)
+
+Specified 2026-12-01 on the owner's ruling: from 0.2.0 the README shows light GIFs, and a dark set of the same scenes
+stays beside them for use elsewhere ([ADR-141](../docs/decisions/ADR-141-light-readme-gifs-and-a-dark-set.md),
+proposed). `pixi run -e demo promo --theme light` (the default) writes `docs/media/SCENE.gif`, the set the README
+shows, so R990, R992 and R993 hold for it as before. `--theme dark` writes `docs/media/dark/SCENE.gif`.
+
+The theme reaches every part of a frame. Each recorded page opens with `theme=light` or `theme=dark` in its URL, so
+the page does not follow Chrome's scheme alone; Chrome gets the same scheme. The caption bar and the terminal page of
+the `cli` scene take the colours of the theme:
+
+| Part | Light: the page's `light` token | Dark: the colours of ADR-128 |
+|---|---|---|
+| Caption bar, terminal ground | `--bg` `#f5f5f4` | `#14161a`, terminal `#0d1117` |
+| The bar's top line | `--box-border` `#d0d0cd` | `#2a2f3a` |
+| Caption, terminal text and command | `--text` `#1a1a19` (16.0:1 on the ground) | `#f1f3f5`, text `#c9d1d9`, command `#f0f6fc` |
+| Step count, terminal note | `--text-muted` `#63635f` (5.5:1) | `#8b949e` |
+| Prompt | `#1a7f37` (4.7:1); the page's `--state-live` `#2da44e` gives 3.0:1 | `#3fb950` |
+
+The frames and contact sheets of each theme stay apart in `build/promo/THEME/` and `build/promo/sheets/THEME/`. The
+sdist takes only `src` and `README.md`, and the wheel only the package, so neither set adds to a built file.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1092 | **A light and a dark set.** `promo` SHALL take `--theme light` or `--theme dark`, `light` by default. It SHALL open each recorded page with that `theme` in the URL and draw the caption bar and the terminal page in that theme's colours of Design. A light recording SHALL write `docs/media/SCENE.gif`, the set the README shows; a dark one SHALL write `docs/media/dark/SCENE.gif`. `docs/media/dark/` SHALL hold one GIF per scene and no other, each of at most 4 MB and at least 1400 px wide, at most 24 MB together | F1092; the recording by hand | built, passing (F1092) 2026-12-01. Every scene recorded in each theme (R993); the builder viewed three frames or more of each GIF. `pixi run -e release build`: `check_dist: 0 problems`, `twine check` passed; the sdist (1 141 917 bytes) and the wheel (1 143 559 bytes) hold no file of `docs/`, and the description names the 7 light GIFs by raw URL |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| F1092 | `docs/media/dark/`, `tools/promo.py`, `web/promo/scenes.spec.ts` | list the dark GIFs, read each one's header, size and width; parse no option, then `--theme dark`, then `--theme sepia`; read the scenes | one `GIF89a` per scene and no other, each at most 4 MB and at least 1400 px wide, at most 24 MB together; `light` into `docs/media/`, `dark` into `docs/media/dark/`, `sepia` refused; the scenes' URLs carry `theme=${RUN.theme}` | R1092 |
 
 ### Import boundaries
 

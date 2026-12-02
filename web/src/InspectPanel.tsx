@@ -132,7 +132,7 @@ function ServiceFold({ item }: { item: NamedType }) {
 function Services({ name, items, types }: { name: string; items: NamedType[]; types: boolean }) {
   if (items.length === 0) return null
   return (
-    <Block name={name}>
+    <Block name={name} wide>
       {items.map((item) =>
         types ? (
           <ServiceFold key={item.name} item={item} />

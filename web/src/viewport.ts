@@ -32,3 +32,39 @@ export function startZoom(graph: { x: number; y: number; width: number; height: 
   const zoom = MIN_TEXT_PX / TEXT_PX
   return { zoom, x: MARGIN_PX - graph.x * zoom, y: MARGIN_PX - graph.y * zoom }
 }
+
+type Box = { x: number; y: number; width: number; height: number }
+
+/**
+ * Give the viewport that keeps one card at its place on the screen when a new layout moves the cards.
+ *
+ * `before` and `after` hold the page rectangles of the cards of the old and of the new layout, in flow px, and `window`
+ * the size of the canvas in screen px. The card held is `acted`, the element a person just clicked, when both layouts
+ * hold it; else `selected` when the old layout shows it in the window; else the card of both layouts whose centre was
+ * nearest the window's centre. Null when no card is in both layouts.
+ */
+export function heldViewport(
+  viewport: Viewport, window: { width: number; height: number },
+  before: ReadonlyMap<string, Box>, after: ReadonlyMap<string, Box>, acted: string | null, selected: string | null,
+): Viewport | null {
+  const { x, y, zoom } = viewport
+  const seen = { x: -x / zoom, y: -y / zoom, width: window.width / zoom, height: window.height / zoom }
+  const centre = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  const shows = (box: Box) =>
+    box.x < seen.x + seen.width && box.x + box.width > seen.x && box.y < seen.y + seen.height && box.y + box.height > seen.y
+  const both = (id: string | null): id is string => id !== null && before.has(id) && after.has(id)
+  let held = both(acted) ? acted : both(selected) && shows(before.get(selected)!) ? selected : null
+  if (held === null) {
+    const middle = centre(seen)
+    let nearest = Infinity
+    for (const [id, box] of before) {
+      const at = centre(box)
+      const far = Math.hypot(at.x - middle.x, at.y - middle.y)
+      if (after.has(id) && far < nearest) [nearest, held] = [far, id]
+    }
+  }
+  if (held === null) return null
+  const from = before.get(held)!
+  const to = after.get(held)!
+  return { x: x - (to.x - from.x) * zoom, y: y - (to.y - from.y) * zoom, zoom }
+}

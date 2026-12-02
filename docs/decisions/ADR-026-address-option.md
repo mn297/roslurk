@@ -1,7 +1,8 @@
 # ADR-026: One option `--on ADDR` replaces `--domain` and `--iface`; a bare number is a domain
 
 ## Status
-Accepted
+Accepted. Amended by [ADR-138](ADR-138-a-demo-address-plays-a-bundled-mock-robot.md): the bare words `demo` and
+`demo-amr` are two more addresses, roslurk's bundled mock robots.
 
 ## Date
 2026-11-20

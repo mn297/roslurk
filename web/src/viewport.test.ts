@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { startZoom } from './viewport'
+import { heldViewport, startZoom } from './viewport'
 
 const WINDOW = { width: 1600, height: 900 } // px, the canvas of W215
 
@@ -26,4 +26,24 @@ test('W215 a graph whose fit keeps 10 px text is shown whole at the fit scale, a
   const placed = startZoom({ x: 300, y: 40, width: 1000, height: 500 }, WINDOW)
   expect(placed.x + 300 * placed.zoom).toBeCloseTo((1600 - 1000 * 1.25) / 2)
   expect(placed.y + 40 * placed.zoom).toBeCloseTo((900 - 500 * 1.25) / 2)
+})
+
+test('W1094 a new layout moves the view with the selected card, else with the card nearest the centre', () => {
+  const box = (x: number, y: number) => ({ x, y, width: 200, height: 100 })
+  const window = { width: 1000, height: 600 }
+  const view = { x: -100, y: -50, zoom: 2 } // shows flow x 50 to 550 and y 25 to 325
+  const before = new Map([['a', box(100, 100)], ['b', box(280, 150)], ['far', box(5000, 100)], ['gone', box(260, 130)]])
+  const after = new Map([['a', box(400, 700)], ['b', box(290, 120)], ['far', box(5100, 100)], ['new', box(0, 0)]])
+
+  // The selected card moved by (300, 600) flow px: the view moves by that times the zoom, so the card stays on screen.
+  expect(heldViewport(view, window, before, after, null, 'a')).toEqual({ x: -700, y: -1250, zoom: 2 })
+  // With no selection the view holds `b`, the nearest to the window's centre (300, 175) that is in both layouts; `gone` is nearer but left.
+  expect(heldViewport(view, window, before, after, null, null)).toEqual({ x: -120, y: 10, zoom: 2 })
+  // A selected card outside the window, a selected topic and a card of one layout only do not hold the view: `b` does.
+  for (const selected of ['far', 'topic:/chatter', 'gone', 'new']) expect(heldViewport(view, window, before, after, null, selected)).toEqual({ x: -120, y: 10, zoom: 2 })
+  // The element a person just clicked holds the view before the selection does, and outside the window too.
+  expect(heldViewport(view, window, before, after, 'far', 'a')).toEqual({ x: -300, y: -50, zoom: 2 })
+  expect(heldViewport(view, window, before, after, 'gone', 'a')).toEqual({ x: -700, y: -1250, zoom: 2 })
+  // No card in both layouts: nothing to hold.
+  expect(heldViewport(view, window, new Map([['gone', box(0, 0)]]), after, null, null)).toBeNull()
 })

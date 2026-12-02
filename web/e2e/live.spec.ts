@@ -12,7 +12,7 @@ test('B1 the page draws the graph the server sends', async ({ page }) => {
   expect((await hook(page))!.cards).toBeGreaterThanOrEqual(5)
 })
 
-test('B2 a node comes and goes without a reload, and the viewport stays', async ({ page }) => {
+test('B2 a node comes and goes without a reload, and the zoom stays', async ({ page }) => {
   await page.goto(SMALL)
   await cardDrawn(page)
   const before = await hook(page)
@@ -23,7 +23,9 @@ test('B2 a node comes and goes without a reload, and the viewport stays', async 
   const after = await hook(page)
   expect(after!.loadedAt).toBe(before!.loadedAt)
   expect(after!.seq).toBeGreaterThan(before!.seq)
-  expect(await viewportTransform(page)).toBe(transform)
+  // The view may move with the card it holds (R1094, checked by B1094); it never zooms by itself.
+  const scale = (text: string) => /scale\(([\d.]+)\)/.exec(text)![1]
+  expect(scale(await viewportTransform(page))).toBe(scale(transform))
 })
 
 test('C3 layout time of the 300-node graph opened with expand=all, the full view', async ({ page }) => {

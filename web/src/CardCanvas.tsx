@@ -12,7 +12,7 @@ import { MiniMap, ReactFlow, useReactFlow, useStoreApi } from '@xyflow/react'
 import ELK from 'elkjs/lib/elk-api'
 import workerUrl from 'elkjs/lib/elk-worker.min.js?url'
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { type CardLayout, layoutBounds } from './cardLayout'
+import { type CardLayout, layoutBounds, pageRects } from './cardLayout'
 import { layoutFor } from './tileLayout'
 import type { CardView } from './cards'
 import { Actions, LookContext, nodeTypes, type CanvasActions, type FlowNode, type Look } from './canvasNodes'
@@ -21,7 +21,7 @@ import { ArrowHeads, edgeTypes, type FlowEdge } from './LineEdge'
 import { MINIMAP_PX, MiniNode, miniColour, miniKind } from './MiniNode'
 import type { Settings } from './settings'
 import { loadedAt, patchHook } from './testHook'
-import { startZoom } from './viewport'
+import { heldViewport, startZoom } from './viewport'
 import { useStores } from './useSession'
 
 
@@ -48,6 +48,16 @@ function toFlow(view: CardView, layout: CardLayout): { nodes: FlowNode[]; edges:
   return { nodes, edges }
 }
 
+/**
+ * Give the page rectangles of what a new layout may hold in place: a view's cards and boxes, which a person reads, and
+ * `also`, the frame or box whose toggle they clicked.
+ */
+function heldRects(view: CardView, layout: CardLayout, also: string | null) {
+  const page = pageRects(view, layout)
+  const ids = [...view.cards, ...view.boxes].map(({ id }) => id)
+  return new Map([...ids, ...(also === null ? [] : [also])].flatMap((id) => (page.has(id) ? [[id, page.get(id)!] as const] : [])))
+}
+
 type Drawing = { view: CardView; seq: number; layout: CardLayout; nodes: FlowNode[]; edges: FlowEdge[] }
 type DrawProps = {
   view: CardView
@@ -56,9 +66,10 @@ type DrawProps = {
   layout: Settings['layout']
   minimap: Settings['minimapCorner'] | null // the corner of the mini-map; null draws none
   minimapSize: Settings['minimapSize']
+  toggled: { current: string | null } // the frame or box whose toggle was clicked last, until a layout is drawn
 }
 
-function DrawnCanvas({ view, seq, density, layout, minimap, minimapSize }: DrawProps) {
+function DrawnCanvas({ view, seq, density, layout, minimap, minimapSize, toggled }: DrawProps) {
   const { setViewport, setCenter, getZoom } = useReactFlow()
   const store = useStoreApi()
   const { onSelect, onWindow } = useContext(Actions)
@@ -76,13 +87,25 @@ function DrawnCanvas({ view, seq, density, layout, minimap, minimapSize }: DrawP
   const zoomed = useRef(false)
 
   useEffect(() => {
-    const stopDrawn = scheduler.onDrawn(({ job, layout }) => setDrawing({ view: job.view, seq: job.seq, layout, ...toFlow(job.view, layout) }))
+    const stopDrawn = scheduler.onDrawn(({ job, layout }) => {
+      // A new layout may move every card. The view moves with the frame whose toggle was clicked, else with the
+      // selected card, else with the card nearest its centre, so what a person looks at stays where it was on the screen.
+      const before = shown.current
+      if (before !== null && before.layout !== layout) {
+        const { transform: [x, y, zoom], width, height } = store.getState()
+        const also = toggled.current
+        toggled.current = null
+        const held = heldViewport({ x, y, zoom }, { width, height }, heldRects(before.view, before.layout, also), heldRects(job.view, layout, also), also, lights.selected())
+        if (held !== null && (held.x !== x || held.y !== y)) void setViewport(held)
+      }
+      setDrawing({ view: job.view, seq: job.seq, layout, ...toFlow(job.view, layout) })
+    })
     const stopFailed = scheduler.onFailed(({ error }) => console.error('roslurk: layout failed', error))
     return () => {
       stopDrawn()
       stopFailed()
     }
-  }, [scheduler])
+  }, [scheduler, store, setViewport, lights, toggled])
 
   useEffect(() => {
     scheduler.submit({ view, seq, density, layout })
@@ -161,7 +184,7 @@ function DrawnCanvas({ view, seq, density, layout, minimap, minimapSize }: DrawP
 // A new selection, search or hover changes classes through the light store and does not render the canvas again.
 const Canvas = memo(DrawnCanvas)
 
-type CanvasProps = DrawProps & Look & CanvasActions
+type CanvasProps = Omit<DrawProps, 'toggled'> & Look & CanvasActions
 
 /**
  * Draw the latest card view, lit by the page's light store.
@@ -171,12 +194,19 @@ type CanvasProps = DrawProps & Look & CanvasActions
  */
 export function CardCanvas(props: CanvasProps) {
   const { view, seq, density, layout, lineShape, minimap, minimapSize, onToggle, onSelect, onWindow } = props
-  const actions = useMemo(() => ({ onToggle, onSelect, onWindow }), [onToggle, onSelect, onWindow])
+  const toggled = useRef<string | null>(null)
+  const actions = useMemo(() => {
+    const toggle: typeof onToggle = (id) => {
+      toggled.current = id
+      onToggle(id)
+    }
+    return { onToggle: toggle, onSelect, onWindow }
+  }, [onToggle, onSelect, onWindow])
   const look = useMemo(() => ({ density, lineShape }), [density, lineShape])
   return (
     <Actions.Provider value={actions}>
       <LookContext.Provider value={look}>
-        <Canvas view={view} seq={seq} density={density} layout={layout} minimap={minimap} minimapSize={minimapSize} />
+        <Canvas view={view} seq={seq} density={density} layout={layout} minimap={minimap} minimapSize={minimapSize} toggled={toggled} />
       </LookContext.Provider>
     </Actions.Provider>
   )

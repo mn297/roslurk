@@ -12,9 +12,6 @@ import { card, row } from '../e2e/helpers'
 import { installOverlay, machineFilter, openStage, RUN, Stage } from './stage'
 import { clearScreen, openTerminal, printLines, runCommand, typeCommand } from './terminal'
 
-/** Find the header of the process frame that holds `nodes` ROS nodes. */
-const frameOf = (page: Page, nodes: number) => page.locator('[data-kind="frame"]').filter({ hasText: `${nodes} ROS nodes` })
-
 /** Wait until the page draws `cards` node cards and no card of an unclaimed process, so the graph is whole. */
 async function whole(page: Page, cards: number): Promise<void> {
   await expect(page.locator('[data-kind="card"][data-view-id^="node:"]')).toHaveCount(cards, { timeout: 40_000 })
@@ -37,42 +34,58 @@ async function close(stage: Stage): Promise<void> {
   await stage.finish()
 }
 
-const NO_SIDE = 'legend=false&doctorList=false' // no side column until a click opens the inspect panel
+// No side column until a click opens the inspect panel, and no topic table under the canvas: the GIFs are framed
+// without them. The page takes the set's theme from the URL, not from Chrome's colour scheme.
+const FRAMING = `legend=false&doctorList=false&table=false&theme=${RUN.theme}`
 
 test('graph', async ({ page }) => {
-  const stage = await openStage(page, `?${NO_SIDE}`, 5)
-  await whole(page, 11)
+  // The whole page first, at 1800 CSS px shrunk into the frame: the graph of a Nav2 robot fitted, the topic table on,
+  // and Inspect open on /joint_states, whose stamp changes 50 times a second. Then the camera visits each part.
+  const stage = await openStage(page, `?legend=false&doctorList=false&theme=${RUN.theme}`, 5)
+  await stage.widen(1800)
+  await whole(page, 19)
   await fitted(page)
-  await rated(page, '/joint_state_broadcaster', '/joint_states')
-  const detector = card(page, 'node:/object_detector')
-  await stage.startAt(detector)
-  await stage.zoomUntil(detector, 350)
-  await page.waitForTimeout(800)
-  await stage.caption('A live ROS 2 graph: one card per node')
+  const jointStates = page.getByRole('gridcell', { name: '/joint_states', exact: true })
+  await page.getByTestId('topic-table').getByRole('row').filter({ has: jointStates }).click()
+  await expect(page.getByTestId('inspect')).toHaveAttribute('data-panel', 'topic')
+  await expect(page.getByTestId('message')).toContainText('nanosec', { timeout: 15_000 })
+  await fitted(page)
+  await rated(page, '/sick_scan', '/scan')
+  await stage.startAt(page.locator('.react-flow__minimap'))
+  await stage.caption('A live robot on one page: graph, topics, message')
   await stage.record()
-  await stage.hold(2200)
+  await stage.hold(1500)
 
-  await stage.caption('Scroll to zoom, drag to pan')
-  await stage.wheel(170, 600)
-  await stage.dragTo(frameOf(page, 5), 330, 150)
-  await stage.hold(900)
+  await stage.caption('The graph: rest on a row to light its topic')
+  const scan = card(page, 'node:/sick_scan')
+  await stage.look(scan, await stage.scaleFor(scan, 260))
+  await stage.hover(row(page, 'node:/sick_scan', '/scan'), undefined, 600)
+  await stage.hold(1400)
 
-  await stage.caption('Rest on a row: its topic lights up')
-  await stage.hover(row(page, 'node:/joint_state_broadcaster', '/joint_states'), undefined, 800)
-  await stage.hold(2000)
+  await stage.caption('The topic table: filter by field, type:sensor_msgs')
+  await stage.look(page.getByTestId('topic-table'), 1.7, 'start')
+  await stage.click(page.getByTestId('table-filter'), undefined, 600)
+  await stage.type('type:sensor_msgs', 60)
+  await stage.glide(600, 560, 400) // off the typed text, onto the table's empty space under its rows
+  await expect(page.getByTestId('table-filter')).toHaveAttribute('data-parse', 'ok')
+  // The rows of a sensor_msgs type stay, a handful of the robot's 37 topics, and the TYPE column in view shows why.
+  await expect.poll(async () => Number((await page.getByTestId('table-count').textContent())?.split(' ')[0])).toBeLessThan(20)
+  await stage.hold(1300)
 
-  await stage.caption('Fold a process into one box')
-  await stage.click(frameOf(page, 5).getByTestId('group-toggle'), undefined, 800)
-  await expect(page.locator('[data-kind="box"]')).toHaveCount(1)
-  await stage.hold(2000)
+  await stage.caption('Inspect: the live message and its definition')
+  const message = page.getByTestId('message')
+  await stage.look(message, 1.4, 'start')
+  await stage.hover(message, { x: 150, y: 40 }, 600)
+  await stage.hold(1800)
 
-  await stage.caption('Fit: the whole cell at a glance')
-  await stage.click(page.getByTestId('fit'), undefined, 800)
+  await stage.caption('All of it live, from one command: roslurk serve')
+  await stage.glide(890, 12, 400) // an empty stretch of the status bar once the page is whole again, where it lights nothing
+  await stage.look(null)
   await close(stage)
 })
 
 test('inspect', async ({ page }) => {
-  const stage = await openStage(page, `?${NO_SIDE}`, 5)
+  const stage = await openStage(page, `?${FRAMING}`, 5)
   await whole(page, 19)
   await fitted(page)
   const scan = row(page, 'node:/sick_scan', '/scan')
@@ -109,7 +122,7 @@ test('inspect', async ({ page }) => {
 })
 
 test('search', async ({ page }) => {
-  const stage = await openStage(page, `?${NO_SIDE}`, 4)
+  const stage = await openStage(page, `?${FRAMING}`, 4)
   await whole(page, 11)
   await fitted(page)
   await rated(page, '/joint_state_broadcaster', '/joint_states')
@@ -151,7 +164,7 @@ test('doctor', async ({ page, context }) => {
   const [amr, cell, fleet] = [0, 1, 2].map((offset) => `dds:${RUN.base + offset}`)
   // Two more tabs keep `serve` reading the other two systems, so a switch of address shows a whole graph at once.
   for (const address of [amr, fleet]) await openStage(await context.newPage(), `?on=${address}`, 0)
-  const stage = await openStage(page, `?on=${cell}&legend=false`, 4)
+  const stage = await openStage(page, `?on=${cell}&legend=false&table=false&theme=${RUN.theme}`, 4)
   await page.bringToFront()
   await whole(page, 11)
   await fitted(page)
@@ -180,7 +193,7 @@ test('doctor', async ({ page, context }) => {
   await expect(page.getByTestId('inspect')).toHaveAttribute('data-panel', 'node')
   await stage.hold(2700)
 
-  await openAddress(amr, 20, 'A reliable reader of a best-effort topic')
+  await openAddress(amr, 21, 'A reliable reader of a best-effort topic')
   await expect(finding('reliability')).toBeVisible({ timeout: 20_000 })
   await stage.click(finding('reliability'), { x: 90, y: 14 }, 800)
   await expect(page.getByTestId('inspect')).toHaveAttribute('data-panel', 'topic')
@@ -193,7 +206,7 @@ test('doctor', async ({ page, context }) => {
 })
 
 test('timeline', async ({ page }) => {
-  const stage = await openStage(page, `?${NO_SIDE}`, 6)
+  const stage = await openStage(page, `?${FRAMING}`, 6)
   await whole(page, 11)
   await fitted(page)
   const camera = card(page, 'node:/camera/camera')
@@ -222,8 +235,9 @@ test('timeline', async ({ page }) => {
   await expect(camera).toHaveCount(0, { timeout: 40_000 })
   await stage.hold(1100)
 
-  await stage.caption('Click a mark: the graph before that change')
-  const mark = page.locator('[data-testid="timeline-mark"][data-kind="change"]').last()
+  // A change mark shows the graph after its change, without the camera; the stale mark shows the graph of the kill.
+  await stage.caption('Click the mark: the graph when the process ended')
+  const mark = page.locator('[data-testid="timeline-mark"][data-kind="stale"]').last()
   await stage.click(mark, undefined, 800)
   // The mark moves while the pointer aims; a click that lands beside it changes nothing, so the pointer tries again.
   for (let again = 0; again < 3 && (await page.getByTestId('state').textContent()) === 'live'; again++) {
@@ -255,7 +269,7 @@ test('scan', async ({ page, context }) => {
   // A second tab keeps `serve` reading the test rig, so the click on its row shows the whole graph at once. That tab
   // shows no list, so it starts no scan and the recorded list opens empty.
   await openStage(await context.newPage(), `?on=dds:${RUN.base + 3}:lo`, 0)
-  const stage = await openStage(page, `?on=dds:${RUN.base}&${NO_SIDE}&doctorBar=false&search=false`, 5)
+  const stage = await openStage(page, `?on=dds:${RUN.base}&${FRAMING}&doctorBar=false&search=false`, 5)
   await page.bringToFront()
   await whole(page, 19)
   await fitted(page)

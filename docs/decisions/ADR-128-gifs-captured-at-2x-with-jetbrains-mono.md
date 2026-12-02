@@ -2,7 +2,9 @@
 
 ## Status
 Proposed (builder's ruling, on the owner's request). It adds to
-[ADR-126](ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md) and replaces none of its rulings.
+[ADR-126](ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md) and replaces none of its rulings. Amended by
+[ADR-141](ADR-141-light-readme-gifs-and-a-dark-set.md): the caption bar of the light set takes the page's light ground;
+the dark set keeps the bar below.
 
 ## Date
 2026-12-01

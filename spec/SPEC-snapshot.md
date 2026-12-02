@@ -1039,6 +1039,27 @@ Synthetic identity, so that fixtures stay byte-stable:
 
 Every fake GUID starts with `010f`, so every fake participant reads as vendor `Fast DDS`.
 
+Scenario host, processes and QoS (R1070, `release`). The bundled demos (R1074 of [SPEC-cli.md](SPEC-cli.md)) need
+four facts a scenario could not say: its host, nodes that share one process, the QoS of an endpoint, and many samples
+in one file. Each is optional, so every fixture keeps its bytes.
+
+```json
+{ "host": "demo-host", "loop_seconds": 90, "frames": [ { "at": 0, "nodes": [
+  { "name": "/sick_scan", "pid": 1001, "process": "sick_scan_xd",
+    "pubs": { "/scan": { "type": "sensor_msgs/msg/LaserScan", "reliability": "best_effort" } }, "subs": {} } ] } ] }
+```
+
+- `host`, top level: the `__Hostname` of every participant; `fake-host` by default.
+- `pid`, on a node: the nodes of one frame with one `pid` share one participant. Its GUID is hex `010f0001` + `pid`
+  as 8 hex digits + `00000000` + `000001c1`, so it never equals a GUID of the node-index rule; its `__Pid` is `pid`.
+  The endpoint counter runs over the participant's nodes in frame order. Without `pid`, the node-index rule above holds.
+- `process`, on a node: the participant's `__ProcessName`; the node name without its namespace by default. The first
+  node of a participant names it.
+- A value of `pubs` or `subs` is a type name, or an object with `type`, `reliability` (`reliable` by default) and
+  `durability` (`volatile` by default).
+- `split`, on a tap script with `files`: an integer above 0. Each file then holds samples of that many bytes back to
+  back, and `taps` cuts it into them, in order: turtlesim's 218 poses travel as one file, not 218.
+
 ### Fixtures (R8)
 
 Fixtures come from one Python generator, `tools/write_fixtures.py`, and the Python and web tests read the same files
@@ -1176,6 +1197,7 @@ The shared bar is in [../CONSTRAINTS.md](../CONSTRAINTS.md). This module adds:
 | R408 | Start message. `start_json` SHALL write the compact JSON of Design (Networks messages) with keys in table order. | F409 | built, passing (F409) 2026-11-22 |
 | R409 | Refused message. `refused_json` SHALL write the compact JSON of Design (Networks messages) with keys in table order, and SHALL cut `address` to 200 characters. | F409 | built, passing (F409) 2026-11-22 |
 | R309 | Scenario taps. `scenario.taps` SHALL read the `taps` section of a scenario file by the rules in Design, and `frames` SHALL ignore it. | F307 | built, passing (F307, 2026-11-22) |
+| R1070 | **Scenario host, processes and QoS** (`release`). `scenario.frames` SHALL give each participant the scenario's `host`, SHALL join the nodes of one frame with one `pid` in one participant named by `process`, and SHALL give each endpoint the QoS its value names, and `scenario.taps` SHALL cut a `split` file into its samples, by the rules of Design; a scenario without these keys SHALL load as before. | F1070, F10, F11, F307 | built, passing (F1070, F10, F11, F307) 2026-12-01 |
 | R103 | Read back. The function `model.from_wire(text)` SHALL return the `Snapshot` that `to_wire` wrote, so that `to_wire(from_wire(text))` equals the text without its final newline. If the text is not a JSON object with `type` `"snapshot"` and a `schema` of `SNAPSHOT_READS` (R922), or if a field is missing or has the wrong shape, then `from_wire` SHALL raise `ValueError` that names what is wrong, and no other exception. | F104, F105 | built, passing. Untested gap: `RecursionError` on very deep nesting (Design) |
 | R606 | Feed (`groundwork`). `SnapshotFeed.push(raw)` SHALL return the snapshot of `raw` with the next `seq` when its content, `to_wire` with `seq` 0, differs from the last one's, and None otherwise; before the first change the last content SHALL be the empty graph's. `watch_all(observers, seconds)` SHALL run the observers at once for `seconds`, stop every one it started, and return each one's last raw graph, or None for one that delivered none. | F604, F605 | built, passing (F604, F605) 2026-11-26 |
 | R711 | **Facts** (`trace`). `changes.py` SHALL give each node, topic, service and action, and each node's link to one of them, one key made of names only and one value, by the facts table in Design | F711 | built, passing (F711) 2026-11-29 |
@@ -1218,6 +1240,7 @@ Tests:
 | F305 | the `rates` example of Design as dataclasses; a `Definitions` of `std_msgs/msg/String`; a `SampleHeader` of `/chatter` and the bytes of `chatter-0.cdr` | `rates_json`, `definitions_json`, `sample_frame` | the example text exactly; keys in table order; a frame whose first 4 bytes give `L`, whose header parses to the dataclass, and whose tail equals the file | R307 |
 | F306 | `spec/SPEC-snapshot.md` | walk the dataclass fields of `Inspect`, `Watch`, `Rates`, `Budget`, `Use`, `RateEntry`, `Definitions` and `SampleHeader`, and scan for each in backticks | every field is found | R308 |
 | F409 | the `start` and `refused` examples of Design as dataclasses; a `Refused` whose `address` is 300 characters long | `start_json`, `refused_json` | the example texts, byte for byte; the long address cut to its first 200 characters. F306 also walks `Start`, `Interface` and `Refused` | R408, R409 |
+| F1070 | a scenario with `host` `demo-host`, two nodes with `pid` 7 and `process` `container`, one node with no `pid`, a `best_effort` writer and a `transient_local` reader; a tap whose 6-byte file has `split` 2 | `frames`; `taps` | one participant for the two nodes, GUID `010f000100000007...`, `__Pid` 7, `__ProcessName` `container`, endpoint counters 1 to 3 across both nodes; the third node by the node-index rule; every `__Hostname` `demo-host`; the two endpoints with their QoS, every other one `reliable`, `volatile`; three samples of 2 bytes, in file order | R1070 |
 | F307 | `scenario_inspect.json`; `scenario_small.json` | `taps`; `frames` | six scripts: `/chatter` with 3 samples of the files' bytes and its hash, `/typed` with `matched` 0 and one 24-byte zero sample; `scenario_small.json` gives `{}`; `frames` of `scenario_inspect.json` gives one raw graph with 8 nodes | R309 |
 | F604 | a `SnapshotFeed` of the fake source; the two frames of `scenario_small.json`; the first frame with one participant property that `assemble` does not read | `push` the empty graph, frame 1, frame 1 again, the changed frame 1, frame 2, the empty graph twice | `seq` 0 and None; the snapshot of frame 1 with `seq` 1; None; None; `seq` 2 with 6 nodes; the empty snapshot with `seq` 3, then None | R606 |
 | F605 | observers that deliver given raw graphs as they start; one that raises on start | `watch_for` with 0 s; `watch_all` of three for 0.1 s; `watch_all` of a good, a failing and a third | the last graph, None for none, the empty graph when it came last; the three last graphs or None in order, within 0.25 s, all stopped; `RuntimeError`, the good one stopped, the third never started | R606 |

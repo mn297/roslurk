@@ -5,7 +5,7 @@ import { ColourRegistry, buildCards } from './cards'
 import { rowId } from './ids'
 import {
   DUPLICATE_HOLD_MS, DoctorStore, checksOn, doctorFilters, findingTarget, holdDuplicates, markedIds, nameMatches,
-  shownFindings, silentFindings, subjectKind,
+  shownFindings, silentFindings, subjectKind, topicSeverities,
 } from './doctor'
 import { DEFAULTS, type Settings } from './settings'
 import { build, cardSnapshot, clone, loadSnapshot, settingsWith } from './testFixtures'
@@ -383,4 +383,25 @@ test('W952 nameMatches answers a long name against a many-star pattern in under 
   expect(nameMatches(name, '*a'.repeat(11))).toBe(true)
   expect(nameMatches(name, '/' + '*a'.repeat(30))).toBe(true)
   expect(nameMatches('/\u{1F600}x', '/?x')).toBe(true) // one `?` takes one code point, as Python reads one character
+})
+
+test('W1059 topicSeverities maps each topic a shown finding names to its severities, most severe first', () => {
+  const findings = [
+    finding('near-name', '/joint_state', { related: ['/joint_states'] }),
+    finding('types', '/scan'),
+    finding('unclaimed', '/scan'),
+    finding('types', '/scan', { related: ['/elsewhere'] }), // a second error: once in the list; only near-name and dead-end relate
+    finding('duplicate', '/talker'),
+    finding('novel', '/odom', { severity: 'warning' }),
+  ]
+  const kinds = ['topic', 'topic', 'topic', 'topic', 'node', 'topic'] as const
+  expect(topicSeverities(findings, kinds)).toEqual(new Map([
+    ['/joint_state', ['info']], ['/joint_states', ['info']], ['/scan', ['error', 'info']], ['/odom', ['warning']],
+  ]))
+
+  const store = new DoctorStore()
+  store.set(message(findings.slice(0, 2)), 0)
+  store.setInput({ view: build(), snapshot: cardSnapshot(), filters: doctorFilters(''), settings: settingsWith({ doctorMarks: false }) })
+  expect(store.view()!.topics.get('/scan')).toEqual(['error']) // the map holds while the marks are off
+  store.stop()
 })

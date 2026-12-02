@@ -12,10 +12,10 @@ test('W405 links keep the look settings, and a settings change keeps on and syst
   expect(withPanel('?systems=1&layout=tiles', false)).toBe('?layout=tiles')
   expect(withPanel('?systems=1', false)).toBe('')
   const query = '?on=dds:77:lo&layout=tiles'
-  const settings = { ...parseSettings(query), table: true }
+  const settings = { ...parseSettings(query), table: false }
   const rewritten = new URLSearchParams(withSettings(query, settings))
   expect(rewritten.get('on')).toBe('dds:77:lo')
-  expect([rewritten.get('layout'), rewritten.get('table')]).toEqual(['tiles', 'true'])
+  expect([rewritten.get('layout'), rewritten.get('table')]).toEqual(['tiles', 'false'])
   expect(new URLSearchParams(withSettings('?systems=1', parseSettings(''))).get('systems')).toBe('1')
 })
 
@@ -45,9 +45,9 @@ test('W506 withIgnore adds a subject to the ignore list of a query once and keep
 
 test('W605 a settings change rewrites the keys of the settings table only and keeps every other key as it is', () => {
   const query = '?on=dds:77:lo&t=12.5&layout=tiles&plot=/odom.x&plot=/odom.y&systems=1&check=nosuch&density=bogus'
-  const settings: Settings = { ...parseSettings(query), table: true, layout: 'flow' }
+  const settings: Settings = { ...parseSettings(query), table: false, layout: 'flow' }
   const written = writePage(query, { settings })
-  expect(decodeURIComponent(written)).toBe('?table=true&on=dds:77:lo&t=12.5&plot=/odom.x&plot=/odom.y&systems=1&check=nosuch')
+  expect(decodeURIComponent(written)).toBe('?table=false&on=dds:77:lo&t=12.5&plot=/odom.x&plot=/odom.y&systems=1&check=nosuch')
   expect(parseSettings(written)).toEqual(settings)
   // A kept `expand`, the old form of `view`, gets `view` beside it, so the page reads the view it shows.
   const expand = writePage('?expand=none&x=1', { settings: { ...DEFAULTS } })
@@ -65,9 +65,19 @@ test('W818 `at` names the newest entry not after it, stays through a settings ch
   const entries = [at(1, 1795960921), at(2, 1795960925)]
   expect(entryAt(entries, page.at!)?.seq).toBe(1)
   expect(entryAt([...entries, at(3, 1795960925)], 1795960925)?.seq).toBe(3) // one time for two entries: the newer
-  const changed = writePage(query, { settings: { ...page.settings, table: true } })
+  const changed = writePage(query, { settings: { ...page.settings, table: false } })
   expect(readPage(changed).at).toBe(1795960923)
   expect(entryAt(entries, 1795960920)).toBeNull()
-  expect(writePage(changed, { at: null })).toBe('?layout=tiles&table=true')
+  expect(writePage(changed, { at: null })).toBe('?layout=tiles&table=false')
   expect(readPage(writePage('?layout=tiles', { at: 1795960921.5 })).at).toBe(1795960921.5)
+})
+
+test('W1062 tableFilter holds the table filter text, goes for an empty text, and stays through other writes', () => {
+  expect(readPage('?on=dds%3A71').filter).toBe('')
+  const query = writePage('?on=dds%3A71&layout=tiles', { filter: 'type:Image rate<1' })
+  expect(query).toBe('?on=dds%3A71&layout=tiles&tableFilter=type%3AImage+rate%3C1')
+  expect(readPage(query).filter).toBe('type:Image rate<1')
+  const switched = writePage(query, { on: 'dds:72', at: null, settings: { ...DEFAULTS, tableSort: 'type' } })
+  expect(readPage(switched).filter).toBe('type:Image rate<1') // an address switch keeps it
+  expect(writePage(query, { filter: '' })).toBe('?on=dds%3A71&layout=tiles')
 })

@@ -76,7 +76,7 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 
 | ADR | Decision | Status | Date |
 |---|---|---|---|
-| [026](ADR-026-address-option.md) | One option `--on ADDR` replaces `--domain` and `--iface`; a bare number is a domain | Accepted; amended by 068 | 2026-11-20 |
+| [026](ADR-026-address-option.md) | One option `--on ADDR` replaces `--domain` and `--iface`; a bare number is a domain | Accepted; amended by 068 and 138 | 2026-11-20 |
 | [027](ADR-027-no-saved-context.md) | No saved context: with no `--on`, roslurk follows `ROS_DOMAIN_ID` and `CYCLONEDDS_URI` | Accepted; amended by 060 | 2026-11-20 |
 | [028](ADR-028-exit-codes.md) | Exit codes: 0 found, 1 found nothing, 2 could not run | Accepted; amended by 072 for `doctor`, by 078, by 085 for `watch --json` and by 086 for `diff` | 2026-11-20 |
 | [029](ADR-029-ascii-output.md) | All program text is ASCII | Accepted; its sentence on names superseded by 107 (proposed) | 2026-11-20 |
@@ -162,11 +162,23 @@ Considered, Consequences. The specs in [../../spec/](../../spec/capability-map.m
 | [118](ADR-118-python-3-12-to-3-13-and-cyclonedds-11-1.md) | roslurk installs on Python 3.12 and 3.13 only, with `cyclonedds` 11.1 | Proposed (builder's ruling) | 2026-11-30 |
 | [119](ADR-119-one-public-commit-per-release.md) | The public repository gets one commit per release, made by `tools/publish_snapshot.py`, which stops on a home path, the host name or a foreign mail address | Proposed | 2026-11-30 |
 | [120](ADR-120-time-budgets-scale-on-a-ci-runner.md) | The workflows multiply the fast tests' time budgets by 3; a plain run keeps them | Proposed | 2026-11-30 |
-| [126](ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md) | A script records the README's GIFs from the real page on the mock systems; a filter in the recorder replaces this machine's names and drops the scan's other systems; the README links each GIF by an absolute raw URL | Proposed (builder's ruling) | 2026-11-30 |
+| [126](ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md) | A script records the README's GIFs from the real page on the mock systems; a filter in the recorder replaces this machine's names and drops the scan's other systems; the README links each GIF by an absolute raw URL | Proposed (builder's ruling); amended by 127 and 141 | 2026-11-30 |
 | [127](ADR-127-readme-images-by-path-full-urls-in-the-package.md) | The README names each image by its path, which GitHub draws in a private repository; the build gives the package's description full raw URLs for PyPI; replaces one ruling of 126 | Proposed (builder's ruling) | 2026-12-01 |
-| [128](ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md) | The README's GIFs are captured at 2x and drawn 1600 px wide; their captions and terminal use JetBrains Mono; adds to 126 | Proposed (builder's ruling) | 2026-12-01 |
+| [128](ADR-128-gifs-captured-at-2x-with-jetbrains-mono.md) | The README's GIFs are captured at 2x and drawn 1600 px wide; their captions and terminal use JetBrains Mono; adds to 126 | Proposed (builder's ruling); amended by 141 | 2026-12-01 |
 | [129](ADR-129-definitions-of-services-and-actions.md) | A service's and an action's parts are types of the built-in database, picked by the hash their endpoints announce; the page asks for them with `define`; amends 056, 065 and 113 | Proposed (builder's ruling) | 2026-12-01 |
 | [130](ADR-130-a-fresh-page-moves-to-a-system-with-activity.md) | A fresh page whose view stays empty for 2 s moves to the busiest system the scan found, until a click or a key; amends 066 | Proposed (builder's ruling) | 2026-12-01 |
+| [131](ADR-131-topic-table-opens-with-its-own-filter.md) | The topic table opens by default; a filter of its own hides rows, apart from the search, which lights; its height is dragged, 120 to 900 px | Proposed | 2026-12-01 |
+| [132](ADR-132-theme-setting.md) | A setting `theme` (`system`, `light`, `dark`, `sepia`, `sequoia`) and a button in the status bar; tokens hold `light-dark()` and `color-scheme` picks them; the owner's new light and dark palettes | Proposed | 2026-12-01 |
+| [133](ADR-133-a-mark-click-shows-that-marks-snapshot.md) | A click on a timeline mark shows that mark's own snapshot, the newest one too; supersedes the mark-click rule of R815 | Proposed | 2026-12-01 |
+| [134](ADR-134-one-fixed-look-from-the-look-lab.md) | The owner's look-lab picks are one fixed look, not settings: 13 px UI text, small capital headings, tabular digits, title strips, dense shaded table rows with a ground by state, a filled header | Proposed | 2026-12-01 |
+| [135](ADR-135-font-setting-and-two-shipped-fonts.md) | A setting `font` (`mono`, `inter`, `plex`, `system`) over three font variables; Inter and IBM Plex Sans ship with the page; no mono font ships, so the card widths stay; relates to 128 | Proposed | 2026-12-01 |
+| [136](ADR-136-table-direction-keys-and-row-grounds.md) | A second header click reverses the table (`tableDir`); the keys walk its rows; a `silent` row and a row the doctor names with an error or a warning take a faint ground; adds to 134 | Proposed | 2026-12-01 |
+| [137](ADR-137-table-filter-language-in-the-url.md) | The table filter takes field terms joined by "and", lives in the URL key `tableFilter`, and a cell's menu writes its terms; amends 131 | Proposed | 2026-12-01 |
+| [138](ADR-138-a-demo-address-plays-a-bundled-mock-robot.md) | The addresses `demo` (turtlesim) and `demo-amr` play mock robots from scenarios in the package, in every command; two rows under the systems list open them, and the status bar reads `not a live system`; amends 026 | Proposed | 2026-12-01 |
+| [139](ADR-139-turtlesim-types-in-the-built-in-set.md) | The built-in message set holds turtlesim's types: `turtlesim` for Humble and Jazzy, `turtlesim_msgs` for Kilted and Lyrical; adds to 113 | Proposed | 2026-12-01 |
+| [140](ADR-140-readme-badges-are-no-images-of-the-tree.md) | The README's four badges are `<img>` tags from img.shields.io, not Markdown images, so the rules for images of the tree stay; adds to 127 | Proposed | 2026-12-01 |
+| [142](ADR-142-a-new-layout-holds-the-read-card.md) | A new layout moves the view with the selected card, or the one nearest the centre, so the card a person reads stays put on the screen | Proposed | 2026-12-01 |
+| [141](ADR-141-light-readme-gifs-and-a-dark-set.md) | From 0.2.0 the README shows light GIFs in `docs/media/`, and a dark set of the same scenes stays in `docs/media/dark/`; `promo --theme light\|dark` colours the page, the caption bar and the terminal; replaces one ruling of 126, amends 128 | Proposed | 2026-12-01 |
 
 ## Distributions
 

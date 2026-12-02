@@ -32,6 +32,13 @@ const LABELS: Record<Field, Label> = {
   },
   lineShape: { text: 'Line shape', values: { ortho: 'Right angles, routed around boxes', curved: 'Curves' } },
   layout: { text: 'Layout', values: { flow: 'Follow the data flow', tiles: 'Tiles: fill the window, lines routed between them' } },
+  theme: { text: 'Theme', values: { system: 'Follow the system', light: 'Light', dark: 'Dark', sepia: 'Sepia', sequoia: 'Sequoia' } },
+  font: {
+    text: 'Font',
+    values: {
+      mono: 'The mono font, the table in Inter', inter: 'Inter', plex: 'IBM Plex Sans', system: 'The system font',
+    },
+  },
   actions: { text: 'Actions, as dashed lines' },
   infra: { text: 'Infrastructure topics, as rows with no line' },
   loose: {
@@ -73,6 +80,7 @@ const LABELS: Record<Field, Label> = {
       readers: 'Most readers first',
     },
   },
+  tableDir: { text: 'Table order', values: { natural: 'As the column sorts', reverse: 'Reversed' } },
   minimap: { text: 'Mini-map in a corner' },
   minimapCorner: {
     text: 'Mini-map corner',
@@ -102,7 +110,7 @@ const LABELS: Record<Field, Label> = {
       info: 'Info: may be normal', warning: 'Warning: certain, data may still flow', error: 'Error: this pair never delivers',
     },
   },
-  timeline: { text: 'A timeline strip with a mark per change; a click shows the graph before it' },
+  timeline: { text: 'A timeline strip with a mark per change; a click shows the graph of that mark' },
   timelineSide: { text: 'Timeline strip', values: { bottom: 'Under the graph', top: 'Over the graph' } },
   pastTint: { text: 'Tint the canvas while it shows a past graph' },
   pastNext: { text: 'In a past graph, light the cards the next change touches' },

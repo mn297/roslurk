@@ -15,7 +15,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
 
 from roslurk import host, scan, sources
-from roslurk.address import MAX_DOMAIN, Address, format_address, parse_address
+from roslurk.address import DEMOS, MAX_DOMAIN, Address, format_address, parse_address
 from roslurk.assemble import assemble
 from roslurk.changes import OPS, diff, listed
 from roslurk.doctor import CHECKS, DEFAULT_CHECKS, SEVERITIES, diagnose
@@ -94,7 +94,8 @@ FOLLOW_THROTTLE = 0.25  # s between two snapshots of `watch`, the pace at which 
 LIST_NODES = 12
 FROM_HELP = "read a saved snapshot ('-' for standard input) instead of the network"
 JSON_HELP = "print one JSON document"
-ON_HELP = "the system to watch, for example 77, 77:lo or dds:77:lo,eno1 (default: ROS_DOMAIN_ID)"
+ON_HELP = ("the system to watch, for example 77, 77:lo or dds:77:lo,eno1, or demo or demo-amr for a built-in mock "
+           "robot (default: ROS_DOMAIN_ID)")
 
 
 def _source_options(parser: argparse.ArgumentParser, top: bool, from_help: str = FROM_HELP,
@@ -281,8 +282,10 @@ def export_line(config: str) -> str:
 def env_text(address: Address, environ: Mapping[str, str]) -> str:
     """Return the `export` lines that put a shell's ROS 2 tools on the address, as `roslurk env` prints them.
 
-    Raise `ValueError` for an interface or IPv4 address this host lacks.
+    Raise `ValueError` for an interface or IPv4 address this host lacks, and for a demo, which has no domain.
     """
+    if address.transport in DEMOS:
+        raise ValueError(f"{address.transport} is a mock robot built into roslurk; no shell joins it")
     # Checked before any text is built, so `eval "$(roslurk env ...)"` changes nothing when the address is bad.
     config = sources.dds_config(address.interfaces, environ) if address.interfaces else None
     text = f"export ROS_DOMAIN_ID={address.domain}\n"
@@ -703,7 +706,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
             observer: Observer | None = FakeObserver(path)
         except (OSError, ValueError, KeyError) as error:
             raise CliError(f"cannot read the scenario {path}: {error}") from None
-        opener: Callable[[Address], Observer] = lambda address: FakeObserver(path)
+        # The bundled demos open beside the file, so a test server can show them too.
+        opener: Callable[[Address], Observer] = lambda address: (
+            sources.open_observer(address, environ) if address.transport in DEMOS else FakeObserver(path))
         address_text: str | None = server.FAKE_KEY
         label = "fake source"
     elif args.source == "dds":

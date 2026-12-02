@@ -20,7 +20,9 @@ from hatch_build import RAW, PageHook, PageMissing, ReadmeHook, absolute_images,
 from roslurk.cli import build_parser, main
 from roslurk.server import DEFAULT_WEB_DIR, default_web_dir, make_app
 from tests.helpers import ManualObserver
-from tools.build_notices import Component, licence_of_text, notices, npm_components, ros_components, versions_text
+from tools.build_notices import (
+    FONTS, Component, font_components, licence_of_text, notices, npm_components, ros_components, versions_text,
+)
 from tools.check_dist import check_dist, image_problems, problems, read_archive, read_metadata
 from tools.publish_snapshot import identity_problems, publish
 
@@ -86,7 +88,7 @@ def test_f903_the_build_hook_maps_the_page_or_refuses(tmp_path):
 def test_f905_licence_files_and_fields():
     assert hashlib.sha256((ROOT / "LICENSE").read_bytes()).hexdigest() == APACHE_SHA256
     project = PROJECT["project"]
-    assert project["license"] == "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT"
+    assert project["license"] == "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
     assert project["license-files"] == ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
     assert all((ROOT / name).is_file() for name in project["license-files"])
     assert not [c for c in project["classifiers"] if c.startswith("License ::")]
@@ -99,6 +101,10 @@ def test_f906_notices_name_every_bundled_component():
     production = {key.rpartition("node_modules/")[2]: entry["version"]
                   for key, entry in lock["packages"].items() if key and not entry.get("dev")}
     assert not [name for name, version in production.items() if f"| `{name}` | {version} |" not in text]
+    assert [name for name, *_ in FONTS] == ["@fontsource/ibm-plex-sans", "@fontsource/inter"]
+    assert not [name for name, version, *_ in FONTS if f"| `{name}` | {version} | OFL-1.1 | OFL-1.1 |" not in text]
+    fonts = font_components(ROOT / "web" / "src" / "fonts")
+    assert [c.rights[0][:25] for c in fonts] == ["Copyright 2019 IBM Corp. ", "Copyright 2016 The Inter "]
 
     database = json.loads(gzip.decompress((ROOT / "src" / "roslurk" / "ros_msgs.json.gz").read_bytes()))
     packages = sorted({ros_type.split("/")[0] for ros_type in database["types"]})
@@ -120,7 +126,9 @@ def test_f906_notices_name_every_bundled_component():
     for section in text.split("\n## Licence texts\n", 1)[1].split("\n### ")[1:]:
         heading, rest = section.split("\n", 1)
         texts[heading] = rest.split("```text\n", 1)[1].rsplit("\n```", 1)[0]
-    assert sorted(texts) == ["Apache-2.0", "BSD-3-Clause", "EPL-2.0", "ISC", "MIT"]
+    assert sorted(texts) == ["Apache-2.0", "BSD-3-Clause", "EPL-2.0", "ISC", "MIT", "OFL-1.1"]
+    # The OFL's lines that start with its term `Copyright Holder` stay in the text; they name no holder.
+    assert "Copyright Holder(s) and the Author(s)" in texts["OFL-1.1"] and len(fonts[0].rights) == 1
     assert {heading: licence_of_text(body) for heading, body in texts.items()} == {h: h for h in texts}
     assert set(PROJECT["project"]["license"].split(" AND ")) == set(texts)
     assert texts["Apache-2.0"] == (ROOT / "LICENSE").read_text().strip("\n")
@@ -192,9 +200,12 @@ def test_f906_the_generator_reads_a_lock_file_and_package_xml_files(tmp_path):
 
 INDEX_HTML = ('<script type="module" crossorigin src="/assets/index-abc.js"></script>\n'
               '<link rel="stylesheet" crossorigin href="/assets/index-abc.css">')
-PAGE_FILES = ("index.html", "assets/index-abc.js", "assets/index-abc.css", "assets/elk-worker.min-xyz.js")
+FONT_FILES = tuple(f"assets/{family}-latin-{weight}-normal-a1_B.woff2"
+                   for family in ("inter", "ibm-plex-sans") for weight in (400, 600, 700))
+PAGE_FILES = ("index.html", "assets/index-abc.js", "assets/index-abc.css", "assets/elk-worker.min-xyz.js", *FONT_FILES)
 LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
-PACKAGE_FILES = ("__init__.py", "cli.py", "server.py", "ros_msgs.json.gz")
+PACKAGE_FILES = ("__init__.py", "cli.py", "server.py", "ros_msgs.json.gz", "demo/turtlesim.json", "demo/amr.json",
+                 "demo/samples/amr_scan.cdr")
 GOOD = {
     "wheel": [
         *(f"roslurk/{name}" for name in PACKAGE_FILES),
@@ -225,6 +236,7 @@ def test_f904_check_dist_names_each_missing_and_each_stray_file(kind):
         ("/index.html", f"{page}/index.html"),
         ("/index-abc.css", f"{page}/assets/index-abc.css, which index.html names"),
         ("/elk-worker.min-xyz.js", f"{page}/assets/elk-worker.min-*.js"),
+        ("/inter-latin-600-normal-a1_B.woff2", f"{page}/assets/inter-latin-600-normal-*.woff2"),
         ("/NOTICE", f"{licences}NOTICE"),
         ("/ros_msgs.json.gz", f"{package}/ros_msgs.json.gz"),
         ("/server.py", f"{package}/server.py"),
@@ -237,6 +249,19 @@ def test_f904_check_dist_names_each_missing_and_each_stray_file(kind):
                   f"{page}/assets/deep/x.js", "docs/shots/networks/systems-dark.png", ".claude/settings.json"):
         assert problems([*good, root + stray], kind, INDEX_HTML) == [f"{kind}: not allowed: {root}{stray}"]
     assert problems([*GOOD["sdist"], "elsewhere/x.py"], "sdist", INDEX_HTML) == ["sdist: not allowed: elsewhere/x.py"]
+
+
+@pytest.mark.parametrize("kind", ["wheel", "sdist"])
+def test_f1075_check_dist_wants_both_demo_robots_and_allows_only_their_samples(kind):
+    good = GOOD[kind]
+    root, package, _, _ = PLACES[kind]
+    for name in ("turtlesim", "amr"):
+        rest = [path for path in good if not path.endswith(f"/demo/{name}.json")]
+        assert problems(rest, kind, INDEX_HTML) == [f"{kind}: missing: {package}/demo/{name}.json"]
+    assert problems([*good, f"{root}{package}/demo/samples/turtlesim_turtle1_pose.cdr"], kind, INDEX_HTML) == []
+    for stray in ("demo/notes.txt", "demo/samples/deep/x.cdr"):
+        assert problems([*good, f"{root}{package}/{stray}"], kind, INDEX_HTML) == [
+            f"{kind}: not allowed: {root}{package}/{stray}"]
 
 
 def test_f904_check_dist_reads_a_wheel_and_an_sdist(tmp_path, capsys):

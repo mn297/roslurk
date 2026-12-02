@@ -1,7 +1,8 @@
 """Write THIRD_PARTY_NOTICES.md: each component a roslurk wheel bundles, with its version, licence, source and text.
 
 Run it as `pixi run notices`, after `pixi run web-install`. The page's components are the entries of
-`web/package-lock.json` with no `dev` flag, and their licence files come from `web/node_modules`. The message
+`web/package-lock.json` with no `dev` flag, and their licence files come from `web/node_modules`; then the fonts of
+`FONTS`, whose licence texts lie beside them in `web/src/fonts`. The message
 packages are the ones whose types `src/roslurk/ros_msgs.json.gz` holds; the database also holds each package's
 version, licence names and URLs in each distribution, as `tools/build_msgdb.py` read them from its `package.xml`.
 The output is the same bytes for the same inputs. It stops on a licence text it cannot name, on a dual licence
@@ -29,17 +30,30 @@ ROS_LICENCES = {
     "BSD": None,
 }
 # One phrase that only that licence's text holds, in the form `squash` gives. Order matters: the first hit names it.
+# The OFL text also holds the MIT phrase, so OFL-1.1 comes before MIT.
 MARKERS = (
     ("EPL-2.0", "eclipsepubliclicensev20"),
     ("Apache-2.0", "apachelicenseversion20january2004"),
     ("BSD-3-Clause", "neitherthenameof"),
     ("ISC", "permissiontousecopymodifyandordistributethissoftwareforanypurposewithorwithoutfee"),
+    ("OFL-1.1", "silopenfontlicenseversion11"),
     ("MIT", "permissionisherebygrantedfreeofchargetoanypersonobtainingacopy"),
 )
-RIGHTS = re.compile(r"\s*(Copyright\b|\(c\)\s|©)")
+# A line of the OFL text starts with its term `Copyright Holder`, which names no holder.
+RIGHTS = re.compile(r"\s*(Copyright\b(?! Holder)|\(c\)\s|©)")
 TITLE = re.compile(r"[\s#]*(the\s+)?\S+\s+license(\s+\(\S+\))?\s*", re.IGNORECASE)
 NO_HOLDER = "copyright the package's authors"
 ROS_INDEX = "https://index.ros.org/p/{}/"
+# The fonts the page ships: the latin files of these npm packages, copied into web/src/fonts with each font's licence
+# text, so they are not in the lock file. Each entry: the package, its version and declared licence, the licence file,
+# and the sources an npm component gets: the package's repository and its npm file.
+FONTS = (
+    ("@fontsource/ibm-plex-sans", "5.3.0", "OFL-1.1", "LICENSE-ibm-plex-sans.txt",
+     ("https://github.com/fontsource/font-files",
+      "https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.3.0.tgz")),
+    ("@fontsource/inter", "5.3.0", "OFL-1.1", "LICENSE-inter.txt",
+     ("https://github.com/fontsource/font-files", "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz")),
+)
 ELK_SOURCE = "https://github.com/eclipse-elk/elk"
 
 
@@ -99,6 +113,16 @@ def npm_components(web: Path) -> list[Component]:
         sources = [url for url in (repository_url(package.get("repository")), entry.get("resolved")) if url]
         rights = tuple(line.strip() for line in text.splitlines() if RIGHTS.match(line))
         found.append(Component(name, entry["version"], entry["license"], tuple(sources), rights, text))
+    return found
+
+
+def font_components(folder: Path) -> list[Component]:
+    """Read each font of `FONTS` as a page component, with the copyright lines of its licence text in `folder`."""
+    found = []
+    for name, version, declared, licence_file, sources in FONTS:
+        text = (folder / licence_file).read_text(encoding="utf-8")
+        rights = tuple(line.strip() for line in text.splitlines() if RIGHTS.match(line))
+        found.append(Component(name, version, declared, sources, rights, text))
     return found
 
 
@@ -182,7 +206,9 @@ def notices(npm: list[Component], ros: list[Component], apache_text: str) -> str
         "## The page (`roslurk/web`)",
         "",
         "The page that `roslurk serve` shows is built from the npm packages below, minified into the files of",
-        "`roslurk/web/assets/`. They are the packages of `web/package-lock.json` that are not development tools.",
+        "`roslurk/web/assets/`. They are the packages of `web/package-lock.json` that are not development tools,",
+        "then the two fonts the page ships: the latin files of two `@fontsource` packages, copied into",
+        "`web/src/fonts/`.",
         "The Licence column is what the package declares. The Text column names the section below that holds the",
         "text of the package's own licence file. The copyright lines are those of that file, as written.",
         "",
@@ -252,12 +278,13 @@ def main() -> None:
         sys.exit("usage: build_notices.py OUT.md")
     root = Path(__file__).resolve().parent.parent
     npm = npm_components(root / "web")
+    fonts = font_components(root / "web" / "src" / "fonts")
     ros = ros_components(root / "src" / "roslurk" / "ros_msgs.json.gz")
-    text = notices(npm, ros, (root / "LICENSE").read_text(encoding="utf-8"))
+    text = notices(npm + fonts, ros, (root / "LICENSE").read_text(encoding="utf-8"))
     out = Path(sys.argv[1])
     out.write_text(text, encoding="utf-8")
-    print(f"{out}: {len(npm)} npm packages, {len(ros)} message packages, {text.count('```text')} licence texts, "
-          f"{len(text.encode('utf-8'))} bytes")
+    print(f"{out}: {len(npm)} npm packages, {len(fonts)} fonts, {len(ros)} message packages, "
+          f"{text.count('```text')} licence texts, {len(text.encode('utf-8'))} bytes")
 
 
 if __name__ == "__main__":

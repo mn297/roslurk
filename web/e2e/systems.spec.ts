@@ -330,3 +330,64 @@ test('B1044 a fresh page leaves an empty view for the busiest system, and stays 
   await page.waitForTimeout(4000)
   expect(query(page).get('on')).toBe('dds:5')
 })
+
+test('B1077 the two demo rows sit under the scanned rows, turtlesim first, and each opens its mock robot', async ({ page }) => {
+  await page.goto(SYSTEMS + '?systems=1')
+  const rows = page.getByTestId('systems-table').locator('[data-address]')
+  await expect(rows).toHaveCount(4, { timeout: 5000 })
+  const demos = page.getByTestId('demo-row')
+  await expect(demos).toHaveText([/^demo\s*mock turtlesim, not a live system$/, /^demo-amr\s*mock AMR, not a live system$/])
+  expect((await demos.first().boundingBox())!.y).toBeGreaterThan((await rows.last().boundingBox())!.y)
+  for (const [address, cardId] of [['demo', 'node:/turtlesim'], ['demo-amr', 'node:/sick_scan']]) {
+    await demos.getByRole('link', { name: address, exact: true }).click()
+    await expect.poll(() => query(page).get('on')).toBe(address)
+    expect(query(page).get('systems')).toBe('1')
+    await expect(page.getByTestId('status-bar').getByTestId('address')).toHaveText(address)
+    await expect(card(page, cardId)).toBeVisible({ timeout: 5000 })
+    await expect(demos).toHaveCount(2)
+    await expect(rows).toHaveCount(4)
+  }
+})
+
+test('B1078 the status bar marks each demo as not a live system, a turtle moves, and the bar keeps one line at 960 px', async ({ page }) => {
+  const bar = page.getByTestId('status-bar')
+  const oneLine = async (width: number) => {
+    for (const part of await bar.locator('> *').all()) {
+      const box = await part.boundingBox()
+      if (box !== null) expect(box.height, (await part.textContent()) ?? '').toBeLessThanOrEqual(24)
+    }
+    const fit = (await page.getByTestId('fit').boundingBox())!
+    expect(fit.x + fit.width).toBeLessThanOrEqual(width)
+  }
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const state = bar.getByTestId('state')
+  await page.goto(SYSTEMS + '?on=demo')
+  await expect(card(page, 'node:/turtlesim')).toBeVisible({ timeout: 5000 })
+  await expect(state).toHaveText('not a live system')
+  await expect(bar.getByTestId('doctor-bar')).toHaveText('doctor: clean', { timeout: 5000 })
+  await card(page, 'node:/turtlesim').locator('[data-row="/turtle1/pose"]').click()
+  const message = page.getByTestId('message')
+  await expect(message).toContainText('linear_velocity: 2', { timeout: 5000 })
+  const x = async () => (await message.locator('.roslurk-message-body').innerText()).split('\n')[0]
+  const first = await x()
+  await expect.poll(x, { timeout: 5000 }).not.toBe(first) // the turtle drives in a circle
+  await page.goto(SYSTEMS + '?on=demo-amr')
+  await expect(card(page, 'node:/sick_scan')).toBeVisible({ timeout: 5000 })
+  await expect(state).toHaveText('not a live system')
+  const [dot, connecting] = await state.evaluate((el) => {
+    const probe = document.body.appendChild(document.createElement('span'))
+    probe.style.background = 'var(--state-connecting)'
+    const colours = [getComputedStyle(el, '::before').backgroundColor, getComputedStyle(probe).backgroundColor]
+    probe.remove()
+    return colours
+  })
+  expect(dot).toBe(connecting)
+  await expect(bar.getByTestId('doctor-bar')).toHaveText('doctor: 1 error, 1 info', { timeout: 5000 })
+  await expect(card(page, 'node:/imu_driver').locator('[data-row="/imu/data"] .roslurk-row-rate')).toContainText('100', { timeout: 10_000 })
+  await oneLine(1100)
+  await card(page, 'node:/sick_scan').locator('[data-row="/scan"]').click()
+  await expect(page.getByTestId('message')).toContainText('ranges', { timeout: 5000 })
+  await oneLine(1100)
+  await page.setViewportSize({ width: 960, height: 700 })
+  await oneLine(960)
+})

@@ -5,9 +5,9 @@
  * The block reads the topic's samples through a decoding subscription, so the definition store decodes each sample
  * before the block draws it; the pick and its hash check are shared with the type block.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { checkText } from './decode'
-import { hexLines, messageJson, messageLines } from './messageView'
+import { hexLines, lineParts, messageJson, messageLines } from './messageView'
 import { Block } from './PanelBlock'
 import type { Settings } from './settings'
 import { patchHook } from './testHook'
@@ -49,7 +49,7 @@ export function MessageBlock({ topic, rosType, settings }: { topic: string; rosT
   let check = 'checking the definition'
   if (pick !== null) check = decoded && !decoded.ok ? `decode failed: ${decoded.error}` : checkText(pick, type, choice!.announced)
   return (
-    <Block name="message">
+    <Block name="message" wide>
       <div data-testid="message" className="roslurk-message">
         <div className="roslurk-message-head">
           {newest ? <span>received {newest.header.received}</span> : <span className="roslurk-muted">waiting for a message</span>}
@@ -58,7 +58,16 @@ export function MessageBlock({ topic, rosType, settings }: { topic: string; rosT
             {held ? 'resume' : 'pause'}
           </button>
         </div>
-        {lines.length > 0 && <pre className="roslurk-message-body">{lines.join('\n')}</pre>}
+        {lines.length > 0 && (
+          <pre className="roslurk-message-body">
+            {shown && decoded?.ok
+              ? lines.map((line, i) => {
+                  const [name, value] = lineParts(line, settings.msgView === 'json')
+                  return <Fragment key={i}>{i > 0 && '\n'}<span className="roslurk-message-name">{name}</span>{value}</Fragment>
+                })
+              : lines.join('\n')}
+          </pre>
+        )}
       </div>
     </Block>
   )

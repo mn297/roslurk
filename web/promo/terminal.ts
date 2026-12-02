@@ -8,21 +8,21 @@
 import type { Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import { leaks, redact, scanText } from './redact'
-import { FONT, RUN, type Filter } from './stage'
+import { COLOURS, FONT, RUN, type Filter } from './stage'
 
 /** The address the terminal page loads from; the recorder answers it, so no request leaves the machine. */
 export const TERMINAL_URL = 'http://terminal.promo.invalid/'
 
-const TERMINAL_HTML = `<!doctype html>
+const terminalHtml = (colours: (typeof COLOURS)[keyof typeof COLOURS]) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>terminal</title><style>
-  html, body { margin: 0; width: 100%; height: 100%; background: #0d1117; }
+  html, body { margin: 0; width: 100%; height: 100%; background: ${colours.screen}; }
   #screen { box-sizing: border-box; width: 100%; height: 100%; padding: 18px 26px; overflow: hidden;
-    font: 400 18px/1.4 ${FONT}, monospace; font-variant-ligatures: none; color: #c9d1d9;
+    font: 400 18px/1.4 ${FONT}, monospace; font-variant-ligatures: none; color: ${colours.text};
     white-space: pre-wrap; overflow-wrap: anywhere; }
-  .prompt { color: #3fb950; font-weight: 500; }
-  .command { color: #f0f6fc; font-weight: 500; }
-  .note { color: #8b949e; }
-  #cursor { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: #c9d1d9; }
+  .prompt { color: ${colours.prompt}; font-weight: 500; }
+  .command { color: ${colours.command}; font-weight: 500; }
+  .note { color: ${colours.note}; }
+  #cursor { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: ${colours.text}; }
 </style></head><body><div id="screen"><span id="cursor"></span></div></body></html>`
 
 /** One command as the terminal shows it, with the lines it printed. */
@@ -46,7 +46,7 @@ export function runCommand(command: string, filter: Filter): Run {
 
 /** Open the terminal page with an empty screen and a prompt. */
 export async function openTerminal(page: Page): Promise<void> {
-  await page.route(TERMINAL_URL, (route) => route.fulfill({ contentType: 'text/html', body: TERMINAL_HTML }))
+  await page.route(TERMINAL_URL, (route) => route.fulfill({ contentType: 'text/html', body: terminalHtml(COLOURS[RUN.theme]) }))
   await page.goto(TERMINAL_URL)
   await prompt(page)
 }

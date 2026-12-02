@@ -23,6 +23,25 @@ export const FRAME = { width: 1200, page: 670, bar: 80, scale: 2 } as const
 /** The family name the recorder gives its own font. No style of roslurk's page names it, so the page keeps its fonts. */
 export const FONT = 'promo-mono'
 
+/**
+ * Colour the caption bar and the terminal page of the `cli` scene to match the page's theme in each set.
+ *
+ * The light colours are the page's `light` tokens in `styles.css`: `--bg`, `--box-border`, `--text` and
+ * `--text-muted`. The prompt is a darker green than `--state-live`, which gives 3.0:1 on that ground; text needs 4.5:1.
+ */
+export const COLOURS = {
+  light: {
+    bar: '#f5f5f4', line: '#d0d0cd', caption: '#1a1a19', step: '#63635f',
+    screen: '#f5f5f4', text: '#1a1a19', command: '#1a1a19', note: '#63635f', prompt: '#1a7f37',
+  },
+  dark: {
+    bar: '#14161a', line: '#2a2f3a', caption: '#f1f3f5', step: '#8b949e',
+    screen: '#0d1117', text: '#c9d1d9', command: '#f0f6fc', note: '#8b949e', prompt: '#3fb950',
+  },
+} as const
+
+export type Theme = keyof typeof COLOURS
+
 const need = (name: string) => {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is not set; run the scenes through tools/promo.py`)
@@ -37,6 +56,12 @@ export const RUN = {
   get frames() { return need('PROMO_FRAMES') },
   /** The first DDS domain of the mock systems, where `amr` runs. */
   get base() { return Number(need('PROMO_BASE_DOMAIN')) },
+  /** The theme of the set being recorded, which the page, the caption bar and the terminal all take. */
+  get theme(): Theme {
+    const theme = need('PROMO_THEME')
+    if (!(theme in COLOURS)) throw new Error(`PROMO_THEME is ${theme}; the themes are ${Object.keys(COLOURS).join(', ')}`)
+    return theme as Theme
+  },
   /** The folder with the JetBrains Mono files. */
   get fonts() { return need('PROMO_FONTS') },
   /** The DDS domains of the mock systems; the scan's other systems never reach a frame. */
@@ -193,7 +218,7 @@ export function checkFilter(page: Page): void {
 export async function installOverlay(page: Page): Promise<void> {
   const faces = Object.entries({ 400: 'Regular', 500: 'Medium' }).map(([weight, style]) =>
     ({ weight, base64: readFileSync(join(RUN.fonts, `JetBrainsMono-${style}.ttf`)).toString('base64') }))
-  await page.addInitScript(({ bar, family, faces }) => {
+  await page.addInitScript(({ bar, family, faces, colours }) => {
     for (const { weight, base64 } of faces) {
       document.fonts.add(new FontFace(family, Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)), { weight }))
     }
@@ -207,14 +232,14 @@ export async function installOverlay(page: Page): Promise<void> {
       document.documentElement.style.setProperty('height', `calc(100% - ${bar}px)`, 'important')
       const barEl = styled(document.createElement('div'), {
         ...fixed, left: '0', right: '0', bottom: '0', height: `${bar}px`, zIndex: '2147483646', display: 'flex', alignItems: 'center',
-        padding: '0 28px', background: '#14161a', borderTop: '1px solid #2a2f3a', color: '#f1f3f5',
+        padding: '0 28px', background: colours.bar, borderTop: `1px solid ${colours.line}`, color: colours.caption,
         font: `500 25px/1.1 ${family}, monospace`, letterSpacing: '-0.02em', whiteSpace: 'nowrap',
       })
       barEl.id = 'promo-bar'
       barEl.append(document.createElement('span'))
       const step = styled(document.createElement('div'), {
         ...fixed, right: '28px', bottom: '0', height: `${bar}px`, zIndex: '2147483647', display: 'flex', alignItems: 'center',
-        color: '#8b949e', font: `400 17px ${family}, monospace`,
+        color: colours.step, font: `400 17px ${family}, monospace`,
       })
       step.id = 'promo-step'
       const pointer = styled(document.createElement('div'), {
@@ -240,7 +265,7 @@ export async function installOverlay(page: Page): Promise<void> {
     }
     if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start)
     else start()
-  }, { bar: FRAME.bar, family: FONT, faces })
+  }, { bar: FRAME.bar, family: FONT, faces, colours: COLOURS[RUN.theme] })
 }
 
 /** One recording in progress: the page, where its pointer is, and the frames taken so far. */
@@ -249,6 +274,8 @@ export class Stage {
   private step = 0
   private frames: { file: string; time: number }[] = []
   private cdp: CDPSession | null = null
+  /** The page's laid-out size in CSS px, and the shift and scale that put it in the frame; null until `widen`. */
+  private camera: { width: number; height: number; x: number; y: number; scale: number } | null = null
   readonly captions: string[] = []
 
   constructor(readonly page: Page, private readonly steps: number) {}
@@ -431,6 +458,63 @@ export class Stage {
   /** Type text into the focused field, one key at a time. */
   async type(text: string, msPerKey = 90): Promise<void> {
     await this.page.keyboard.type(text, { delay: msPerKey })
+  }
+
+  /**
+   * Lay the page out `width` CSS px wide, at the frame's shape, and shrink it into the frame, so a wide page shows whole.
+   *
+   * The page's `#root` takes the size and a CSS transform, so the page measures the wider window and lays out for it.
+   * The caption bar and the pointer sit outside `#root` and keep their size. `look` then moves this camera.
+   */
+  async widen(width: number): Promise<void> {
+    const height = Math.round((width * FRAME.page) / FRAME.width)
+    const scale = FRAME.width / width
+    await this.page.evaluate(({ width, height, scale }) => {
+      const root = document.getElementById('root')
+      if (!root) throw new Error('the page has no #root')
+      Object.assign(root.style, { width: `${width}px`, height: `${height}px`, transformOrigin: '0 0', transform: `scale(${scale})` })
+      document.body.style.overflow = 'hidden'
+    }, { width, height, scale })
+    this.camera = { width, height, x: 0, y: 0, scale }
+  }
+
+  /** Give the camera scale at which `target` is `width` frame px wide, for a part whose size depends on the graph's zoom. */
+  async scaleFor(target: Locator, width: number): Promise<number> {
+    const box = await target.boundingBox()
+    if (!box || this.camera === null) throw new Error(`the element ${target} is not on the page, or widen has not run`)
+    return (width * this.camera.scale) / box.width
+  }
+
+  /**
+   * Move the camera of `widen` in `ms` until `target` stands `scale` frame px per page px, or show the whole page.
+   *
+   * `place` puts the target's centre in the frame's centre, or its top left corner near the frame's top left corner.
+   * The page's edges never come inside the frame. Chrome draws the text again at the new scale once the move ends.
+   */
+  async look(target: Locator | null, scale = 1, place: 'centre' | 'start' = 'centre', ms = 500): Promise<void> {
+    const camera = this.camera
+    if (camera === null) throw new Error('look needs widen first')
+    let view = { x: 0, y: 0, scale: FRAME.width / camera.width }
+    if (target !== null) {
+      const box = await target.boundingBox()
+      if (!box) throw new Error(`the element ${target} is not on the page`)
+      // The box is in frame px under the camera of now; the page's own px do not move with it.
+      const left = (box.x - camera.x) / camera.scale
+      const top = (box.y - camera.y) / camera.scale
+      const [width, height] = [box.width / camera.scale, box.height / camera.scale]
+      const margin = 12 // page px between the target and the frame's edge when `place` is `start`
+      const x = place === 'centre' ? FRAME.width / 2 - scale * (left + width / 2) : margin * scale - scale * left
+      const y = place === 'centre' ? FRAME.page / 2 - scale * (top + height / 2) : margin * scale - scale * top
+      const clamp = (value: number, frame: number, page: number) => Math.min(0, Math.max(frame - scale * page, value))
+      view = { x: clamp(x, FRAME.width, camera.width), y: clamp(y, FRAME.page, camera.height), scale }
+    }
+    await this.page.evaluate(({ x, y, scale, ms }) => {
+      const root = document.getElementById('root')!
+      root.style.transition = `transform ${ms}ms cubic-bezier(0.45, 0, 0.55, 1)`
+      root.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+    }, { ...view, ms })
+    await this.page.waitForTimeout(ms + 120)
+    this.camera = { ...camera, ...view }
   }
 }
 

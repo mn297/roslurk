@@ -70,7 +70,7 @@ test('B7 the status bar names the state, the source, the counts and the selectio
   await expect(page.getByTestId('selection')).toContainText('talker')
 })
 
-const BACKGROUND = { light: 'rgb(247, 248, 250)', dark: 'rgb(20, 22, 26)' } // --bg of each scheme
+const BACKGROUND = { light: 'rgb(245, 245, 244)', dark: 'rgb(13, 16, 17)' } // --bg of each scheme
 const PAGES = [['small', SMALL], ['300', BIG]] as const
 
 for (const scheme of ['light', 'dark'] as const) {

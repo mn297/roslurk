@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { FRAME } from './stage'
+import { FRAME, RUN } from './stage'
 
 /**
  * Run the promo scenes one at a time in installed Chrome, in a window of the GIF's size.
@@ -14,9 +14,9 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: 'list',
-  // One colour scheme for the whole set. Dark: a lit line and a doctor's bar stand out most on it.
+  // Chrome's scheme matches the set's theme, which the scenes also put in the page's URL.
   use: {
-    channel: 'chrome', viewport: { width: FRAME.width, height: FRAME.page + FRAME.bar }, colorScheme: 'dark',
+    channel: 'chrome', viewport: { width: FRAME.width, height: FRAME.page + FRAME.bar }, colorScheme: RUN.theme,
     // Both are needed: with `deviceScaleFactor` alone the screencast still sends frames of 1200 x 750 px.
     deviceScaleFactor: FRAME.scale, launchOptions: { args: [`--force-device-scale-factor=${FRAME.scale}`] },
   },

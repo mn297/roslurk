@@ -134,13 +134,13 @@ export function entryAt(entries: readonly HistoryEntry[], at: number): HistoryEn
 }
 
 /**
- * Give the entry a click on a mark opens: for a change, the entry before it, the graph just before that change; for a
- * stale note, the newest entry at or before the note, the graph when the process ended. Null when there is none.
+ * Give the entry a click on a mark opens: for a change, the mark's own entry, the graph right after that change; for a
+ * stale note, the newest entry at or before the note, the graph when the process ended. Null when the history no
+ * longer holds it.
  */
-export function entryBefore(entries: readonly HistoryEntry[], mark: Mark): HistoryEntry | null {
+export function markEntry(entries: readonly HistoryEntry[], mark: Mark): HistoryEntry | null {
   if (mark.seq === null) return entryAt(entries, mark.time)
-  const i = entries.findIndex((e) => e.seq === mark.seq)
-  return i > 0 ? entries[i - 1] : null
+  return entries.find((e) => e.seq === mark.seq) ?? null
 }
 
 /**

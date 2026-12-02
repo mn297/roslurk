@@ -1,0 +1,92 @@
+{
+ "host": "demo-host",
+ "loop_seconds": null,
+ "frames": [
+  {
+   "at": 0,
+   "nodes": [
+    {
+     "name": "/turtlesim",
+     "pid": 1001,
+     "process": "turtlesim_node",
+     "pubs": {
+      "/turtle1/pose": {
+       "type": "turtlesim/msg/Pose",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/turtle1/color_sensor": {
+       "type": "turtlesim/msg/Color",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/turtle1/rotate_absolute/_action/feedback": {
+       "type": "turtlesim/action/RotateAbsolute_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/turtle1/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/clear": "std_srvs/srv/Empty",
+      "/reset": "std_srvs/srv/Empty",
+      "/spawn": "turtlesim/srv/Spawn",
+      "/kill": "turtlesim/srv/Kill",
+      "/turtle1/set_pen": "turtlesim/srv/SetPen",
+      "/turtle1/teleport_absolute": "turtlesim/srv/TeleportAbsolute",
+      "/turtle1/teleport_relative": "turtlesim/srv/TeleportRelative"
+     }
+    },
+    {
+     "name": "/teleop_turtle",
+     "pid": 1002,
+     "process": "turtle_teleop_key",
+     "pubs": {
+      "/turtle1/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/turtle1/rotate_absolute/_action/feedback": {
+       "type": "turtlesim/action/RotateAbsolute_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "taps": {
+  "/turtle1/cmd_vel": {
+   "hz": 1.0,
+   "files": [
+    "samples/turtlesim_turtle1_cmd_vel.cdr"
+   ],
+   "type_hash": "RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a"
+  },
+  "/turtle1/color_sensor": {
+   "hz": 62.5,
+   "files": [
+    "samples/turtlesim_turtle1_color_sensor.cdr"
+   ],
+   "type_hash": "RIHS01_74492579ec0d734707aede0e742ab76c55ac50d3ff917381e5163624cb657fe5"
+  },
+  "/turtle1/pose": {
+   "hz": 62.5,
+   "files": [
+    "samples/turtlesim_turtle1_pose.cdr"
+   ],
+   "split": 24,
+   "type_hash": "RIHS01_739beba26bcba6920404ba722b7b8321348512f92ea5be235c47251940dd8aa9"
+  }
+ }
+}

@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import { CHOICES, DEFAULTS, GROUPS, parseSettings, settingsQuery, type Settings } from './settings'
 
-test('W201 the defaults are the first value of each of the 57 fields', () => {
+test('W201 the defaults are the first value of each of the 60 fields', () => {
   expect(DEFAULTS).toEqual({
     view: 'full', frameBy: 'process', colourBy: 'process', linked: 'rows', lineName: 'each', lineShape: 'ortho',
-    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', focus: 'highlight', actions: true, infra: false,
+    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', theme: 'system', font: 'mono', focus: 'highlight', actions: true, infra: false,
     legend: true, showProcess: true, showCounts: true, showType: true, showQos: true, showRate: true, relNames: true,
-    shortIds: false, listNodes: true, hover: true, selectColour: true, search: true, table: false,
-    tableState: true, tableType: true, tableWriters: true, tableReaders: true, tableQos: true, tableRate: true, tableSort: 'name',
+    shortIds: false, listNodes: true, hover: true, selectColour: true, search: true, table: true,
+    tableState: true, tableType: true, tableWriters: true, tableReaders: true, tableQos: true, tableRate: true, tableSort: 'name', tableDir: 'natural',
     minimap: true, minimapCorner: 'bottom-right', minimapSize: 'medium',
     panel: true, panelWidth: 'medium', panelProcess: true, panelQos: true, panelServices: true, panelRate: true,
     panelMessage: true, panelType: true, msgView: 'tree', arrayCap: 20, panelLit: true,
@@ -48,11 +48,11 @@ test('W219 the table and mini-map fields take their valid values, ignore the res
   })
   expect(parseSettings('minimapCorner=middle&tableSort=size')).toEqual(DEFAULTS)
   const changed: Settings = {
-    ...DEFAULTS, table: true, tableState: false, tableType: false, tableWriters: false, tableReaders: false,
+    ...DEFAULTS, table: false, tableState: false, tableType: false, tableWriters: false, tableReaders: false,
     tableQos: false, tableSort: 'readers', minimap: false, minimapCorner: 'bottom-left', minimapSize: 'small',
   }
   expect(settingsQuery(changed)).toBe(
-    'table=true&tableState=false&tableType=false&tableWriters=false&tableReaders=false&tableQos=false' +
+    'table=false&tableState=false&tableType=false&tableWriters=false&tableReaders=false&tableQos=false' +
       '&tableSort=readers&minimap=false&minimapCorner=bottom-left&minimapSize=small',
   )
   expect(parseSettings(settingsQuery(changed))).toEqual(changed)
@@ -123,6 +123,43 @@ test('W507 the four doctor fields come last before the timeline group, take thei
   const changed: Settings = { ...DEFAULTS, doctorList: false, doctorMin: 'warning' }
   expect(settingsQuery(changed)).toBe('doctorList=false&doctorMin=warning')
   expect(parseSettings(settingsQuery(changed))).toEqual(changed)
+})
+
+test('W1048 theme defaults to system, takes its five values, ignores the rest and is written after density', () => {
+  const keys = Object.keys(DEFAULTS)
+  expect(keys[keys.indexOf('density') + 1]).toBe('theme')
+  expect(CHOICES.theme).toEqual(['system', 'light', 'dark', 'sepia', 'sequoia'])
+  expect(parseSettings('').theme).toBe('system')
+  for (const theme of ['light', 'dark', 'sepia', 'sequoia'] as const) {
+    expect(parseSettings(`theme=${theme}`)).toEqual({ ...DEFAULTS, theme })
+    expect(settingsQuery({ ...DEFAULTS, theme, clip: 0, focus: 'fade' })).toBe(`clip=0&theme=${theme}&focus=fade`)
+  }
+  expect(parseSettings('theme=paper')).toEqual(DEFAULTS)
+  expect(GROUPS.find(([name]) => name === 'View')![1]).toContain('theme')
+})
+
+test('W1051 font defaults to mono, takes its four values, ignores the rest and is written after theme', () => {
+  const keys = Object.keys(DEFAULTS)
+  expect(keys[keys.indexOf('theme') + 1]).toBe('font')
+  expect(CHOICES.font).toEqual(['mono', 'inter', 'plex', 'system'])
+  expect(parseSettings('').font).toBe('mono')
+  for (const font of ['inter', 'plex', 'system'] as const) {
+    expect(parseSettings(`font=${font}`)).toEqual({ ...DEFAULTS, font })
+    expect(settingsQuery({ ...DEFAULTS, font, theme: 'dark', focus: 'fade' })).toBe(`theme=dark&font=${font}&focus=fade`)
+  }
+  expect(parseSettings('font=courier')).toEqual(DEFAULTS)
+  expect(GROUPS.find(([name]) => name === 'View')![1]).toContain('font')
+})
+
+test('W1057 tableDir defaults to natural, takes reverse, ignores the rest and is written after tableSort', () => {
+  const keys = Object.keys(DEFAULTS)
+  expect(keys[keys.indexOf('tableSort') + 1]).toBe('tableDir')
+  expect(CHOICES.tableDir).toEqual(['natural', 'reverse'])
+  expect(parseSettings('').tableDir).toBe('natural')
+  expect(parseSettings('tableDir=reverse')).toEqual({ ...DEFAULTS, tableDir: 'reverse' })
+  expect(settingsQuery({ ...DEFAULTS, tableSort: 'writers', tableDir: 'reverse' })).toBe('tableSort=writers&tableDir=reverse')
+  expect(parseSettings('tableDir=up')).toEqual(DEFAULTS)
+  expect(GROUPS.find(([name]) => name === 'Topic table')![1]).toContain('tableDir')
 })
 
 test('W601 every field of the settings table is in exactly one group of the settings panel', () => {

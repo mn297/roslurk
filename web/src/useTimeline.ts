@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExte
 import type { CardView } from './cards'
 import type { GraphSession } from './session'
 import type { Settings } from './settings'
-import { entryAt, entryBefore, marks, nextCards, staleCards, step, type Mark } from './timeline'
+import { entryAt, markEntry, marks, nextCards, staleCards, step, type Mark } from './timeline'
 import type { CardFlag } from './timelineStore'
 import type { Snapshot } from './wire'
 import { readPage, replaceQuery, writePage } from './url'
@@ -33,7 +33,7 @@ export function useTimeline(session: GraphSession, settings: Settings, view: Car
     [settings.timeline, entries, stale, settings.infra],
   )
   const onMark = useCallback((mark: Mark) => {
-    const entry = entryBefore(entries, mark)
+    const entry = markEntry(entries, mark)
     if (entry !== null) void session.showPast(entry.seq)
   }, [entries, session])
   const onStep = useCallback((direction: -1 | 1) => {

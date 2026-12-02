@@ -7,7 +7,9 @@ the work of other projects, each under its own licence. This file names every on
 ## The page (`roslurk/web`)
 
 The page that `roslurk serve` shows is built from the npm packages below, minified into the files of
-`roslurk/web/assets/`. They are the packages of `web/package-lock.json` that are not development tools.
+`roslurk/web/assets/`. They are the packages of `web/package-lock.json` that are not development tools,
+then the two fonts the page ships: the latin files of two `@fontsource` packages, copied into
+`web/src/fonts/`.
 The Licence column is what the package declares. The Text column names the section below that holds the
 text of the package's own licence file. The copyright lines are those of that file, as written.
 
@@ -47,6 +49,8 @@ text of the package's own licence file. The copyright lines are those of that fi
 | `scheduler` | 0.28.0 | MIT | MIT | `Copyright (c) Meta Platforms, Inc. and affiliates.` | https://github.com/react/react ; https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz |
 | `use-sync-external-store` | 1.7.0 | MIT | MIT | `Copyright (c) Meta Platforms, Inc. and affiliates.` | https://github.com/react/react ; https://registry.npmjs.org/use-sync-external-store/-/use-sync-external-store-1.7.0.tgz |
 | `zustand` | 4.5.7 | MIT | MIT | `Copyright (c) 2019 Paul Henschel` | https://github.com/pmndrs/zustand ; https://registry.npmjs.org/zustand/-/zustand-4.5.7.tgz |
+| `@fontsource/ibm-plex-sans` | 5.3.0 | OFL-1.1 | OFL-1.1 | `Copyright 2019 IBM Corp. All rights reserved. IBMPlexSans-Italic[wdth,wght].ttf: Copyright 2019 IBM Corp. All rights reserved.` | https://github.com/fontsource/font-files ; https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.3.0.tgz |
+| `@fontsource/inter` | 5.3.0 | OFL-1.1 | OFL-1.1 | `Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)` | https://github.com/fontsource/font-files ; https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz |
 
 ### elkjs
 
@@ -60,7 +64,7 @@ the Java sources at https://github.com/eclipse-elk/elk .
 
 ## The message database (`roslurk/ros_msgs.json.gz`)
 
-The database holds the definitions of 41 ROS 2 message packages, as RoboStack packages them for ROS 2
+The database holds the definitions of 43 ROS 2 message packages, as RoboStack packages them for ROS 2
 Humble, Jazzy, Kilted and Lyrical: each `.msg` file whole, and each `.srv` and `.action` file cut into its parts
 at its `---` lines, with no other change. The Version column gives a package's version in each
 distribution that has it. The installs they were read from hold no licence file for them and name no
@@ -108,6 +112,8 @@ Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own fil
 | `stereo_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/stereo_msgs/ |
 | `tf2_msgs` | 0.25.24 (Humble); 0.36.23 (Jazzy); 0.41.10 (Kilted); 0.45.10 (Lyrical) | BSD | copyright the package's authors | http://www.ros.org/wiki/tf2_msgs ; https://index.ros.org/p/tf2_msgs/ |
 | `trajectory_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/trajectory_msgs/ |
+| `turtlesim` | 1.4.3 (Humble); 1.8.4 (Jazzy) | BSD | copyright the package's authors | https://github.com/ros/ros_tutorials ; https://index.ros.org/p/turtlesim/ |
+| `turtlesim_msgs` | 1.9.4 (Kilted); 1.10.9 (Lyrical) | BSD | copyright the package's authors | https://github.com/ros/ros_tutorials ; https://index.ros.org/p/turtlesim_msgs/ |
 | `type_description_interfaces` | 2.0.4 (Jazzy); 2.3.2 (Kilted); 2.4.5 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/type_description_interfaces/ |
 | `unique_identifier_msgs` | 2.2.1 (Humble); 2.5.1 (Jazzy); 2.7.1 (Kilted); 2.8.1 (Lyrical) | BSD | copyright the package's authors | http://ros.org/wiki/unique_identifier_msgs ; https://index.ros.org/p/unique_identifier_msgs/ |
 | `vision_msgs` | 4.1.1 (Humble, Jazzy); 4.2.0 (Kilted, Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/vision_msgs/ |
@@ -684,4 +690,103 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+### OFL-1.1
+
+The licence file of `@fontsource/ibm-plex-sans`, `@fontsource/inter`, with the copyright lines left out; the
+table above gives them. Their files differ at most in a title line, case, spacing and punctuation.
+
+```text
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
 ```

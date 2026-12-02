@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { decodeSample, definitionsFromBundle } from './decode'
-import { hexLines, messageJson, messageLines } from './messageView'
+import { hexLines, lineParts, messageJson, messageLines } from './messageView'
 import { sampleBytes } from './testFixtures'
 
 const cap = (arrayCap: 20 | 100 | 0) => ({ arrayCap })
@@ -58,4 +58,16 @@ test('W309 the message as indented lines or JSON, with arrays capped, bytes in h
   expect(hex).toHaveLength(1 + 16 + 1)
   expect(hex.at(-1)).toBe('… 44 more bytes')
   expect(hexLines(new Uint8Array(3))).toEqual(['3 bytes', '00 00 00'])
+})
+
+test('W1091 a shown line parts into its name and its value, and the two parts join to the line again', () => {
+  const tree = ['header:', '  sec: 0', '  frame_id: "a: b"', 'name [3]', '  [0]: "hip"', '  +2 more']
+  expect(tree.map((line) => lineParts(line, false))).toEqual([
+    ['header:', ''], ['  sec:', ' 0'], ['  frame_id:', ' "a: b"'], ['name [3]', ''], ['  [0]:', ' "hip"'], ['  +2 more', ''],
+  ])
+  const json = ['{', '  "sec": 0,', '  "name": [', '    "hip"', '  ]', '}']
+  expect(json.map((line) => lineParts(line, true))).toEqual([
+    ['', '{'], ['  "sec":', ' 0,'], ['  "name":', ' ['], ['', '    "hip"'], ['', '  ]'], ['', '}'],
+  ])
+  for (const line of [...tree, ...json]) expect(lineParts(line, false).join('')).toBe(line)
 })

@@ -204,6 +204,9 @@ def amr(faults: bool) -> System:
     if faults:
         # A reliable reader of a best-effort writer never gets a message: the QoS mismatch that `doctor` reports.
         processes.append(proc("scan_logger", FAST, Node("scan_logger", subs=(("scan", "sensor_msgs/LaserScan"),))))
+        # A relative name in the wrong namespace: it waits on /hmi/battery_state, and /battery_state has no reader.
+        processes.append(proc("battery_monitor", CYCLONE,
+                              Node("battery_monitor", "/hmi", subs=(("battery_state", "sensor_msgs/BatteryState"),))))
     return System("amr", 0, "one mobile robot with Nav2", tuple(processes))
 
 

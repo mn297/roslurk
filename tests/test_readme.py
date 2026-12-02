@@ -77,3 +77,23 @@ def test_f1037_readme_and_changelog_say_how_the_scan_reports_and_what_its_quick_
     security = " ".join((README.parent / "SECURITY.md").read_text().split())
     for words in ("physical interface", "scan --passive"):
         assert words in security, words
+
+
+def test_f1076_readme_says_how_to_open_the_demos_and_gives_a_command_that_needs_no_robot():
+    text = README.read_text()
+    for row in ("`demo        mock turtlesim, not a live system`", "`demo-amr    mock AMR, not a live system`"):
+        assert row in text, row
+    assert "`roslurk --on demo`" in text
+
+
+def test_f1090_readme_opens_with_four_badges_that_are_no_images_of_the_tree():
+    text = README.read_text()
+    head, _, rest = text.partition("</p>")
+    assert head.startswith("# roslurk\n\n<p>\n"), "the badge line stands directly under the title"
+    badges = re.findall(r'<a href="([^"]+)"><img src="([^"]+)" alt="([^"]+)"></a>', head)
+    assert [alt for _, _, alt in badges] == ["PyPI version", "Python versions", "License: Apache-2.0", "CI status"]
+    assert [src for _, src, _ in badges if not src.startswith("https://img.shields.io/")] == []
+    links = ("https://pypi.org/project/roslurk/", "https://github.com/mn297/roslurk/")
+    assert [href for href, _, _ in badges if not href.startswith(links)] == []
+    assert "<img" not in rest, "every other image is a Markdown image, which F990 checks"
+    assert "![" not in head, "a badge is no Markdown image: the build would aim it at a file of the tree"

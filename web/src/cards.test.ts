@@ -400,8 +400,8 @@ test('W224 a setting outside VIEW_FIELDS leaves the view and the legend equal, s
   const fields = Object.keys(CHOICES) as (keyof Settings)[]
   const others = fields.filter((field) => !(VIEW_FIELDS as readonly string[]).includes(field))
   expect(others).toEqual([
-    'linked', 'lineShape', 'layout', 'focus', 'legend', 'hover', 'selectColour', 'search', 'table', 'tableState', 'tableType', 'tableWriters',
-    'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'minimap', 'minimapCorner', 'minimapSize', 'panel', 'panelWidth',
+    'linked', 'lineShape', 'layout', 'theme', 'font', 'focus', 'legend', 'hover', 'selectColour', 'search', 'table', 'tableState', 'tableType', 'tableWriters',
+    'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir', 'minimap', 'minimapCorner', 'minimapSize', 'panel', 'panelWidth',
     'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'msgView', 'arrayCap', 'panelLit',
     'doctorMarks', 'doctorList', 'doctorBar', 'doctorMin', 'timeline', 'timelineSide', 'pastTint', 'pastNext', 'staleMarks',
   ])

@@ -1,9 +1,16 @@
 # roslurk
 
+<p>
+  <a href="https://pypi.org/project/roslurk/"><img src="https://img.shields.io/pypi/v/roslurk.svg" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/roslurk/"><img src="https://img.shields.io/pypi/pyversions/roslurk.svg" alt="Python versions"></a>
+  <a href="https://github.com/mn297/roslurk/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
+  <a href="https://github.com/mn297/roslurk/blob/main/.github/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mn297/roslurk/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
+</p>
+
 roslurk shows the graph of a running ROS 2 system in your browser: its nodes, topics, services and actions, and who
 talks to whom. It only listens: it adds no node and no topic, and it needs no ROS install.
 
-![The page of roslurk serve draws a live robot cell as cards in data-flow order; the pointer zooms, pans, lights one topic, folds a process into one box and fits the graph](docs/media/graph.gif)
+![The whole page of roslurk serve on a live Nav2 robot: the graph, the topic table and the Inspect panel; the view moves in on the graph, where a row lights its topic, on the table, filtered by type:sensor_msgs, and on the live message and its definition, then out to the whole page again](docs/media/graph.gif)
 
 - **See it live in a browser.** `roslurk serve` draws each node as a card, in the order data flows, with the live
   rate of each topic in view and the live message of the topic you click.
@@ -53,6 +60,7 @@ carries the page.
 | To | Run |
 |---|---|
 | Try it with nothing installed | `uvx roslurk serve` |
+| See it with no robot | Click `demo` under the scanned rows: turtlesim, played inside roslurk and marked `not a live system` |
 | Open one system at once, by its domain | `roslurk serve --on 42` |
 | Use another port | `roslurk serve --port 9000` |
 | Watch a robot from your laptop | `roslurk serve` on the robot, `ssh -L 8767:127.0.0.1:8767 ROBOT` on the laptop, then open the same URL |
@@ -152,10 +160,10 @@ name, a reliable reader of a best-effort topic, one topic with two types. More: 
 
 ### A process that died
 
-![After kill -9 on one process its card reads process ended, still announced, and the timeline gets a mark; the node leaves when its lease ends; a click on a mark shows the graph before the change](docs/media/timeline.gif)
+![After kill -9 on one process its card reads process ended, still announced, and the timeline gets a mark; the node leaves when its lease ends; a click on a mark shows the graph at that mark](docs/media/timeline.gif)
 
 After `kill -9`, the card of a local process reads `process ended, still announced` within about a second, and the
-timeline gets a mark. A click on a mark shows the graph just before that change, and `live` returns.
+timeline gets a mark. A click on a mark shows the graph at that mark, and `live` returns.
 More: [Scrub back in time](#scrub-back-in-time).
 
 ## Find a system, then look at it
@@ -219,6 +227,7 @@ An address names a domain and, if needed, the network interfaces that reach it.
 | `77` | Domain 77. Cyclone and the environment pick the interfaces |
 | `77:lo` | Domain 77 on the interface `lo` only |
 | `dds:77:lo` | The full form, as `scan` prints it. `dds:77:lo,eno1` names two interfaces |
+| `demo`, `demo-amr` | Two mock robots built into roslurk: turtlesim and an AMR. They join no network, so `roslurk --on demo` works with no robot |
 
 `--on 77` works on every command that reads a graph. With no `--on`, roslurk uses `ROS_DOMAIN_ID` (or 0) and
 `CYCLONEDDS_URI`, as `ros2` does. A system bound to `lo` sends no multicast, so you must name `lo`, for example
@@ -560,12 +569,32 @@ opens with every card, at any size; a graph too large to read whole opens at its
   bars. The `legend` button shows or hides it. The mini-map in the bottom right corner shows the whole graph, and a
   click on it moves the canvas there. `fit` fits the graph to the window.
 - `settings` opens the settings panel: every look choice, in groups from `View` to `Timeline`. A change redraws the
-  page at once and goes into the URL, for example `?view=condensed` (one box per OS process) or `?table=true` (a
-  topic table under the graph; a click on a row selects its topic, and the `state`, `topic`, `type`, `writers` and
-  `readers` titles sort it). The URL holds only the choices that differ from the default, so a bookmark opens the
+  page at once and goes into the URL, for example `?view=condensed` (one box per OS process) or `?table=false` (no
+  topic table under the graph). The URL holds only the choices that differ from the default, so a bookmark opens the
   same look. The old `?expand=all` and `?expand=none` still mean `view=full` and `view=condensed`.
+- The topic table under the graph lists every topic. A click on a row selects its topic. Once the table has the
+  focus (click it, or `Tab` to it), the up and down arrows, `Home` and `End` select a row too. The `state`, `topic`,
+  `type`, `writers` and `readers` titles sort it; a second click reverses the order. A row is tinted when its topic
+  is silent (`0 Hz`) or has a doctor error. Drag the table's top edge to change its height.
+- The table's field keeps the rows that match all its terms. The URL keeps the text (`?tableFilter=`), so a link
+  opens the same rows. The field turns green when every term reads and red when one does not, and names that term.
+  `Esc` empties it. A right click on a cell, or `Shift+F10` on the selected row, offers `filter by this value` and
+  `hide this value`.
 
-The page follows the browser's light or dark scheme. The strip under the graph is the timeline, described in
+```text
+scan                   the name or the type holds "scan"
+type:Image             the type holds "Image"; topic:, writers: and readers: read their columns
+node:amcl              a writer or a reader holds "amcl"
+writers:0  readers>2   no writer; more than two readers
+rate<1                 under 1 Hz, for a topic that shows a rate
+state:loose  qos:BE  doctor:error
+-type:Log              not
+```
+
+The page follows the browser's light or dark scheme. The `◐` button in the bar opens the list of themes to pick one instead: `light`,
+`dark`, `sepia` (warm light) or `sequoia` (warm dark). The setting `font` picks the text's font: `mono` (the
+default: your mono font, with the table's rows in Inter), `inter`, `plex` (IBM Plex Sans) or `system`; the cards keep
+the mono font. The strip under the graph is the timeline, described in
 [Scrub back in time](#scrub-back-in-time). The page does not show service requests or replies, parameters or Zenoh
 systems.
 
@@ -575,7 +604,8 @@ systems.
 the graph is the timeline: one mark per change, such as a node that left or restarted. Rest the pointer on a mark to
 read its changes, for example `- node /talker`.
 
-- Click a mark: the page shows the graph just before that change. The status bar reads `not live:` and the time.
+- Click a mark: the page shows the graph of that mark, right after its change. The status bar reads `not live:` and
+  the time.
   The rates and the live message stop, the inspect panel and the doctor's findings show that graph, and `serve` closes
   the page's topic readers.
 - The left and right arrow keys, or `<` and `>` on the strip, step one graph back or forward.
@@ -607,7 +637,17 @@ and `serve --from` reads the `.gz` file as it is.
 
 ### Try the page without a robot
 
-A fake source replays a scenario file, so it needs no ROS and no network:
+Under the scanned rows, the systems list of a plain `roslurk serve` has two rows that no scan finds. Click one. roslurk
+plays a mock robot on the host `demo-host`, and the status bar reads `not a live system` the whole time.
+
+| Row | What it plays |
+|---|---|
+| `demo        mock turtlesim, not a live system` | The turtlesim tutorial: `/turtlesim` and `/teleop_turtle`, with the turtle driven in a circle. Click `/turtle1/pose` and its numbers move |
+| `demo-amr    mock AMR, not a live system` | A mobile robot with a lidar, an IMU, a wheel base, state estimation and the Nav2 servers. The doctor finds two wiring mistakes. At 40 s the lidar driver's process ends, and at 60 s it starts again, so the timeline gets marks to click; the story repeats every 90 s |
+
+The same robots answer every command: `roslurk --on demo`, `roslurk doctor --on demo-amr`.
+
+A fake source replays a scenario file of your own, so it needs no ROS and no network:
 
 ```sh
 pixi run roslurk serve --source fake:tests/fixtures/scenario_small.json --port 8767
@@ -804,7 +844,7 @@ hold the page and the licence files.
 ## License
 
 roslurk is licensed under the [Apache License 2.0](https://github.com/mn297/roslurk/blob/main/LICENSE). An installed
-roslurk also holds the npm packages its page is built from and the message definitions of 41 ROS 2 message packages,
+roslurk also holds the npm packages its page is built from and the message definitions of 43 ROS 2 message packages,
 each under its own licence.
 [THIRD_PARTY_NOTICES.md](https://github.com/mn297/roslurk/blob/main/THIRD_PARTY_NOTICES.md) names each one.
 

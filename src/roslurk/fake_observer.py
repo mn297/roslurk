@@ -2,8 +2,9 @@
 
 Its taps follow the scenario's `taps` scripts on the same clock: a scripted topic receives its
 samples at its `hz` from the moment it is asked for, so a test reads exact rates and never sleeps.
-Its processes run on `fake-host`, and a PID in the scenario's `ended` section stops running at its
-second, while the frames may still list it, as a hard-killed node stays announced. A PID in its
+Its processes run on the scenario's `host`, `fake-host` by default, and a PID in the scenario's `ended`
+section stops running at its second of each loop, while the frames may still list it, as a hard-killed
+node stays announced; a topic whose writers have all stopped so sends its taps nothing. A PID in its
 `programs` section runs the program that section names, as `/proc` would show it.
 """
 
@@ -15,6 +16,7 @@ from pathlib import Path
 
 from roslurk.model import RawGraph
 from roslurk.observer import TapReport, TapSpec, TapState
+from roslurk.names import dds_topic
 from roslurk.scenario import FAKE_HOST, FAKE_SOURCE, TapScript, frames, read_scenario, taps
 from roslurk.stale import ProcFacts, Processes
 
@@ -37,7 +39,7 @@ class FakeObserver:
             int(pid): ProcFacts(entry.get("exe"), tuple(entry.get("argv", ())), entry.get("comm"))
             for pid, entry in scenario.get("programs", {}).items()
         }
-        self.processes = Processes(FAKE_HOST, self._alive, self._programs.get)
+        self.processes = Processes(scenario.get("host", FAKE_HOST), self._alive, self._programs.get)
         self._opened: dict[str, float] = {}
         self._clock = clock
         self._started_at = 0.0
@@ -61,11 +63,13 @@ class FakeObserver:
             self._thread.join()
             self._thread = None
 
+    def _elapsed(self) -> float:
+        elapsed = self._clock() - self._started_at
+        return elapsed % self._loop_seconds if self._loop_seconds else elapsed
+
     def poll(self) -> None:
         """Deliver the frame the clock says is current, if it differs from the last one delivered."""
-        elapsed = self._clock() - self._started_at
-        if self._loop_seconds:
-            elapsed %= self._loop_seconds
+        elapsed = self._elapsed()
         current = RawGraph()
         for at, graph in self._frames:
             if at <= elapsed:
@@ -76,7 +80,16 @@ class FakeObserver:
 
     def _alive(self, pid: int) -> bool:
         ended = self._ended.get(pid)
-        return ended is None or self._clock() - self._started_at < ended
+        return ended is None or self._elapsed() < ended
+
+    def _stopped_topics(self) -> set[str]:
+        """Name the DDS topics of the last frame whose every writer runs in a process that has ended."""
+        pids = {p.guid: int(dict(p.properties)["__Pid"]) for p in self._last.participants}
+        writing: dict[str, bool] = {}  # DDS topic -> whether one of its writers still runs
+        for end in self._last.endpoints:
+            if end.direction == "pub":
+                writing[end.dds_topic] = writing.get(end.dds_topic, False) or self._alive(pids[end.participant_guid])
+        return {topic for topic, alive in writing.items() if not alive}
 
     def set_taps(self, wanted: Mapping[str, TapSpec]) -> None:
         """Open a scripted tap for each newly wanted topic at the clock's time, and forget the rest."""
@@ -86,9 +99,12 @@ class FakeObserver:
     def tap_report(self) -> TapReport:
         """Report every open tap as its script says it would read at the clock's time."""
         now = self._clock()
+        stopped = self._stopped_topics()
         states, newest = {}, {}
         for topic, opened_at in self._opened.items():
             script = self._scripts.get(topic, _SILENT)
+            if dds_topic(topic) in stopped:  # still announced, so still matched, but nothing arrives
+                script = TapScript(0.0, script.samples, script.type_hash, script.matched)
             received = math.floor((now - opened_at) * script.hz + 1e-9) if script.matched else 0
             hz = script.hz if received >= 2 else None
             sample = script.samples[(received - 1) % len(script.samples)] if received else b""

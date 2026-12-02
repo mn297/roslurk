@@ -8,6 +8,13 @@
 import { DOMAIN_COUNT, type Interface, type Participant, type ScanMessage } from './wire'
 import { compare } from './text'
 
+/** The addresses of roslurk's bundled mock robots, in the order the list offers them under the scanned rows. */
+export const DEMOS = [
+  { address: 'demo', text: 'mock turtlesim, not a live system' },
+  { address: 'demo-amr', text: 'mock AMR, not a live system' },
+] as const
+export const isDemo = (address: string | null) => DEMOS.some((demo) => demo.address === address)
+
 /** One row of the systems table: an address, its five cells, and the process labels under its count. */
 export type SystemRow = {
   address: string

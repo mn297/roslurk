@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync } from 'node:fs'
 import { CHOICES } from '../src/settings'
-import { cardOrBoxDrawn, hook, row, select, shot } from './helpers'
+import { card, cardDrawn, cardOrBoxDrawn, hook, row, select, shot } from './helpers'
 import { BIG, SMALL } from './servers'
 
 const element = (page: Page, kind: string, id: string) => page.locator(`[data-kind="${kind}"][data-view-id="${id}"]`)
@@ -176,7 +176,7 @@ test('C205 a hover on a row of the 300-card page lights its topic, and the layou
 const tableRow = (page: Page, id: string) => page.locator(`[data-testid="topic-table"] [data-link="${id}"]`)
 
 test('B208 the topic table lists the visible topics under the canvas; its columns and its order follow the settings', async ({ page }) => {
-  await page.goto(SMALL)
+  await page.goto(SMALL + '?table=false') // the table is on by default (R1045)
   await cardOrBoxDrawn(page)
   await expect(page.getByTestId('topic-table')).toHaveCount(0)
   await page.getByTestId('open-settings').click()
@@ -184,7 +184,7 @@ test('B208 the topic table lists the visible topics under the canvas; its column
   await panel.locator('[data-setting="table"]').check()
   const table = page.getByTestId('topic-table')
   await expect(table).toBeVisible()
-  await expect(page).toHaveURL(/[?&]table=true(&|$)/)
+  await expect(page).not.toHaveURL(/[?&]table=/) // on is the default, so the URL drops the key
   await expect(table.getByRole('columnheader')).toHaveCount(7) // state, topic, type, writers, readers, QoS and rate
   await expect(tableRow(page, 'link:topic:/chatter').locator('[data-column="writers"]')).toHaveText('demo/talker')
   await expect(tableRow(page, 'link:topic:/rosout')).toHaveCount(0) // infrastructure stays hidden
@@ -225,7 +225,7 @@ test('B209 a table row lights its topic on the cards, the cards light the table,
 })
 
 test('C206 the topic table of the 300-card page shows its 1000 rows', async ({ page }) => {
-  await page.goto(BIG)
+  await page.goto(BIG + '?table=false') // the click below opens it; it is on by default (R1045)
   await cardOrBoxDrawn(page)
   await page.getByTestId('open-settings').click()
   const result = await page.locator('[data-setting="table"]').evaluate(
@@ -353,7 +353,7 @@ test('C208 a hover on a row of the 300-card page lights it, its table row and it
 })
 
 test('B211 the table, the mini-map, each of their settings, and a click or a hover on a table row run no layout', async ({ page }) => {
-  await page.goto(BIG)
+  await page.goto(BIG + '?table=false') // the table is on by default (R1045)
   await cardOrBoxDrawn(page)
   const before = (await hook(page))!
   expect(before.layouts).toBeGreaterThanOrEqual(1)
@@ -381,6 +381,150 @@ test('B211 the table, the mini-map, each of their settings, and a click or a hov
   // The count does move: compact rows change the layout key, and the page lays out once.
   await panel.locator('[data-setting="density"][value="compact"]').check()
   await expect.poll(async () => (await hook(page))!.layouts).toBe(before.layouts + 1)
+})
+
+test('B1045 the topic table shows by default, and table=false hides it', async ({ page }) => {
+  await page.goto(SMALL)
+  await cardOrBoxDrawn(page)
+  await expect(tableRow(page, 'link:topic:/chatter')).toBeVisible()
+  await page.goto(SMALL + '?table=false')
+  await cardOrBoxDrawn(page)
+  await expect(page.getByTestId('topic-table')).toHaveCount(0)
+})
+
+test('B1046 the table filter hides the rows it does not match and counts the rest; Escape empties it; the search stays apart', async ({ page }) => {
+  await page.goto(SMALL)
+  await cardOrBoxDrawn(page)
+  const rows = page.locator('[data-testid="topic-table"] [data-link]')
+  const count = page.getByTestId('table-count')
+  const field = page.getByTestId('table-filter')
+  await expect(count).toHaveText(/^(\d+) of \1 topics$/)
+  await field.fill('CHAT')
+  await expect(rows).toHaveCount(1)
+  await expect(tableRow(page, 'link:topic:/chatter')).toBeVisible()
+  await expect(count).toHaveText(/^1 of \d+ topics$/)
+  await expect(page.locator('.roslurk-row.roslurk-lit')).toHaveCount(0) // the filter lights nothing on the cards
+  await expect(page.getByTestId('search')).toHaveValue('')
+
+  await field.fill('msg/String')
+  await expect(tableRow(page, 'link:topic:/chatter')).toBeVisible()
+  await expect.poll(async () => (await rows.locator('[data-column="type"]').allTextContents()).every((t) => /msg\/String/i.test(t))).toBe(true)
+
+  await field.press('Escape')
+  await expect(field).toHaveValue('')
+  await expect(count).toHaveText(/^(\d+) of \1 topics$/)
+  const all = await rows.count()
+  await page.getByTestId('search').fill('chat') // the search lights the /chatter rows and hides no table row
+  await expect(chatterRow(page, 'node:/demo/talker')).toHaveClass(/\broslurk-lit\b/)
+  await expect(rows).toHaveCount(all)
+  await expect(field).toHaveValue('')
+})
+
+test('B1047 the table height follows a drag on its top edge and the arrow keys, holds while it closes, and a double click resets it', async ({ page }) => {
+  await page.goto(SMALL)
+  await cardOrBoxDrawn(page)
+  const table = page.getByTestId('topic-table')
+  const height = async () => (await table.boundingBox())!.height
+  await expect.poll(height).toBe(240)
+  const handle = page.getByTestId('resize-bottom')
+  await expect(handle).toHaveAttribute('role', 'separator')
+  await expect(handle).toHaveAttribute('aria-orientation', 'horizontal')
+  const box = (await handle.boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y - 100, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(height).toBe(340)
+  await handle.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(height).toBe(324)
+  const canvas = (await page.locator('.react-flow').boundingBox())!
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual((await handle.boundingBox())!.y + 1) // the canvas ends above the handle
+
+  await page.getByTestId('open-settings').click()
+  const tableSetting = page.getByTestId('settings').locator('[data-setting="table"]')
+  await tableSetting.uncheck()
+  await expect(table).toHaveCount(0)
+  await tableSetting.check()
+  await expect.poll(height).toBe(324)
+  await page.getByTestId('resize-bottom').dblclick()
+  await expect.poll(height).toBe(240)
+})
+
+const THEME_BG = { light: 'rgb(245, 245, 244)', dark: 'rgb(13, 16, 17)', sepia: 'rgb(232, 220, 198)', sequoia: 'rgb(25, 20, 17)' } // --bg of each theme
+
+test('B1048 a forced theme draws its colours whatever the browser prefers', async ({ page }) => {
+  const look = () =>
+    page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    }))
+  const forced = [['dark', 'light', 'dark'], ['light', 'dark', 'light'], ['sepia', 'dark', 'light'], ['sequoia', 'light', 'dark']] as const
+  for (const [theme, prefers, scheme] of forced) {
+    await page.emulateMedia({ colorScheme: prefers })
+    await page.goto(`${SMALL}?theme=${theme}`)
+    await cardOrBoxDrawn(page)
+    expect(await look()).toEqual({ theme, bg: THEME_BG[theme], scheme })
+  }
+})
+
+test('B1093 the theme list in the bar holds the five themes, and one pick sets any of them', async ({ page }) => {
+  const look = () =>
+    page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    }))
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto(SMALL)
+  await cardOrBoxDrawn(page)
+  const list = page.getByTestId('theme')
+  expect(await list.evaluate((el) => (el as HTMLSelectElement).tabIndex)).toBe(0) // in the tab order
+  await expect(list).toHaveAccessibleName('theme')
+  expect(await list.locator('option').allTextContents()).toEqual(['system', 'light', 'dark', 'sepia', 'sequoia'])
+  await expect(list).toHaveValue('system')
+  expect(await look()).toEqual({ theme: 'system', bg: THEME_BG.light, scheme: 'light dark' })
+  // The list covers the ◐ button, so a click on the button opens it, and the bar is no wider than with a button.
+  const [button, select] = await Promise.all([list.locator('xpath=..').boundingBox(), list.boundingBox()])
+  expect([select!.width, select!.height]).toEqual([button!.width, button!.height])
+  expect(button!.width).toBeLessThan(32)
+
+  // One pick reaches any theme, in any order.
+  for (const theme of ['sequoia', 'light', 'sepia', 'dark'] as const) {
+    await list.selectOption(theme)
+    await expect(list.locator('xpath=..')).toHaveAttribute('title', `theme: ${theme}`)
+    await expect(page).toHaveURL(new RegExp(`[?&]theme=${theme}(&|$)`))
+    expect((await look()).bg).toBe(THEME_BG[theme])
+  }
+  await list.selectOption('system')
+  await expect(page).not.toHaveURL(/[?&]theme=/)
+})
+
+test('B1094 a new layout moves the cards, and the selected card stays where it was on the screen', async ({ page }) => {
+  await page.goto(`${SMALL}?legend=false`)
+  await cardDrawn(page)
+  // The card lowest in the picture: tighter rows above it move it up in the layout.
+  const id = await page.evaluate(() => {
+    const top = (node: Element) => Number(/translate\([-\d.]+px, ([-\d.]+)px\)/.exec((node as HTMLElement).style.transform)?.[1] ?? 0)
+    const nodes = [...document.querySelectorAll('.react-flow__node')].filter((node) => node.querySelector('[data-kind="card"]'))
+    return nodes.reduce((low, node) => (top(node) > top(low) ? node : low)).getAttribute('data-id')!
+  })
+  await select(card(page, id))
+  const read = async () => ({
+    box: (await card(page, id).boundingBox())!,
+    flow: await page.evaluate((id) => (document.querySelector(`.react-flow__node[data-id="${id}"]`) as HTMLElement).style.transform, id),
+    layouts: (await hook(page))!.layouts,
+  })
+  const before = await read()
+  await page.getByTestId('open-settings').click()
+  await page.locator('[data-setting="density"][value="compact"]').check()
+  await page.waitForFunction((n) => (window.__roslurk?.layouts ?? 0) > n, before.layouts)
+  await expect.poll(async () => (await read()).flow).not.toBe(before.flow) // the layout moved the card
+  const after = await read()
+  expect(Math.abs(after.box.x - before.box.x)).toBeLessThan(1)
+  expect(Math.abs(after.box.y - before.box.y)).toBeLessThan(1)
 })
 
 const PAGES = [['small', SMALL], ['300', BIG]] as const

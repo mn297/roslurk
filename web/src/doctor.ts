@@ -316,9 +316,29 @@ export function markedIds(view: CardView, snapshot: Snapshot, findings: readonly
 }
 
 /**
+ * Map each topic name the shown findings name to their severities, most severe first, each once.
+ *
+ * A finding names its subject when that is a topic, and the related topics of a `near-name` and a `dead-end`, as
+ * `markedIds` marks rows; a `duplicate` names a node, so no topic. The topic table colours and filters rows by it.
+ */
+export function topicSeverities(findings: readonly Finding[], kinds: readonly SubjectKind[]): Map<string, Severity[]> {
+  const topics = new Map<string, Severity[]>()
+  findings.forEach((finding, i) => {
+    if (kinds[i] !== 'topic') return
+    const related = finding.check === 'near-name' || finding.check === 'dead-end' ? finding.related : []
+    for (const name of [finding.subject, ...related]) {
+      const severities = topics.get(name) ?? []
+      if (!severities.includes(finding.severity)) severities.push(finding.severity)
+      topics.set(name, severities.sort((a, b) => RANK[a] - RANK[b]))
+    }
+  })
+  return topics
+}
+
+/**
  * What every doctor view draws: the findings shown, in order, the kind of each one's subject, their counts by
- * severity, the mark of each row and card title while `doctorMarks` is on, and the severities those marks hold, most
- * severe first.
+ * severity, the mark of each row and card title while `doctorMarks` is on, the severities those marks hold, most
+ * severe first, and the severities that name each topic.
  */
 export type DoctorView = {
   findings: readonly Finding[]
@@ -326,6 +346,7 @@ export type DoctorView = {
   counts: Readonly<Record<Severity, number>>
   marks: ReadonlyMap<string, Severity>
   marked: readonly Severity[]
+  topics: ReadonlyMap<string, readonly Severity[]> // by topicSeverities, whatever doctorMarks says
 }
 
 /** The parts of the page that pick the shown findings and their marks, besides the message and the rates. */
@@ -408,7 +429,10 @@ export class DoctorStore extends Emitter {
     // An equal view keeps its object, so a rates message that changes nothing redraws nothing.
     if (!arrived && this.shown !== null && viewKey(this.shown.findings, this.shown.kinds, this.shown.marks) === viewKey(findings, kinds, marks)) return
     const values = new Set(marks.values())
-    this.shown = { findings, kinds, counts: countOf(findings), marks, marked: SEVERITIES.filter((severity) => values.has(severity)) }
+    this.shown = {
+      findings, kinds, counts: countOf(findings), marks, marked: SEVERITIES.filter((severity) => values.has(severity)),
+      topics: topicSeverities(findings, kinds),
+    }
     this.notify()
   }
 }

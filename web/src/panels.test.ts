@@ -16,3 +16,15 @@ test('W406 a drag or an arrow key moves a panel edge inside its bounds', () => {
   expect(keyWidth('right', 300, 'ArrowRight')).toBe(284)
   expect(keyWidth('right', 300, 'Enter')).toBeNull()
 })
+
+test('W1047 a drag or an arrow key moves the table top edge inside its bounds; up makes the table taller', () => {
+  expect(PANELS.bottom).toEqual({ start: 240, min: 120, max: 900 })
+  expect(dragWidth('bottom', 240, 100)).toBe(140) // the edge moved down
+  expect(dragWidth('bottom', 240, -100)).toBe(340)
+  expect(dragWidth('bottom', 240, 1000)).toBe(120)
+  expect(dragWidth('bottom', 240, -1000)).toBe(900)
+  expect(keyWidth('bottom', 240, 'ArrowUp')).toBe(256)
+  expect(keyWidth('bottom', 240, 'ArrowDown')).toBe(224)
+  expect(keyWidth('bottom', 240, 'ArrowLeft')).toBeNull()
+  expect(keyWidth('left', 440, 'ArrowUp')).toBeNull()
+})

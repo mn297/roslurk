@@ -2,6 +2,25 @@
 
 Each release of roslurk, the newest first.
 
+## 0.2.0 (2026-12-01)
+
+- **Two demos with no robot.** `roslurk serve` lists `demo` (turtlesim) and `demo-amr` (a mock mobile robot) under
+  the systems it finds, each marked `not a live system`. `roslurk --on demo` works in every command.
+- **The topic table** opens by default, with a height you drag. Its filter takes fields
+  (`type:Image -topic:raw rate<1 doctor:error`), turns green or red as you type and is kept in the link. A right click
+  on a cell filters by its value. A second click on a column's header reverses it, and the arrow keys walk the rows.
+  Silent rows and rows with a doctor finding have their own ground.
+- **Themes and fonts.** The `◐` button in the bar opens the list of themes: `system`, `light`, `dark`, `sepia` and `sequoia`.
+  The setting `font` picks `mono`, `inter`, `plex` or `system`; Inter and IBM Plex Sans ship in the package.
+- **A new look:** 13 px text, small capital headings, card titles on a strip of their colour, dense table rows.
+- **The inspect panel** is easier to read: names stand over details, a line parts its blocks, and a message shows its
+  field names muted and its values plain.
+- **A steadier graph.** When the graph changes, the view moves with the card you selected, or the one nearest the
+  centre, so it stays where it was on the screen. A double click on a table row, or Enter, moves the canvas to that
+  topic's cards.
+- **A click on a timeline mark** now shows the graph at that mark; before, it showed the graph before the change.
+- The built-in definitions hold turtlesim's types.
+
 ## 0.1.2 (2026-12-01)
 
 - A click on an action shows its goal, result and feedback types in the panel, and each service in a node's panel

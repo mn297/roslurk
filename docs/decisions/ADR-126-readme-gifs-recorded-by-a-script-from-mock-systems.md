@@ -2,7 +2,11 @@
 
 ## Status
 Proposed: a builder's ruling, open for the owner. Its ruling on the GIFs' URLs is replaced by
-[ADR-127](ADR-127-readme-images-by-path-full-urls-in-the-package.md).
+[ADR-127](ADR-127-readme-images-by-path-full-urls-in-the-package.md). Its ruling on one dark colour scheme is replaced
+by [ADR-141](ADR-141-light-readme-gifs-and-a-dark-set.md): the README shows a light set, with a dark set beside it.
+On the owner's request of 2026-12-01 the `graph` scene adds a fourth thing, a camera: a CSS transform on the page's
+root that shows the whole page and then moves in on its parts (the Design of R990 in
+[SPEC-cli.md](../../spec/SPEC-cli.md)).
 
 ## Date
 2026-11-30

@@ -19,6 +19,8 @@ export const CHOICES = {
   quiet: ['card', 'merge', 'hide'],
   clip: [34, 48, 0], // characters; 0 never cuts
   density: ['normal', 'compact'],
+  theme: ['system', 'light', 'dark', 'sepia', 'sequoia'], // the browser's light or dark scheme, or one theme forced
+  font: ['mono', 'inter', 'plex', 'system'], // the UI text and the table's rows; the cards always keep the mono font
   focus: ['highlight', 'fade'],
   actions: [true, false],
   infra: [false, true],
@@ -34,7 +36,7 @@ export const CHOICES = {
   hover: [true, false],
   selectColour: [true, false], // the selected card's outline and halo in its own colour, or in the accent
   search: [true, false],
-  table: [false, true],
+  table: [true, false],
   tableState: [true, false],
   tableType: [true, false],
   tableWriters: [true, false],
@@ -42,6 +44,7 @@ export const CHOICES = {
   tableQos: [true, false],
   tableRate: [true, false],
   tableSort: ['name', 'type', 'state', 'writers', 'readers'],
+  tableDir: ['natural', 'reverse'], // the order of tableSort, or that order upside down
   minimap: [true, false],
   minimapCorner: ['bottom-right', 'bottom-left', 'top-right', 'top-left'],
   minimapSize: ['medium', 'small', 'large'], // 200 × 150, 140 × 105 and 300 × 225 px
@@ -77,13 +80,13 @@ export type Settings = { -readonly [K in keyof Choices]: Choices[K][number] }
  * would then never draw it, so a unit test checks the rule.
  */
 export const GROUPS: readonly (readonly [string, readonly (keyof Settings)[]])[] = [
-  ['View', ['view', 'frameBy', 'colourBy', 'density', 'layout']],
+  ['View', ['view', 'frameBy', 'colourBy', 'density', 'layout', 'theme', 'font']],
   ['Lines', ['linked', 'lineName', 'lineShape', 'actions', 'infra']],
   ['Rows', ['loose', 'quiet', 'clip', 'showType', 'showQos', 'showRate', 'relNames']],
   ['Cards', ['showProcess', 'showCounts', 'shortIds', 'listNodes']],
   ['Finding', ['focus', 'hover', 'selectColour', 'search']],
   ['Panels', ['legend', 'table', 'minimap']],
-  ['Topic table', ['tableState', 'tableType', 'tableWriters', 'tableReaders', 'tableQos', 'tableRate', 'tableSort']],
+  ['Topic table', ['tableState', 'tableType', 'tableWriters', 'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir']],
   ['Mini-map', ['minimapCorner', 'minimapSize']],
   ['Inspect', ['panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'msgView', 'arrayCap', 'panelLit']],
   ['Doctor', ['doctorMarks', 'doctorList', 'doctorBar', 'doctorMin']],

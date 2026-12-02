@@ -16,9 +16,13 @@ ECHO_MAX = 200  # characters of an address text that an error message repeats; t
 class Address:
     """One slice of the network where ROS processes find each other: transport, domain and interfaces."""
 
-    transport: str  # "dds"
-    domain: int  # 0 to MAX_DOMAIN
+    transport: str  # "dds", or the word of a bundled mock robot, one of DEMOS
+    domain: int  # 0 to MAX_DOMAIN; -1 for a mock robot, which joins no domain
     interfaces: tuple[str, ...]  # names or IPv4 addresses, in the order given, no duplicates; empty lets Cyclone choose
+
+
+# The address words of roslurk's bundled mock robots, which `sources.open_observer` plays: turtlesim, then an AMR.
+DEMOS = ("demo", "demo-amr")
 
 
 def is_ipv4(entry: str) -> bool:
@@ -35,13 +39,16 @@ def _is_number(text: str) -> bool:
 
 
 def parse_address(text: str) -> Address:
-    """Read `77`, `77:lo`, `dds:77` or `dds:77:lo,eno1`, and raise `ValueError` naming the text otherwise.
+    """Read `77`, `77:lo`, `dds:77`, `dds:77:lo,eno1`, `demo` or `demo-amr`; raise `ValueError` for any other text.
 
     The error repeats at most the first `ECHO_MAX` characters of the text.
     """
 
     def bad(reason: str) -> ValueError:
         return ValueError(f"bad address '{text[:ECHO_MAX]}': {reason}")
+
+    if text in DEMOS:
+        return Address(text, -1, ())
 
     parts = text.split(":")
     transport = "dds"
@@ -67,6 +74,8 @@ def parse_address(text: str) -> Address:
 
 
 def format_address(address: Address) -> str:
-    """Print the full form, `dds:77` or `dds:77:lo,eno1`, which `parse_address` reads back unchanged."""
+    """Print the full form, `dds:77` or `dds:77:lo,eno1`, or a demo word, which `parse_address` reads back as it was."""
+    if address.transport in DEMOS:
+        return address.transport
     text = f"{address.transport}:{address.domain}"
     return f"{text}:{','.join(address.interfaces)}" if address.interfaces else text

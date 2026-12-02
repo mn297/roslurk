@@ -7,7 +7,7 @@
  * in the header's picker switches it in place; `systems=1` shows the panel. A server that opens on the list names no
  * address, so a URL with none gets the shell's address and `systems=1` in place, and leaves an empty view for the busiest
  * system of the scan. The page holds the scan, so the list and the picker show the same systems. While the table setting is on, the topic
- * table sits under the cards.
+ * table sits under the cards, its height set by a drag on its top edge.
  * One light store lights the cards, the table and the mini-map, so a click or a hover in one shows in all three. The
  * inspect panel shows the same selection.
  */
@@ -107,6 +107,7 @@ export function App() {
   const [place, setPlace] = useState(() => readPage(location.search))
   const [leftWidth, setLeftWidth] = useState(PANELS.left.start)
   const [rightWidth, setRightWidth] = useState<number | null>(null) // null: the start rule of the side column
+  const [tableHeight, setTableHeight] = useState(PANELS.bottom.start)
   useEffect(() => {
     const back = () => {
       if (start !== undefined) openOnShell(start)
@@ -162,9 +163,11 @@ export function App() {
           <ResizeHandle side="left" width={leftWidth} onWidth={setLeftWidth} onReset={() => setLeftWidth(PANELS.left.start)} />
         </>
       )}
-      {/* A new address starts a new graph page: no selection, fold or search carries over; the URL keeps the settings. */}
+      {/* A new address starts a new graph page: no selection, fold or search carries over; the URL keeps the settings
+          and the table filter. */}
       <GraphPage key={place.on ?? ''} start={start} on={place.on} systems={panel} onSystems={start === null ? null : showSystems}
-        picker={picker} rightWidth={rightWidth} onRightWidth={setRightWidth} onEmpty={onEmpty} searching={searching} />
+        picker={picker} rightWidth={rightWidth} onRightWidth={setRightWidth} tableHeight={tableHeight} onTableHeight={setTableHeight}
+        onEmpty={onEmpty} searching={searching} />
     </div>
   )
 }
@@ -177,12 +180,14 @@ type GraphProps = {
   picker: Picker | null // the header's address picker; null when the server has no systems list
   rightWidth: number | null // px from a drag, or null for the start rule
   onRightWidth: (width: number | null) => void
+  tableHeight: number // px, from a drag or the start height
+  onTableHeight: (height: number) => void
   onEmpty: (empty: boolean) => void // told what the view shows once the first snapshot or a refusal came
   searching: boolean // a fresh page may still leave this view for a system with activity
 }
 
 /** Draw the live graph of one address: the page's `on`, or the server's start hub when the page names none. */
-function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightWidth, onEmpty, searching }: GraphProps) {
+function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightWidth, tableHeight, onTableHeight, onEmpty, searching }: GraphProps) {
   const session = useGraphSession(on)
   const { state, snapshot, refused } = useSyncExternalStore(session.subscribe, session.view)
   const { doctor } = session
@@ -194,6 +199,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const [selected, setSelected] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [tableFilter, setTableFilter] = useState(() => readPage(location.search).filter)
   const [lights] = useState(() => new LightStore())
   const stores = useMemo(
     () => ({
@@ -225,6 +231,13 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
     if (settings === firstSettings.current) return // The page writes the URL only after the user changes a setting.
     replaceQuery(writePage(location.search, { settings }))
   }, [settings])
+  // The colour tokens and the font variables of styles.css key on these attributes, so the systems list beside the
+  // graph takes the theme and the font too.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = settings.theme
+    document.documentElement.dataset.font = settings.font
+  }, [settings.theme, settings.font])
+  const onTheme = useCallback((theme: Settings['theme']) => onSettings({ theme }), [onSettings])
 
   // The view reads VIEW_FIELDS only: a change of the table, the mini-map or the lighting keeps it, and the 300 cards
   // of a large system are not drawn again. W224 checks that no other field changes the view.
@@ -238,7 +251,13 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const found = useMemo(() => (view !== null && settings.search ? searchSet(view, search) : NOTHING), [view, settings.search, search])
   const legend = useMemo(() => (view !== null && settings.legend ? legendEntries(view, viewSettings) : []), [view, viewSettings, settings.legend])
   const onLegend = useCallback((on: boolean) => onSettings({ legend: on }), [onSettings])
-  const onSort = useCallback((sort: Settings['tableSort']) => onSettings({ tableSort: sort }), [onSettings])
+  const onSort = useCallback(
+    (sort: Settings['tableSort'], dir: Settings['tableDir']) => onSettings({ tableSort: sort, tableDir: dir }), [onSettings])
+  // A link with the filter gives the same rows, so each change rewrites the URL in place, with no history entry.
+  const onFilter = useCallback((text: string) => {
+    setTableFilter(text)
+    replaceQuery(writePage(location.search, { filter: text }))
+  }, [])
   const selection = view !== null && selected !== null ? cardSelectionText(view, drawn!, selected) : null
   const shown = selection ? selected : null
   const facts = useMemo(
@@ -328,7 +347,13 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
             onToggle={onToggle} onSelect={setSelected} onWindow={onWindow} />
         </div>
         {settings.timelineSide === 'bottom' && strip}
-        {settings.table && <TopicTable view={view!} settings={settings} selected={shown} onSelect={setSelected} onSort={onSort} />}
+        {settings.table && (
+          <>
+            <ResizeHandle side="bottom" width={tableHeight} onWidth={onTableHeight} onReset={() => onTableHeight(PANELS.bottom.start)} />
+            <TopicTable view={view!} settings={settings} selected={shown} onSelect={setSelected} onSort={onSort}
+              filter={tableFilter} onFilter={onFilter} height={tableHeight} />
+          </>
+        )}
       </div>
     )
   }
@@ -352,6 +377,8 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
             doctor={settings.doctorBar}
             search={settings.search ? search : null}
             onSearch={setSearch}
+            theme={settings.theme}
+            onTheme={onTheme}
             past={past !== null ? pastText(past.time) : timeline.recording !== null ? replayText(timeline.recording) : null}
             notice={timeline.notice}
           />

@@ -30,6 +30,22 @@ last finished scan, and the systems list fills as the scan finds things (R1030 t
 [ADR-123](../docs/decisions/ADR-123-serve-streams-the-scan-and-remembers-the-last-one.md)).
 Specified for `release` on 2026-12-01: an action's panel and a node's services show their definitions (R1040 to R1043,
 [ADR-129](../docs/decisions/ADR-129-definitions-of-services-and-actions.md)).
+Specified for `release` on 2026-12-01: the topic table opens by default with its own filter and a dragged height, a
+theme button, and a mark click that shows the mark's own snapshot (R1045 to R1049, ADR-131 to ADR-133).
+Specified for `release` on 2026-12-01: the owner's look from the look lab, a `font` setting and two shipped fonts
+(R1051 to R1056, ADR-134 and ADR-135).
+Specified for `release` on 2026-12-01: the topic table after Wireshark: a second header click swaps the direction,
+keyboard rows, a ground for `silent` and the doctor's severity, field filters kept in the URL, and a filter from a
+cell (R1057 to R1063, ADR-136 and ADR-137).
+Specified for `release` on 2026-12-01: two demo rows under the systems list open bundled mock robots, turtlesim and an
+AMR, the status bar marks them `not a live system`, and the built-in set holds turtlesim's types (R1077 to R1079,
+ADR-138, ADR-139).
+Specified for `release` on 2026-12-01: the inspect panel's two steps of type, the lines between its blocks and a
+message's two tones (R1091, ADR-134).
+Specified for `release` on 2026-12-01: the theme list in the bar, in place of the button that steps (R1093, ADR-132).
+Specified for `release` on 2026-12-01: a new layout holds the card a person reads at its place on the screen (R1094,
+ADR-142).
+Specified for `release` on 2026-12-01: a double click on a table row moves the canvas to the topic's cards (R1095).
 [../tasks/plan.md](../tasks/plan.md) lists the steps of each slice.
 
 ## Objective
@@ -170,7 +186,7 @@ Built files:
 | `web/src/settings.ts`, `cards.ts`, `cardLayout.ts` | The settings, their URL form, `CHOICES` and `GROUPS`, the settings panel's groups; the card view model with `topics`, `tableRows` (in `topicRows.ts` from `groundwork`), `linkId` (in `ids.ts` from `groundwork`), `VIEW_FIELDS`, `litSet` and `searchSet` (in `lights.ts` from `groundwork`), `matchTopics` (deleted in `groundwork` step `prune`) and `legendEntries` (in `legend.ts` from `groundwork`); from `groundwork` the view also holds `cardOfEndpoint` and `drawnAs`; the card layout (`layoutCards`, `cardLayoutKey`, `layoutBounds`; `rowCentres`, `nameLines` and `frameHeaderWidth` are in `cardGeometry.ts` from `groundwork`) | R201 to R211, R214 to R216, R218, R220 to R222, R224 |
 | `web/src/uiState.ts` | Deleted in `groundwork` step `foundation`: `startZoom` is in `viewport.ts`, `lightState` and `lightClass` in `lights.ts`, `cardSelectionText` in `selection.ts`. It held: `startZoom`, `lightState` (it also lights the link ids of lit topics), `lightClass`, `cardSelectionText` (it also names a link id) for the card page; `expandedSet`, `focusSet`, `selectionText`, `spreadLabels` of the dot view, unused by the page, deleted in `groundwork` step `prune` | R215, R218, R219, R222; R37, R38, R41, R42 |
 | `web/src/lights.ts` | From `groundwork`, the light rules `litSet`, `searchSet`, `lightState` and `lightClass`; `LightStore`, the store of lit and faded classes that each card, box, line, table row and mini-map rectangle reads through `useSyncExternalStore`, and its context `Lights` (from `groundwork` the page's `Stores` context of `useSession.ts`) | R215, R222, R223 |
-| `web/src/TopicTable.tsx` | The topic table (`data-testid="topic-table"`): grid rows with ARIA table roles and `content-visibility: auto`, one per `tableRows` entry with `data-link`; the columns their settings switch on; a header click that sets `tableSort`; a click and a hover on a row; the scroll to the first lit row when the selection changes | R221, R222 |
+| `web/src/TopicTable.tsx` | The topic table (`data-testid="topic-table"`): grid rows with ARIA table roles and `content-visibility: auto`, one per `tableRows` entry with `data-link`; the columns their settings switch on; a header click that sets `tableSort`; a click and a hover on a row; the scroll to the first lit row when the selection changes. From R1057 to R1063: a second header click that sets `tableDir`, the keys of the rows' grid, the grounds `data-silent` and `data-doctor`, the filter field's ground and note, and the cell menu | R221, R222, R1057 to R1063 |
 | `web/src/SettingsPanel.tsx`, `Legend.tsx` | The settings panel (`data-testid="settings"`), every field by the groups of `GROUPS` (`settings.ts`) with the research labels, the groups `Topic table` and `Mini-map` last, a choice that draws nothing yet (`pills`, `pairs`) disabled; the legend panel (`data-testid="legend"`), one entry per mark the view draws. Both sit in one column right of the canvas (Q9) | R214, R217 |
 | `web/src/tileLayout.ts`, `channelRouter.ts` | The tile layout: `layoutTiles` cuts the view into tiles, lays out each frame tile alone with ELK, packs the tiles with ELK `rectpacking` and joins ELK's routes inside tiles with the router's paths between them; `routeChannels`, the channel router, pure | R226 to R228 |
 | `web/src/layout.ts` (`flowColumns.ts` from `groundwork`) | `layoutView` (ELK for containers of nodes with 150 edges of their own or fewer, flow columns for the others), on its own input type `FlowInput` from `groundwork`; `layoutKey` (deleted in `groundwork` step `prune`), `ELK_OPTIONS`, type `Box` | R30 to R32 |
@@ -571,7 +587,9 @@ Rules:
     `licences` and `urls` per distribution; and `types`, each `pkg/msg/Name` to a list with one entry per distinct
     `.msg` text. An entry has the whole `text` and `in`: each distribution with that text, mapped to the RIHS01 hash
     it gives the type, or null for Humble, which has no hashes. 440 types, 485 texts, 103 253 bytes; from
-    R1041 also 256 parts of 128 services and 114 parts of 38 actions, 950 texts and 145 163 bytes in all.
+    R1041 also 256 parts of 128 services and 114 parts of 38 actions, 950 texts and 145 163 bytes in all. From R1079
+    also turtlesim's types (`turtlesim` for Humble and Jazzy, `turtlesim_msgs` for Kilted and Lyrical): 840 types,
+    980 texts and 147 155 bytes.
   - `builtin_choice(ros_type, hashes)` names the distributions whose text fits the RIHS01 hashes that the topic's
     writers announce, oldest first: those that give the type one of the hashes; with a hash that none gives, the
     newest distribution that holds the type; with no hash, the oldest that holds it. Humble's writers announce no
@@ -1063,6 +1081,9 @@ selection text took room from them; the lines above and below the first were cut
 The selection text has no width of its own: it takes the room the other parts leave, and ends in an ellipsis. In a
 window too narrow for the other parts, the counts are cut short with an ellipsis. Under about 920 px the counts are
 gone and the tools on the right leave the window; a layout for such a window is Task 263.
+Changed 2026-12-01 with the theme button of R1048, which made the bar full at 1100 px: the bar's 16 px gap before the
+selection is a margin inside it (`margin-left: -16px` on the selection, `16px` on its first child). Before, a
+selection in a full bar took that gap from the counts, and B991 failed by 16 px.
 
 **Definitions by the announced hash (R983, [ADR-117](../docs/decisions/ADR-117-the-announced-hash-picks-among-every-source.md)).**
 `find_definitions(ros_type, msgs, environ, hashes)`:
@@ -1101,7 +1122,7 @@ the candidate it took. With no announced hash the page takes the first candidate
 | R976 | **A recording roslurk cannot read says why.** `read_recording` SHALL read a gzip file, SHALL name the schema of a `recording` or `frame` line it does not read, and SHALL refuse a bad address in line 1, each with the text of Design | F976 | built, passing (F976) 2026-11-30 |
 | R982 | **The replay's axis.** On a page of `serve --from FILE` the strip's axis SHALL end at the newest entry's time, not at now | W982, B982 | built, passing (W982, B982) 2026-11-30; B982 failed with the live rule |
 | R983 | **Definitions by the announced hash.** With an announced hash, the server SHALL send the candidates of Design in order, and the page SHALL decode with the first whose hash matches; with no hash, both SHALL keep the order of R335 and R1006 | F983, W983 | built, passing (F983, W983) 2026-11-30 |
-| R991 | **A one-line status bar.** No part of the status bar SHALL wrap into a second line. The selection text SHALL take only the room the other parts leave. When the window is too narrow for the other parts, the counts SHALL end in an ellipsis; at 960 px the `fit` button SHALL still end inside the window | B991 | built, passing (B991) 2026-11-30. B991 failed with the old rule: one part of the bar was 34 px high in a window 1100 px wide. Under about 920 px the tools leave the window (Task 263) |
+| R991 | **A one-line status bar.** No part of the status bar SHALL wrap into a second line. The selection text SHALL take only the room the other parts leave. When the window is too narrow for the other parts, the counts SHALL end in an ellipsis; at 960 px the `fit` button SHALL still end inside the window | B991 | built, passing (B991) 2026-11-30. B991 failed with the old rule: one part of the bar was 34 px high in a window 1100 px wide. Under about 920 px the tools leave the window (Task 263). From R1053 (13 px UI text) in the default font `mono`, a bar under 1068 px draws the search field 60 px wide, so B991 still passes at 960 px (Task 275) |
 
 | ID | Setup | Action | Expected | R |
 |---|---|---|---|---|
@@ -1109,7 +1130,7 @@ the candidate it took. With no announced hash the page takes the first candidate
 | F975 | a hub with history entries 1 and 2 | `GET /api/snapshot?seq=` and `/api/doctor?seq=` with 5000 nines | 404 both, not 500 | R975 |
 | F976 | recordings: one written by `serve --record`, packed with `gzip`; one whose line 1 has schema 9; one whose line 1 names `dds:999`; one with a frame of schema 9 | `read_recording` each; `main(["serve", "--from", F])` for the bad address | the gzip file gives the frames of the plain one; the texts of Design; 2 and one line | R976 |
 | W982 | entries at T, T+60 and T+180; a now one week later | `axisEnd` for a replay and for a live page; `place` of each mark | replay: T+180, the marks at 33 % and 100 %; live: now | R982 |
-| B982 | `serve --from tests/fixtures/recording_old.ndjson` on port 8792: four frames of `scenario_small.json` 60 s apart in May 2026 | open the page; read each mark's left; click the first mark | three marks at three places; after the click the status bar reads `not live:` and no card names `/demo/late_node` | R982 |
+| B982 | `serve --from tests/fixtures/recording_old.ndjson` on port 8792: four frames of `scenario_small.json` 60 s apart in May 2026 | open the page; read each mark's left; click the first mark (from R1049 the second, whose own frame lacks the late node) | three marks at three places; after the click the status bar reads `not live:` and no card names `/demo/late_node` | R982 |
 | F983 | Humble's text of `control_msgs/msg/SingleDOFState` in an `AMENT_PREFIX_PATH` folder and in a `--msgs` folder; Jazzy's hash of it; a made-up hash | `find_definitions` with each source and hash | the candidates of the table of Design, in order; with no hash the folder's text alone | R983 |
 | W983 | a `definitions` message whose first candidate is `int32 data` and whose `others` holds `string data`, both `std_msgs/msg/String`; the announced Jazzy hash of `String` | `DefinitionStore.pick` | the second candidate, `fromServer` true, its source; with no hash, the first | R983 |
 | B991 | the server on port 8797, a window 1100 px wide; then 960 px wide | read the box of each part of the status bar; click the `/chatter` row of the talker; read them again | each part is at most 24 px high and `fit` ends inside the window, before and after the click; the counts are as wide after the click as before; at 960 px the counts' text is wider than their box, and `fit` still ends inside the window | R991 |
@@ -1171,6 +1192,530 @@ after each reopen of the socket. With `panelType` off, both look as before.
 | W1041 | `PageRequests` | `define` twice, then `resend` | each `define` sent at once, and each type once more on the resend, before `inspect` | R1043 |
 | B1040 | `scenario_services.json` on port 8789: a node that serves `/get_ik` (`moveit_msgs/srv/GetPositionIK`) and the action `/move_action` | click the action's row; click the node's card and open the fold; the same with `panelType=false` | `goal`, `result`, `feedback` in one window, with `request moveit_msgs/msg/MotionPlanRequest` folded; `request` and `response` only after the click; no fold and no part | R1043 |
 | S1040 | bench domain 71: the Fibonacci action server on Cyclone DDS, the talker on Fast DDS | `serve --on 71`; `define` of `rcl_interfaces/srv/DescribeParameters`; then an observer reads the endpoints | `definitions` of the request and the response, `source` `roslurk's built-in set (Jazzy, Kilted, Lyrical)`; each service and action endpoint of both vendors has a RIHS01 `type_hash` | R1041, R1042 |
+
+### Topic table, theme and mark click (R1045 to R1049, `release`)
+
+Specified 2026-12-01 on the owner's asks: the topic table opens by default, filters its own rows and takes a dragged
+height; a button in the status bar switches the colours; a click on a timeline mark shows that mark's own snapshot.
+The rulings are [ADR-131](../docs/decisions/ADR-131-topic-table-opens-with-its-own-filter.md),
+[ADR-132](../docs/decisions/ADR-132-theme-setting.md) and
+[ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md), all proposed.
+
+**Table on (R1045).** The setting `table` (R201) lists `true` first, so a URL with no `table` shows the topic table.
+`table=false` hides it, and the page writes `table=false` when the user switches it off. The promo scenes open with
+`table=false`, so a GIF recorded again keeps its framing.
+
+**Table filter (R1046).** A bar over the table's column headers holds a text field (`data-testid="table-filter"`,
+`aria-label="filter the topic table"`) and a count (`data-testid="table-count"`).
+
+- `filterRows(rows, text)` in `topicRows.ts` keeps each entry whose name or one of whose types holds `text`, ignoring
+  case, in the order it gets them. An empty text keeps every entry.
+- The table shows `filterRows(tableRows(view, tableSort), text)`.
+- The count reads `N of M topics`: N rows shown, M the entries of `view.topics`; `N of 1 topic` when M is 1.
+- Escape in the field empties it.
+- The graph page keeps the text beside the search text: it holds while the table closes and opens, and a new address
+  starts it empty. The URL does not hold it. (From R1062 the URL key `tableFilter` holds it, and an address switch
+  keeps it. From R1060 the text is a list of terms; a bare word matches as here.)
+- The filter only hides rows. It lights nothing, and the search (R216) still lights and hides nothing. Neither reads
+  the other's text.
+
+**Table height (R1047).** A drag handle sits on the table's top edge: 6 px high, `role="separator"`,
+`aria-orientation="horizontal"`, `data-testid="resize-bottom"`, built as the handles of R428. It shows while the table
+shows. Its 1 px line is the table's top border.
+
+| Panel | Start height | Bounds |
+|---|---|---|
+| bottom, the topic table | 240 px | 120 to 900 px |
+
+- A drag moves the table's top edge with the pointer, inside the bounds: up makes the table taller.
+- On a focused handle, ArrowUp and ArrowDown move the edge 16 px.
+- A double click returns the table to 240 px.
+- A height set by a drag or a key holds while the page lives, across address switches and while the table closes and
+  opens. The URL does not hold it.
+- 240 px is the 35% of R221's first rule in the browser tests' 1280 × 720 window.
+
+**Theme (R1048).** A setting `theme` (R201) with the values `system`, `light`, `dark`, `sepia` and `sequoia`;
+`system` is the default. It follows `density` in field order and sits in the panel group `View`. It is outside
+`VIEW_FIELDS`. The owner picked the four themes and their palettes on 2026-12-01; they replace the light and dark
+values of R42's token table for the tokens below.
+
+- The graph page sets the attribute `data-theme` of `<html>` to the value.
+- In `styles.css` each colour token of R42 holds `light-dark(LIGHT, DARK)`: the `light` value, then the `dark` one.
+  `:root` sets `color-scheme: light dark`, so under `system` the browser's preferred scheme picks the value, as R42
+  says. `light` and `sepia` set `color-scheme: light`; `dark` and `sequoia` set `dark`. `sepia` and `sequoia` also set
+  their own value for each token of the table below. Native controls and scroll bars follow `color-scheme`.
+- The status bar's tools start with the theme list (R1093, which supersedes the stepping button of R1048 on the
+  owner's word of 2026-12-01: five clicks to walk the themes was too many). It draws as a button with the text `◐`,
+  whose `title` names the current value: `theme: system`. A `<select>` with `data-testid="theme"` and the accessible
+  name `theme` lies over the button unseen, with one option per value in the order above. So one click opens the
+  five themes, one pick sets `theme` and writes the URL as a settings change does (R217), and the bar is as wide as
+  with the button.
+
+| Token | `light` | `sepia` | `dark` | `sequoia` |
+|---|---|---|---|---|
+| `--bg` | `#f5f5f4` | `#e8dcc6` | `#0d1011` | `#191411` |
+| `--box` | `#ffffff` | `#f1e8d6` | `#171b1d` | `#231c18` |
+| `--box-border` | `#d0d0cd` | `#c2b294` | `#2c3235` | `#43362d` |
+| `--group` | `rgba(0,0,0,0.035)` | `rgba(110,80,30,0.08)` | `rgba(255,255,255,0.04)` | `rgba(255,190,140,0.06)` |
+| `--text` | `#1a1a19` | `#2f2518` | `#d6dcdf` | `#ecdfd2` |
+| `--text-muted` | `#63635f` | `#665741` | `#7f8b90` | `#a69484` |
+| `--edge` | `#a3a3a0` | `#9a8b70` | `#4d575c` | `#6e5c4e` |
+| `--accent` | `#2f6fed` | `#8a4b1c` | `#5aa9ff` | `#e8935a` |
+| `--process` | `#f6f1e0` | `#ead9b0` | `#2e2a1c` | `#3a2f1c` |
+| `--hl` | `#ffe58f` | `#f0d27a` | `#4f4200` | `#5a4310` |
+
+`--k0` to `--k9`, the three `--state-*` and the three `--doctor-*` tokens keep R42's values: the light ones under
+`light` and `sepia`, the dark ones under `dark` and `sequoia`.
+
+Text contrast (WCAG), every pair at least 4.5:1:
+
+| Theme | `--text` on `--bg`, on `--box` | `--text-muted` on `--bg`, on `--box` |
+|---|---|---|
+| `light` | 15.97, 17.42 | 5.53, 6.03 |
+| `sepia` | 11.07, 12.34 | 5.15, 5.74 |
+| `dark` | 13.79, 12.52 | 5.46, 4.95 |
+| `sequoia` | 13.96, 12.83 | 6.26, 5.75 |
+
+The `dataviz` skill's validator (`validate_palette.js`, `--mode light` or `dark`, `--surface` the theme's `--bg`)
+passes the ten process colours on each ground. The worst adjacent colour-blind distance does not read the ground: 9.1
+for the light ten, 8.4 for the dark ten (8 is its target). Contrast under 3:1 against the ground: on `light`
+`#eb6834` 2.93, `#1baf7a` 2.58, `#eda100` 1.98, `#e87ba4` 2.47; on `sepia` the same four at 2.36, 2.08, 1.60, 1.99,
+and `#e34948` 2.91, `#0f8fa0` 2.84; on `dark` and `sequoia` none. Every card and frame names its process in text, so
+colour is never the only cue.
+
+**Mark click (R1049).** A click on a change mark opens the past view of the entry whose `seq` is the mark's: the graph
+right after that change, so the cursor sits on the clicked mark. This holds for the newest entry too: its mark opens a
+past view of it, not the live view. A click on a stale note's mark opens, as before, the newest entry at or before the
+note's time. `markEntry(entries, mark)` in `timeline.ts` names the entry, or null when the history no longer holds it.
+The steps of R815 do not change: the back button and the left arrow reach the graph before a change.
+
+#### Requirements and tests of the table, the theme and the mark click
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1045 | **Table on.** A URL with no `table` SHALL show the topic table; `table=false` SHALL hide it | W201, B1045 | built, passing (W201, B1045) 2026-12-01 |
+| R1046 | **Table filter.** While its field holds text, the table SHALL show only the rows `filterRows` keeps, with the count of Design; Escape in the field SHALL empty it; the filter SHALL light nothing and SHALL NOT change what the search lights | W1046, B1046 | built, passing (W1046, B1046) 2026-12-01. "The URL does not hold it" is superseded by R1062; the text's terms by R1060 |
+| R1047 | **Table height.** The table's top edge SHALL have a drag handle that sets the table's height inside the bounds of Design, moves it 16 px per arrow key, and returns it to its start height on a double click | W1047, B1047 | built, passing (W1047, B1047) 2026-12-01 |
+| R1048 | **Theme.** The page SHALL draw with the tokens of the setting `theme`: under `system` those of R42; under `light`, `dark`, `sepia` and `sequoia` that theme's, whatever the browser prefers; and SHALL set `color-scheme` to the scheme it draws. The status bar SHALL hold a button the keyboard reaches, named by the current theme, that sets `theme` to the next value | W1048, B1048, B8, H1048 | built, passing (W1048, B1048, B8) 2026-12-01; H1048 open. The button's half is superseded by R1093: the bar holds a list of the themes, not a button that steps |
+| R1049 | **Mark click.** When the user clicks a change mark, the page SHALL draw the snapshot of that mark's own entry; a stale note's mark SHALL open the newest entry at or before its time. Supersedes the mark-click half of R815 | W1049, B1049 | built, passing (W1049, B1049) 2026-12-01 |
+| R1093 | **Theme list.** The status bar SHALL hold a list of the five values of `theme` that the keyboard reaches, with the accessible name `theme`, drawn as the `◐` button and no wider than it. One pick SHALL set `theme` to the picked value. Supersedes the stepping button of R1048 | B1093 | built, passing (B1093) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| B1045 | the server on port 8799 | open `/`; then `?table=false` | the table and its rows; then no table | R1045 |
+| W1046 | the default view's topic list, in `name` and in `type` order | `filterRows` with `''`, `STAT`, `stat`, `string`, `msg/twist` and `nothing` | the same list; `stat1` to `stat4`, `/joint_states` and `/lowstate` by name, and by type in type order; `activity` and the four stats, whose type is `std_msgs/msg/String`; `/cmd`; none | R1046 |
+| B1046 | the server on port 8799 | type `CHAT` in the table's field; then `msg/String`; then press Escape | the `/chatter` row alone and `1 of N topics`; the rows with a `String` type; then every row, `N of N topics` and an empty field. The search field stays empty, and no card row is lit | R1046 |
+| W1047 | the bounds of Panels | `dragWidth("bottom", 240, dy)` for 100, -100 and past each bound; `keyWidth("bottom", ...)` with `ArrowUp`, `ArrowDown` and `ArrowLeft` | 140, 340 and each bound; 256 and 224; null | R1047 |
+| B1047 | the server on port 8799, 1280 × 720 | read the table's height; drag `resize-bottom` 100 px up; press ArrowDown on it; double-click it; switch the table off and on after a drag | 240; 340; 324; 240; the dragged height again | R1047 |
+| W1048 | `parseSettings` and `settingsQuery` | `theme` with each value, with `paper`, and the defaults | `system` by default; each value taken and written as `theme=VALUE` after `density`; `paper` ignored; `theme` in the group `View`; `W201` and `W224` list it | R1048 |
+| B1048 | the server on port 8799, the browser preferring each scheme | open `?theme=dark` while light is preferred, `?theme=light` while dark is, `?theme=sepia` while dark is, `?theme=sequoia` while light is | `data-theme` and the body's `--bg` of the forced theme, `color-scheme` `dark`, `light`, `light`, `dark`. The stepping half is retired with the button (R1093, CONSTRAINTS.md Exceptions) | R1048 |
+| B1093 | the server on port 8799, light preferred | read the theme list; pick `sequoia`, `light`, `sepia`, `dark`, then `system` | tab index 0, the name `theme`, the five options in order, the value `system`; the list as large as its `◐` button, under 32 px wide; after each pick the button's title, the URL's `theme` and the body's `--bg` of that theme; after `system` no `theme` in the URL | R1093 |
+| H1048 | `pixi run roslurk serve --source fake:tests/fixtures/scenario_inspect.json --port 8767`; open http://127.0.0.1:8767 | pick each of the five themes from the theme list, with the table on | the owner writes "themes accepted" or a list of what is wrong | R1048 |
+| W1049 | the marks of W814 | `markEntry` of each mark; of the first mark with its entry gone from the history | each change mark's own entry; the note's newest entry at or before its time; null | R1049 |
+| B1049 | B801's page | click the mark; press the left arrow | not live, the cursor shown, no `/demo/doomed` card (the graph right after it left); then its card | R1049 |
+
+### The page's look and its font (R1051 to R1056, `release`)
+
+Specified 2026-12-01 on the owner's picks in the look lab, one tick at a time on the real page
+([docs/research/polish.md](../docs/research/polish.md), section 1). The picks are one fixed look, not settings; only
+the font is a setting. The rulings are
+[ADR-134](../docs/decisions/ADR-134-one-fixed-look-from-the-look-lab.md) and
+[ADR-135](../docs/decisions/ADR-135-font-setting-and-two-shipped-fonts.md), both proposed. The lab was a
+development overlay and is not kept in the tree; the page's own rules in `styles.css` carry no `lab-` class.
+
+**Font variables (R1051).** `styles.css` names a font by one of three variables, never by a stack, except in its
+`@font-face` rules. `:root` sets them.
+
+| Variable | The text it sets | Value |
+|---|---|---|
+| `--font-mono` | cards, boxes, quiet lists, frame headers, line names, every name and address, code, the message body | `ui-monospace, 'DejaVu Sans Mono', monospace`, always |
+| `--font-ui` | `body`: the status bar, the panels, the systems list; the table's column headers | by `font`, below |
+| `--font-table` | the body rows of the topic table | by `font`, below |
+
+The rules that named `ui-monospace, monospace` now name `--font-mono` too. Where `ui-monospace` matches no font, both
+stacks fall to DejaVu Sans Mono or to the machine's `monospace`; on the builder's machine `fc-match monospace` names
+DejaVu Sans Mono, so the two stacks draw the same face there.
+
+**Font setting (R1051).** A setting `font` (R201) with the values `mono`, `inter`, `plex` and `system`; `mono` is the
+default. It follows `theme` in field order and sits in the panel group `View`. It is outside `VIEW_FIELDS`: a card
+always uses `--font-mono`, so `CHAR_PX` (6.82 px, `cardGeometry.ts`) and the layout key do not change. The graph page
+sets the attribute `data-font` of `<html>` to the value, as it sets `data-theme` (R1048).
+
+| `font` | `--font-ui` | `--font-table` |
+|---|---|---|
+| `mono` | `var(--font-mono)` | `'Inter', system-ui, sans-serif` |
+| `inter` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` |
+| `plex` | `'IBM Plex Sans', system-ui, sans-serif` | `'IBM Plex Sans', system-ui, sans-serif` |
+| `system` | `system-ui, sans-serif` | `system-ui, sans-serif` |
+
+The default is the owner's pick: every text in the machine's mono font, and only the table's rows in Inter.
+
+**Shipped fonts (R1052).** `web/src/fonts/` holds six files: the latin subset of Inter and of IBM Plex Sans at
+weights 400, 600 and 700, from the npm packages `@fontsource/inter` and `@fontsource/ibm-plex-sans` 5.3.0, with each
+family's licence text. The packages are not dependencies of the page; the files are copied. Both fonts are under the
+SIL Open Font License 1.1.
+
+- `styles.css` declares each file with `@font-face` (`font-display: swap`). `vite build` copies the six to
+  `web/dist/assets/` with a hash in the name, and the wheel carries them under `roslurk/web/assets/`. A browser
+  fetches a face only when some text on the page uses it.
+- `serve` answers a `.woff2` with `Content-Type: font/woff2`. aiohttp guesses a file's type from Python's built-in
+  table only, which in Python 3.12 has no `.woff2`: without the line in `server.py` the font would go out as
+  `application/octet-stream`, even on a machine whose `/etc/mime.types` names it.
+- `THIRD_PARTY_NOTICES.md` lists both packages in the page's table, with the OFL-1.1 text once (R906 of
+  [SPEC-cli.md](SPEC-cli.md)). `pyproject.toml`'s `license` names `OFL-1.1` (R905). `tools/check_dist.py` reports a
+  wheel or an sdist that lacks one of the six files (R904).
+- No mono font ships: the machine's own mono font draws the cards, as before.
+
+**The fixed look (R1053 to R1055).** The owner's picks, the same under every theme and every `font`.
+
+| Part | Rule |
+|---|---|
+| UI text (R1053) | `body` 13 px; `.roslurk-inspect`, `.roslurk-systems` and `.roslurk-type-tree` 13 px. Each was 12 px. Card text stays 11 px, and so do the table's body rows |
+| Small capital headings (R1053) | `.roslurk-group legend`, the table's column headers, `.roslurk-fact-key`, `.roslurk-systems-table th`: `text-transform: uppercase`, 10 px, weight 600, `letter-spacing: 0.06em` |
+| Digits of one width (R1053) | `font-variant-numeric: tabular-nums` on `body`, so every digit the page draws has one width |
+| Title strips (R1054) | `.roslurk-card-head` and `.roslurk-box-head` take the ground `color-mix(in srgb, var(--tint, var(--edge)) 16%, transparent)`: the title sits on a strip of its card's colour |
+| Dense rows (R1055) | a body row of the topic table is 17 px high (20 px before). A row out of view counts as 17 px (`contain-intrinsic-size`). The header row stays 22 px, and so does the rows' `scroll-padding-top`: it keeps a row scrolled into view clear of that header |
+| Zebra (R1055) | every second body row has the ground `var(--group)` |
+| Row ground by state (R1055) | each body row carries `data-state`, its entry's state: `linked`, `bus` or `loose`. A `loose` row's ground is `color-mix(in srgb, var(--state-lost) 10%, transparent)`, a `bus` row's `color-mix(in srgb, var(--text-muted) 10%, transparent)` |
+| Header bar (R1055) | the table's header row has the ground `color-mix(in srgb, var(--text) 9%, var(--box))`, its text `var(--text)` |
+
+A row's ground, from the strongest: a lit row's `--hl` (R222), then its state ground, then the zebra shade. A hover
+lays `--group` over whatever ground the row has, as a background image, so it shows on every row, a lit one too.
+
+**Panel heads (R1056).** The wider text must not break a head. The head of each side panel (settings, legend,
+inspect, doctor) and the head of the systems list keep each part in one piece and take a second line when the parts
+do not fit on one: `flex-wrap: wrap` with a minimum height of 24 px (32 px for the systems list) in place of a fixed
+height. This holds at each panel's minimum width (Panels: 200 px for the side column, 240 px for the systems list),
+in the fonts `mono` and `inter`.
+
+The status bar keeps R991 by letting the search field give way. Measured 2026-12-01 on the inspect scenario, B991's
+page: in `mono` at 13 px the parts other than the counts take 944 px (`roslurk` 55, the address 60, `Systems` 77,
+`live` 45, `doctor: clean` 102, `subscribed to 5 topics` 172, the tools 433); with the bar's 12 px left padding and
+seven 16 px gaps that is 1068 px, more than B991's 960 px window. Cutting the counts, which R991 names, cannot win
+the 108 px. So a bar narrower than 1068 px draws the search field 60 px wide, not 180 px (a container query on the
+bar). In a bar still too narrow, the counts are cut first, then the doctor's text and the subscribed text; the
+300-node fixture needs that at 960 px. R991 and B991 are not changed.
+
+#### Requirements and tests of the look and the font
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1051 | **Font.** The page SHALL draw its UI text in `--font-ui`, the table's body rows in `--font-table` and every card and name in `--font-mono`, and SHALL set the first two by the setting `font` as Design says; no value of `font` SHALL change the card layout | W1051, B1051 | built, passing (W1051, B1051) 2026-12-01 |
+| R1052 | **Shipped fonts.** The built page SHALL hold Inter and IBM Plex Sans (latin, 400, 600, 700), `serve` SHALL answer each with `font/woff2`, and the wheel and the notices SHALL carry them with their licence | B1052, F904, F905, F906 | built, passing (B1052, F904, F905, F906) 2026-12-01 |
+| R1053 | **Type.** UI text SHALL be 13 px, card text 11 px; the four headings of Design SHALL be small capitals; every digit SHALL take one width | B1053 | built, passing (B1053) 2026-12-01; B991 passes with the search field narrowed (Design, Panel heads) |
+| R1054 | **Title strips.** The title line of a card and of a box SHALL sit on a strip of the card's colour | B1053 | built, passing (B1053) 2026-12-01 |
+| R1055 | **Table look.** A body row SHALL be 17 px high; every second row SHALL be shaded; a `loose` and a `bus` row SHALL take their state ground over the shade, a lit row its light over both; a hover SHALL show on every row; the header SHALL be a filled bar | B1055 | built, passing (B1055) 2026-12-01 |
+| R1056 | **Panel heads.** At its minimum width, in the fonts `mono` and `inter`, no part of a side panel's head or the systems list's head SHALL overlap another part or leave the head | B1056 | built, passing (B1056) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| W1051 | `parseSettings` and `settingsQuery` | `font` with each value, with `courier`, and the defaults | `mono` by default; each value taken and written as `font=VALUE` after `theme`; `courier` ignored; `font` in the group `View`; W201 and W224 list it | R1051 |
+| B1051 | the server on port 8799 | open `/`; then `?font=inter`, `?font=system` and `?font=plex` | by default `--font-ui` is `--font-mono`, a body row's font family starts with `Inter`, a face `Inter` is `loaded` and `document.fonts.check('11px Inter')` is true; a card's font family is `--font-mono`'s and its laid-out width the same under every value; `inter`: both variables start with `'Inter'`; `system`: both are `system-ui, sans-serif`; `plex`: both start with `'IBM Plex Sans'` | R1051 |
+| B1052 | the server on port 8799 | read the `@font-face` rules of the page's stylesheet; fetch each `src` URL | six rules: Inter, then IBM Plex Sans, each at 400, 600 and 700; each URL answers 200 with `content-type: font/woff2` and a body that starts with the WOFF2 signature `wOF2` | R1052 |
+| B1053 | the server on port 8796 with `?systems=1`, the settings panel open, the talker's card selected | read the computed style of `body`, the inspect panel, the systems list, a card, a settings group's legend, a column header, a fact key, a systems header, the talker's title line | 13 px and `tabular-nums`; 13 px; 13 px; 11 px; each heading uppercase, 10 px, weight 600, letter spacing 0.6 px; a ground that is not transparent and is the title strip's colour | R1053, R1054 |
+| B1055 | the server on port 8794 (doctor scenario): two `loose` rows, then two `linked`; from R1059 opened with `doctorMarks`, `showRate` and `tableRate` off, so no row takes R1059's ground | read the body rows of the table; rest the pointer on the first and the fourth row; click the third | each row 17 px high; the two `loose` rows on the state ground, the second although it is a shaded row; the third transparent, the fourth `--group`; the header on the bar's ground; a hover gives each row a background image; the clicked row lit, on `--hl`, with the hover image | R1055 |
+| B1056 | the servers on port 8794 (doctor scenario) and 8796 (`?systems=1`), 1280 × 720 | with `font=mono`, then `font=inter`: open the settings and select a card on 8794, and press ArrowRight on the side column's handle down to 200 px; press ArrowLeft on the systems list's handle on 8796 down to 240 px; read the box of each part of each head | for the inspect, doctor, settings and legend heads and the systems list's head: no two parts overlap, each part lies inside its head, and the head inside its panel. With the old fixed heights (24 px, 32 px) the doctor's counts and the `Scan again` button leave their heads in both fonts | R1056 |
+| H1053 | `pixi run roslurk serve --source fake:tests/fixtures/scenario_inspect.json --port 8767`; open http://127.0.0.1:8767 | look at the page in each theme with `font` `mono`, then `inter` | the owner writes "look accepted" or a list of what is wrong | R1053 to R1056 |
+
+### The topic table after Wireshark (R1057 to R1063, `release`)
+
+Specified 2026-12-01 from section 5 of [docs/research/polish.md](../docs/research/polish.md), which the owner
+approved: the sort direction swaps, the keys walk the rows, a row's ground tells its state, the filter takes fields,
+and a cell's menu writes a filter term. Each step works alone. The rulings are
+[ADR-136](../docs/decisions/ADR-136-table-direction-keys-and-row-grounds.md) and
+[ADR-137](../docs/decisions/ADR-137-table-filter-language-in-the-url.md), both proposed.
+
+**Sort direction (R1057).** A setting `tableDir` (R201) with the values `natural` and `reverse`; `natural` is the
+default. It follows `tableSort` in field order and sits in the panel group `Topic table`. It is outside `VIEW_FIELDS`.
+
+- `tableRows(view, sort, dir)` gives the order of R221 under `natural`, and that list reversed, ties included, under
+  `reverse`.
+- A click on the header of the current order sets `tableDir` to the other value. A click on another sortable header
+  sets `tableSort` to its order and `tableDir` to `natural`. Both write the URL (R217).
+- The header of the current order carries `aria-sort`: R221's direction under `natural`, the other one under
+  `reverse`. Its title ends in `↑` for `ascending` and `↓` for `descending`, as before.
+- This supersedes Q10's rule "A second click on the same header changes nothing".
+
+**Keyboard rows (R1058).** The box of the rows has the role `grid` and the name `Topic table`; its cells have the
+role `gridcell`. It takes the focus by Tab (`tabindex="0"`) and by a click on a row. Its `aria-activedescendant` names
+the selected row; each body row has an `id` and `aria-selected`. With the box focused:
+
+| Key | Selects |
+|---|---|
+| ArrowDown | the row after the selected one; the first row when no shown row is selected; the last row stays |
+| ArrowUp | the row before; the last row when no shown row is selected; the first row stays |
+| Home, End | the first, the last shown row |
+
+- `stepRow(rows, selected, key)` in `topicRows.ts` names the row; null for another key or no rows.
+- A selection by key is the selection of a click (R222): the graph lights it, the inspect panel opens, the status bar
+  names it, and the row scrolls into view. The four keys do not scroll the box by themselves.
+- ArrowLeft and ArrowRight pass on to the timeline (R815).
+
+**Row ground by state (R1059).** Each body row also carries `data-silent` while its rate entry reads `silent` (its
+rate cell shows `0 Hz`). While `doctorMarks` is on, it carries `data-doctor` with `error` or `warning`: the worst
+severity of the shown findings that name its topic.
+
+- `topicSeverities(findings, kinds)` in `doctor.ts` maps each topic name to the severities of the shown findings that
+  name it, most severe first, each once. A finding names its subject when the subject is a topic, and the related
+  topics of a `near-name` and a `dead-end`, as `markedIds` marks rows. The doctor view holds the map as `topics`.
+- No check of today gives a topic a `warning`: `duplicate`, the one warning, names a node. A warning ground shows only
+  for a check the page does not know whose subject is a topic.
+
+| Row | Ground | Also |
+|---|---|---|
+| `silent` | `color-mix(in srgb, var(--doctor-info) 14%, transparent)` | none |
+| `warning` | `color-mix(in srgb, var(--doctor-warning) 16%, transparent)` | a 3 px bar of the severity's colour on the left edge, as the doctor's mark on a card row |
+| `error` | `color-mix(in srgb, var(--doctor-error) 16%, transparent)` | the same bar |
+
+- A row's ground, from the strongest: a lit row's `--hl`, then `error`, `warning`, `silent`, `loose`, `bus`, then the
+  zebra shade. A selected row's accent bar covers the doctor's bar.
+- On a `silent`, `warning` or `error` row every text, the tags included, takes `--text`. Computed from the tokens, at
+  rest: with `--text-muted` the type, writers and readers would fall under 4.5:1 on all three grounds in `dark`
+  (3.74, 3.59, 4.17) and on `silent` and `warning` in `sequoia` (4.35, 4.12), and the accent tags on all three in
+  `light` (4.07, 4.01, 3.54).
+
+The lowest text contrast (WCAG) on each new ground, at rest and under the hover's shade, and of the filter field's
+text on its ground (R1061), measured by B1059 in Chrome:
+
+| Theme | `silent` | `warning` | `error` | the field, green and red |
+|---|---|---|---|---|
+| `light` | 15.55, 14.33 | 15.37, 14.18 | 13.49, 12.47 | 13.90, 12.79 |
+| `sepia` | 11.20, 10.01 | 11.12, 9.95 | 9.67, 8.72 | 9.80, 9.04 |
+| `dark` | 9.43, 8.39 | 9.09, 8.09 | 10.61, 9.55 | 11.25, 11.95 |
+| `sequoia` | 9.65, 8.58 | 9.19, 8.14 | 10.71, 9.46 | 11.34, 11.82 |
+
+Measured, not changed: on the rows of R1055 the muted text of `dark` reads 4.46 on the zebra shade, 4.36 on `bus`,
+4.45 on `loose` and 2.84 on a lit row, and the accent tags of `light` 4.21 on the zebra shade and 3.88 on `loose`
+(computed from the tokens, at rest).
+
+**Field filters (R1060).** The table filter's text is a list of terms parted by spaces. A row shows when it matches
+every term; there is no `or` and no bracket. `parseFilter(text)` in `topicRows.ts` gives the terms and the first bad
+term with its reason. `filterRows(rows, text, facts)` keeps the rows that match each good term, in their order.
+
+- A term is `WORD`, `FIELD:VALUE`, `FIELD<NUMBER` or `FIELD>NUMBER`; a `-` before it negates it. A field is a word of
+  letters before `:`, `<` or `>`.
+- Field names and text compares ignore case. A value in double quotes may hold spaces:
+  `writers:"demo/talker, demo/listener"`.
+- An empty text keeps every row, as R1046 says.
+
+| Term | A row matches when |
+|---|---|
+| `scan` | its name or its types hold `scan` (R1046) |
+| `topic:scan` | its name holds `scan` |
+| `type:Image` | its types, joined by `, `, hold `Image` |
+| `writers:talker`, `readers:talker` | its writers cell, its readers cell, holds `talker` |
+| `node:amcl` | its writers cell or its readers cell holds `amcl` |
+| `writers:0`, `readers>2`, `writers<3` | it has no writer, more than 2 readers, fewer than 3 writers. A `writers` or `readers` value that reads as a number counts |
+| `state:loose` | its state is `loose`. The values: `linked`, `bus`, `loose` |
+| `qos:BE` | it has the tag `BE`. The values: `ACT`, `BE`, `TL` |
+| `rate<1`, `rate>10`, `rate:0` | its rate is under 1 Hz, over 10 Hz, 0 Hz. A `silent` row's rate is 0; a row with no rate (not counted, waiting, over the budget) matches no `rate` term |
+| `doctor:error` | a shown finding of that severity names its topic (R1059's rule). The values: `error`, `warning`, `info` |
+| `-type:Log` | `type:Log` does not match |
+
+A bad term filters nothing; the good terms still filter. The reasons:
+
+| Bad term | Reason |
+|---|---|
+| `foo:1` | `unknown field` |
+| `rate<fast`, `readers>x`, `rate:` with a word | `not a number` |
+| `-` | `nothing to negate` |
+| `type:`, `type:""` | `no value` |
+| `state:lost` | `state takes linked, bus or loose` (and the lists of `qos` and `doctor`) |
+| `type>3` | `type takes : only` |
+| `type:"Image` | `no closing quote` |
+
+The rate and the severities come from the page's stores, not from the topic entry. While a term reads them, the table
+filters again when a `rates` message or a new doctor view comes.
+
+**The field's ground (R1061).** While the field holds a text whose terms all parse, it has `data-parse="ok"` and the
+ground `color-mix(in srgb, var(--state-live) 14%, var(--bg))`. While a term is bad, it has `data-parse="bad"`,
+`aria-invalid="true"` and the ground `color-mix(in srgb, var(--state-lost) 14%, var(--bg))`, and a note after the
+count names the first bad term and its reason: `rate<x: not a number` (`data-testid="table-filter-error"`, named by
+the field's `aria-describedby`). An empty field has neither.
+
+**Filter in the URL (R1062).** The query key `tableFilter` holds the filter text. It is outside `CHOICES`, as the
+doctor's `check`, `skip` and `ignore` are.
+
+- `readPage` reads it as `filter`, `''` when absent. `writePage` with `filter` sets it, and deletes the key for `''`.
+- Each change of the field rewrites the URL in place (`replaceState`), with no history entry.
+- A page opens with the text of its URL. An address switch keeps it, as it keeps the settings.
+- This supersedes two sentences of R1046's Design: "a new address starts it empty" and "The URL does not hold it".
+
+**Filter from a cell (R1063).** A right click on a body cell that has a term opens a menu (`role="menu"`,
+`data-testid="cell-menu"`) at the pointer with two items (`role="menuitem"`): `filter by this value` and `hide this
+value`. Each writes the cell's term, or the term with `-` before it, at the end of the filter text, after a space
+when the text is not empty, and closes the menu. A right click selects nothing. `cellTerm(column, entry, tag)` in
+`topicRows.ts` names the term:
+
+| Cell | Term |
+|---|---|
+| `state` | `state:loose` |
+| `topic` | `topic:/scan` |
+| `type` | `type:sensor_msgs/msg/LaserScan` |
+| `writers`, `readers` | `writers:demo/talker`; with no writer `writers:0` |
+| `qos` | `qos:BE`: the tag under the pointer, else the first tag |
+| a QoS cell with no tag, a rate cell, a value that holds `"` | none: the browser's own menu opens |
+
+- A value that holds a space goes in double quotes.
+- With the rows' box focused, Shift+F10 and the context-menu key open the menu for the selected row's `topic` cell,
+  under that row.
+- The menu takes the focus on its first item. ArrowDown and ArrowUp move between the items; Enter and Space pick.
+  Escape, Tab, a pick and a click outside the menu close it. After a pick, Escape or Tab, the focus goes back to the
+  rows' box. Escape in the menu does not reach the timeline.
+- The menu draws with the address picker's pop-up look; a menu that would leave the window opens above the pointer.
+
+#### Requirements and tests of the table after Wireshark
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1057 | **Sort direction.** When the user clicks the header of the current order, the page SHALL reverse the rows and set `tableDir` to the other value; when the user clicks another sortable header, the page SHALL sort by it in its natural direction; the header SHALL show the direction in `aria-sort`. Supersedes Q10's "no reverse order" | W1057, B1057 | built, passing (W1057, B1057) 2026-12-01 |
+| R1058 | **Keyboard rows.** The rows' box SHALL take the focus by Tab. With it focused, ArrowUp, ArrowDown, Home and End SHALL select the row of Design as a click does and scroll it into view, and ArrowLeft and ArrowRight SHALL still step the timeline | W1058, B1058 | built, passing (W1058, B1058) 2026-12-01 |
+| R1059 | **Row ground by state.** A `silent` row, and a row whose topic a shown `error` or `warning` finding names, SHALL take the ground of Design over `loose`, `bus` and the shade; a lit row SHALL keep its light; every text on these grounds SHALL keep a contrast of at least 4.5:1 in each theme | W1059, B1059 | built, passing (W1059, B1059) 2026-12-01; B1055 opens with the marks and rates off |
+| R1060 | **Field filters.** The table SHALL show only the rows that match every good term of the filter text, by Design's table; a bare word SHALL match as R1046 says; a bad term SHALL filter nothing | W1060, B1061 | built, passing (W1060, B1061) 2026-12-01 |
+| R1061 | **Filter field ground.** The filter field SHALL be green while its text parses and red while a term is bad, with the first bad term and its reason next to it | B1061 | built, passing (B1061) 2026-12-01 |
+| R1062 | **Filter in the URL.** The page SHALL keep the filter text in the URL key `tableFilter`, SHALL open with it, and SHALL keep it across an address switch. Supersedes "The URL does not hold it" of R1046 | W1062, B1062 | built, passing (W1062, B1062) 2026-12-01 |
+| R1063 | **Filter from a cell.** A right click on a cell with a term, and Shift+F10 or the context-menu key on the rows' box, SHALL open a menu whose `filter by this value` and `hide this value` append the term of Design to the filter text; Escape and a click outside SHALL close it | W1063, B1063 | built, passing (W1063, B1063) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| W1057 | `parseSettings`, `settingsQuery`; the default view | `tableDir` with each value, with `up`, and the default; `tableRows` with `name` and `writers`, each `natural` and `reverse` | `natural` by default; `reverse` taken and written as `tableDir=reverse` after `tableSort`; `up` ignored; `tableDir` in the group `Topic table`; the `reverse` lists are the `natural` lists backwards | R1057 |
+| B1057 | the server on port 8799 | click the `topic` header; click it again; click `writers`; click it again | the rows `/detections`, `/chatter`, `/camera/image_raw`, `aria-sort="descending"` and `tableDir=reverse` in the URL; the name order, `ascending`, no `tableDir`; `descending` and `tableSort=writers` with no `tableDir`; `ascending` and `tableDir=reverse` | R1057 |
+| W1058 | the default view's rows | `stepRow` with each key from no selection, the first, the last and a middle row; another key; no rows | the rows of Design's table; null; null | R1058 |
+| B1058 | the server on port 8799; then 8798 (300 nodes) | Tab from the filter field; press ArrowDown, ArrowDown, End, Home, ArrowUp; press ArrowLeft; on 8798 press End | the box focused; `/camera/image_raw`, `/chatter`, `/detections`, `/camera/image_raw`, `/camera/image_raw` selected in turn, each named in the status bar and in the inspect panel, the box's `aria-activedescendant` the row's `id`; then the timeline's past view; the last row inside the box | R1058 |
+| W1059 | shown findings with their kinds | `topicSeverities` | an error subject, a `near-name` subject and its related topic, an unknown check's warning on a topic, two findings on one topic most severe first; a `duplicate` names no topic | R1059 |
+| B1059 | the server on port 8794 (doctor scenario) | read each body row; in each theme, by the theme list, set `data-doctor="warning"` on the loose `/joint_states` row, measure every text on each new ground, then type `scan` and `scan foo:1` and measure the field's text; click `/scan` | `/scan` with `data-doctor="error"`, the error ground and the bar; `/odom` with `data-silent` and the silent ground once it reads `0 Hz`; the `near-name` rows (info) with no `data-doctor`; each ground the `color-mix` of Design; every text at least 4.5:1 on each ground, at rest and under the hover's shade, and on the field's green and red; the clicked `/scan` on `--hl` | R1059, R1061 |
+| W1060 | the default view's rows, rate and doctor facts | `parseFilter` and `filterRows` with each term of Design's table, negations, quotes, and each bad term | the rows of each term; the reasons of Design's table, with the good terms still applied | R1060 |
+| B1061 | the server on port 8799 | type `type:String writers:1`; then add ` rate<x`; then press Escape | `/chatter` alone, `data-parse="ok"` and the green ground; still `/chatter` alone, `data-parse="bad"`, `aria-invalid`, the red ground and `rate<x: not a number`; then every row and no `data-parse` | R1060, R1061 |
+| W1062 | `readPage` and `writePage` | a query with `tableFilter`; `filter` patches with a text and with `''`; an address patch | the text, `''` when absent; the key written, then gone; the key kept | R1062 |
+| B1062 | the server on port 8799 | open `?tableFilter=type%3AImage`; type ` -topic:raw`; press Escape | the field `type:Image` and the `/camera/image_raw` row alone; the URL's `tableFilter` the whole text and no new history entry; no `tableFilter` | R1062 |
+| W1063 | the default view's rows | `cellTerm` for each column, a cell with no writer, a QoS cell with two tags and a pointer on the second, a value with a space, a value with a quote | Design's terms; `writers:0`; `qos:` the pointed tag; the value in quotes; null | R1063 |
+| B1063 | the server on port 8799 | right-click the `/chatter` type cell, press Escape; again, click outside; again, pick `filter by this value`; right-click the `/chatter` topic cell, pick `hide this value`; empty the field, focus the box, ArrowDown, Shift+F10, ArrowDown, Enter | the menu with two items, then gone; gone; the field `type:std_msgs/msg/String` and `/chatter` alone; `type:std_msgs/msg/String -topic:/chatter` and no row; the menu under the first row, its first item focused, then the second, then the field `-topic:/camera/image_raw` and the focus on the box | R1063 |
+| H1057 | `pixi run roslurk serve --source fake:tests/fixtures/scenario_doctor.json --port 8767`; open http://127.0.0.1:8767 | in each theme: sort twice by a column, walk the rows with the keys, read the grounds, type a good and a bad filter, filter from a cell | the owner writes "table accepted" or a list of what is wrong | R1057 to R1063 |
+
+### The demos in the page (R1077 to R1079, `release`)
+
+Specified 2026-12-01 on the owner's rulings ([docs/research/polish.md](../docs/research/polish.md), section 4): the
+demo shows in the page of a plain `roslurk serve`, with no flag, and nobody may take it for a live system. The owner
+added turtlesim the same day, as the first demo a person meets. The address words `demo` (turtlesim) and `demo-amr`,
+their observers and the bundled mock robots are R1072 to R1076 of [SPEC-cli.md](SPEC-cli.md). The rulings are
+[ADR-138](../docs/decisions/ADR-138-a-demo-address-plays-a-bundled-mock-robot.md) and
+[ADR-139](../docs/decisions/ADR-139-turtlesim-types-in-the-built-in-set.md), proposed. No setting is added: the URL's
+`on=demo` names a demo, as it names any address.
+
+**The rows (R1077).** Under the scanned rows, the systems table holds two more rows, each `data-testid="demo-row"`
+with `data-demo` its word, in this order:
+
+```
+demo        mock turtlesim, not a live system
+demo-amr    mock AMR, not a live system
+```
+
+- Each first cell is a link to `/?on=WORD&systems=1`, every other key of the URL kept. A plain click opens that demo
+  in place, as a row click does (R427, R430).
+- One cell spans the other four columns, muted, with the words above.
+- The rows have no `data-address`: they are not rows of the scan. The scan never fills, changes or removes them, and
+  they show when the scan is off too. They are not among `systemRows`, so the header picker does not list them and
+  `nextAddress` never names one: a fresh page with an empty view still moves only to the busiest scanned system
+  (R1044), never to a demo.
+
+**The mark (R1078).** While the page's address is a demo word, the picker's button reads that word, and the state
+reads `not a live system` in place of `live`, with the dot of `connecting` (the class `roslurk-state-connecting`). The
+other states, and a past view's text, read as before. The mark is 17 characters where `live` was 4: at 13 px in the
+mono font about 100 px more, which the counts, the doctor's and the subscribed text give up first (R991), so the bar
+keeps one line at 960 px. The picker's button never breaks its text, so `demo-amr` stays on one line at its hyphen.
+
+**Turtlesim's types (R1079).** The built-in set (R1006, R1041) also holds turtlesim's messages, services and action,
+so a turtlesim topic's panel decodes its message and shows its type, and the action's panel its parts. They are read
+the way the set is built: `pixi.toml` adds `ros-humble-turtlesim` 1.4.3 and `ros-jazzy-turtlesim` 1.8.4, whose
+packages hold the types, and `ros-kilted-turtlesim-msgs` 1.9.4 and `ros-lyrical-turtlesim-msgs` 1.10.9, where they
+moved; `pixi run msgdb` and `pixi run notices` write the set and the notices again. Of the set's 840 types, 30 are
+new, and no other entry changed; the notices name both packages, under BSD. The Jazzy hashes of `turtlesim/msg/Pose`
+and `turtlesim/msg/Color` are the ones the real Jazzy turtlesim announces.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1077 | **The demo rows.** The systems table SHALL end with a row that opens `demo` and reads `mock turtlesim, not a live system`, then one that opens `demo-amr` and reads `mock AMR, not a live system`; the scan SHALL NOT fill, change or remove them, and a fresh page SHALL NOT move to one by itself | B1077, B1044 | built, passing (B1077, B1044) 2026-12-01 |
+| R1078 | **The demos' mark.** While the page shows the live view of a demo, the status bar SHALL read `not a live system` in place of `live`, with the dot of `connecting`, and SHALL keep R991 at 960 px | B1078 | built, passing (B1078) 2026-12-01 |
+| R1079 | **Turtlesim's types.** The built-in set SHALL hold the messages, services and action of `turtlesim` (Humble, Jazzy) and `turtlesim_msgs` (Kilted, Lyrical), with the hashes their installs give, and the notices SHALL name both packages | F1079, F320, F906 | built, passing (F1079, F320, F906) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| B1077 | the server on port 8796 (`systems`) | open `?systems=1`; click the link of each demo row | the four scanned rows, then the two demo rows with their words, turtlesim first; after each click its word as `on` and `systems=1` in the URL, both rows still shown, the picker's button the word, the card of `/turtlesim`, then of `/sick_scan`, drawn | R1077 |
+| B1078 | the server on port 8796, a window 1100 px wide, then 960 px wide | open `?on=demo`; click the `/turtle1/pose` row; open `?on=demo-amr`; wait for the doctor's counts; click the `/scan` row; read the bar | `not a live system` on both, its dot the colour of `--state-connecting`; turtlesim: `doctor: clean`, a pose with `linear_velocity: 2` whose `x` changes; the AMR: `doctor: 1 error, 1 info`, a rate on a row, a message in the panel; each part of the bar at most 24 px high and `fit` inside the window at both widths | R1078 |
+| F1079 | the database; the bundled `turtlesim.json` | its taps' hashes; `builtin_choice` of `turtlesim/msg/Pose` with its hash; look up four more types | the hashes `ros2 topic info -v` printed for the real Jazzy turtlesim and teleop; `jazzy`; each held | R1079 |
+| H1078 | `roslurk serve` with no flag; open http://127.0.0.1:8767 | click `demo` under the scanned rows and click `/turtle1/pose`; click `demo-amr` and watch 90 s: click a topic, read the doctor, click each timeline mark | the owner writes "demos accepted" or a list of what is wrong | R1077, R1078, R1074 |
+
+### The inspect panel's type (R1091, `release`)
+
+Specified 2026-12-01 on the owner's word that the panel was hard to read. The look of R1053 set the panel's text to
+13 px and left its names (each a `code`) at 11 px. So a detail in the muted colour stood larger than the name it tells
+of, and a message showed its field names and its values in one colour. The rule is part of
+[ADR-134](../docs/decisions/ADR-134-one-fixed-look-from-the-look-lab.md), proposed.
+
+- **Two steps.** A name is 12 px in `--text`. A detail (a `.roslurk-muted` text, a warning line, a type name, the check
+  word) is 11 px in `--text-muted`. The head's name is 13 px at weight 600. In the type tree every text is 11 px: a
+  field's name in `--text`, its type muted.
+- **Blocks.** A 1 px line in `--box-border` stands over each block. The message and the definition are trees, and a
+  node's `serves` and `calls` blocks open to trees: such a block (`roslurk-fact-wide`) puts its name over its value
+  and gives it the panel's full width, from the start, so it keeps its shape when a service opens (the owner's word
+  of 2026-12-01: the block jumped from two columns to one). Every other block keeps its name in the left column of
+  76 px.
+- **A message.** In a decoded message each line's field name is muted and its value keeps `--text`. `lineParts` of
+  `messageView.ts` parts a line at its first `: `; the text of the lines is as before. Bytes in hex keep one colour.
+- **The type tree.** A line too long for the panel goes on 14 px inside its own text, not under the fold's mark.
+- **A lit entry.** A detail on a lit entry takes `--text`: on `--hl` the muted colour reads 2.84:1 in `dark`.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1091 | **The inspect panel's type.** In the inspect panel a name SHALL be 12 px and a detail 11 px in the muted colour, so no detail is larger than its name. A line SHALL part each block from the one above. The message, the definition and a node's `serves` and `calls` blocks SHALL take the panel's full width under their name, whether a service is open or not. A decoded message SHALL show each field name muted and each value in the text colour, with its text unchanged. A detail on a lit entry SHALL take the text colour | W1091, B1091, B1040, H1091 | built, passing (W1091, B1091) 2026-12-01; H1091 open. Looked at in `dark` and `light`; not in `sepia` and `sequoia` |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| W1091 | six lines of a tree view, one with `: ` in its value; six lines of a JSON view | `lineParts` of each | a tree line gives its name up to the colon and its value; one with no value is all name; a JSON line with no name is all value; the two parts join to the line | R1091 |
+| B1091 | the server on port 8797 (`inspect`) | click the `/joint_states` row | a name is 12 px; a detail, the check word and a type name are 11 px; each block has a 1 px line over it; the message's and the definition's blocks are `block`, the first block `grid`; the message's text starts `header:`, `stamp:`, `sec:` on three lines; its names have the colour of a fact key and its values the panel's colour; a detail on a lit entry has the panel's colour | R1091 |
+| H1091 | `roslurk serve`; open the demo `demo` | click the `/turtle1/pose` row; read the panel in the theme you use | the owner: the type, the writers, the message and the definition read apart at a glance, or a list of what does not | R1091 |
+
+### A new layout holds the read card (R1094, `release`)
+
+Specified 2026-12-01 on the owner's word: when the graph changes, the whole picture jumps and the eye loses its place.
+Measured on a mock system of 14 cards: three new lines moved all 18 drawn elements, one of them by 641 px, under a
+view that stayed where it was. Each change of the layout's key runs ELK anew; the model order (ADR-016) keeps the order
+of the cards but not their places. This row does not make a layout move less. It keeps one card still
+([ADR-142](../docs/decisions/ADR-142-a-new-layout-holds-the-read-card.md), proposed).
+
+When the canvas draws a layout other than the one it shows, `heldViewport` of `viewport.ts` picks the card to hold:
+the frame or box whose toggle was just clicked; else the selected card or box when the window shows it in the old
+layout; else the card or box of both layouts whose centre was nearest the window's centre. The view moves by that card's move times the zoom, with the zoom kept, so the
+card stays at its place on the screen. With no card in both layouts the view stays. The first picture (R215) and the
+`fit` button are as before.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1094 | **The read card stays.** When the canvas draws a new layout over a shown one, the view SHALL move so that one element keeps its place on the screen: the frame or box whose toggle was just clicked, else the selected card when the window showed it, else the card of both layouts nearest the window's centre. The zoom SHALL stay | W1094, B1094, H1094 | built, passing (W1094, B1094) 2026-12-01; B4 passes with the clicked toggle held; H1094 open. Tried by hand on the demo `demo-amr`: a switch to `compact` moved the selected card 27 px in the layout and 0 px on the screen |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| W1094 | a view at zoom 2 on a window of 1000 × 600 px; four cards before and four after, two in both and in the window | `heldViewport` with the selected card, with none, with a card outside the window, a topic, a card of one layout only; with a clicked element outside the window and one that left; with no card in both | the view moves by the selected card's move times 2; with none, by the move of the card nearest the centre that is in both; the same for each selection that cannot hold; the clicked element holds before the selection, the one that left does not; null | R1094 |
+| B1094 | the server on port 8799 | select the card lowest in the picture; switch the density to `compact` | one more layout; the card's place in the layout changed; its box on the screen moved under 1 px | R1094 |
+| H1094 | `roslurk serve`; open a system that changes, such as a mock system | select a card and wait for a change; then with nothing selected | the owner: the card you read stays put; say whether the other cards' moves still break your focus | R1094 |
+
+### A double click on a table row shows where the topic is (R1095, `release`)
+
+Specified 2026-12-01 on the owner's word: one click on a row selects, as before, and leaves the canvas; a double
+click moves the canvas to the general area of the topic, not so close that the context is lost. Enter on the selected
+row does the same, so the keyboard reaches it.
+
+The canvas moves to the cards and boxes at the topic's ends that it draws (`ends` of the row's entry), over 200 ms.
+They keep 30% of the window around them, and the zoom is 1 at most, so one card is never blown up. A topic with no
+end on the canvas moves nothing.
+
+| ID | Requirement | Tests | Status |
+|---|---|---|---|
+| R1095 | **Row double click.** When the user double-clicks a row of the topic table, or presses Enter with a row selected, the canvas SHALL move so that it shows every drawn card and box at that topic's ends, at a zoom of 1 at most. One click SHALL select the row and leave the canvas | B1095 | built, passing (B1095) 2026-12-01 |
+
+| ID | Setup | Action | Expected | R |
+|---|---|---|---|---|
+| B1095 | the server on port 8798 (300 nodes) | click the last row; double-click it; open the page again, click the row, press Enter on the rows | after the click the row is selected, the viewport is the same and a lit card is outside the canvas; after the double click, and after Enter, every lit card and box is inside the canvas and the zoom is 1 at most | R1095 |
 
 ### Wire types (R22)
 
@@ -1527,19 +2072,23 @@ Built as, after the B8 screenshots:
   source box and the left middle of the target box; the tag width is estimated as `min(140, 12 + 5.6 * characters)`.
 
 **Theme tokens (R42).** Light values on `:root`; dark values when the browser prefers a dark scheme
-(`@media (prefers-color-scheme: dark)`). The page background is `--bg`.
+(`@media (prefers-color-scheme: dark)`). The page background is `--bg`. From R1048 this is the theme `system`, the
+default: each token holds both values as `light-dark(LIGHT, DARK)`, and `color-scheme` picks one. The owner replaced
+the first nine values of the table below, and `--hl`, on 2026-12-01 (R1048); until then they were `#f7f8fa`,
+`#ffffff`, `#c5cbd3`, `rgba(70,110,190,0.06)`, `#1c2128`, `#9aa3ae`, `#2f6fed`, `#fff7e0`, `#57606a` light and
+`#14161a`, `#1f2329`, `#3a414b`, `rgba(120,160,240,0.08)`, `#e6e9ee`, `#5b6470`, `#6ea0ff`, `#3a3320`, `#9aa3ae` dark.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--bg` | `#f7f8fa` | `#14161a` |
-| `--box` | `#ffffff` | `#1f2329` |
-| `--box-border` | `#c5cbd3` | `#3a414b` |
-| `--group` | `rgba(70,110,190,0.06)` | `rgba(120,160,240,0.08)` |
-| `--text` | `#1c2128` | `#e6e9ee` |
-| `--edge` | `#9aa3ae` | `#5b6470` |
-| `--accent` | `#2f6fed` | `#6ea0ff` |
-| `--process` | `#fff7e0` | `#3a3320` |
-| `--text-muted` | `#57606a` | `#9aa3ae` |
+| `--bg` | `#f5f5f4` | `#0d1011` |
+| `--box` | `#ffffff` | `#171b1d` |
+| `--box-border` | `#d0d0cd` | `#2c3235` |
+| `--group` | `rgba(0,0,0,0.035)` | `rgba(255,255,255,0.04)` |
+| `--text` | `#1a1a19` | `#d6dcdf` |
+| `--edge` | `#a3a3a0` | `#4d575c` |
+| `--accent` | `#2f6fed` | `#5aa9ff` |
+| `--process` | `#f6f1e0` | `#2e2a1c` |
+| `--text-muted` | `#63635f` | `#7f8b90` |
 | `--state-live` | `#2da44e` | `#3fb950` |
 | `--state-connecting` | `#d4a72c` | `#d29922` |
 | `--state-lost` | `#cf222e` | `#f85149` |
@@ -1628,6 +2177,8 @@ and no elkjs. The first value of each row is the default.
 | `quiet` | `card`, `merge`, `hide` | what a card with no row becomes |
 | `clip` | `34`, `48`, `0` | the length a topic name is cut at; 0 never cuts |
 | `density` | `normal`, `compact` | row height and gaps |
+| `theme` | `system`, `light`, `dark`, `sepia`, `sequoia` | the colours: the browser's scheme, or one theme forced (R1048) |
+| `font` | `mono`, `inter`, `plex`, `system` | the font of the UI text and of the table's rows; the cards keep the mono font (R1051) |
 | `focus` | `highlight`, `fade` | what a selection does to the rest |
 | `actions` | `true`, `false` | draw actions |
 | `infra` | `false`, `true` | draw infrastructure topics, nodes and actions (R23's rule) |
@@ -1642,7 +2193,7 @@ and no elkjs. The first value of each row is the default.
 | `listNodes` | `true`, `false` | a box lists its ROS nodes |
 | `hover` | `true`, `false` | resting the pointer on a row or line lights its topic |
 | `search` | `true`, `false` | the search field |
-| `table` | `false`, `true` | the topic table under the graph |
+| `table` | `true`, `false` | the topic table under the graph; `false` first until R1045 |
 | `tableState` | `true`, `false` | the table's state column: the row mark and `linked`, `bus` or `loose` |
 | `tableType` | `true`, `false` | the table's type column: every type, in full |
 | `tableWriters` | `true`, `false` | the table's writers column: publishers and action clients |
@@ -1650,6 +2201,7 @@ and no elkjs. The first value of each row is the default.
 | `tableQos` | `true`, `false` | the table's QoS column: the tags `ACT`, `BE`, `TL` |
 | `tableRate` | `true`, `false` | the table's rate column (`inspect`, R327) |
 | `tableSort` | `name`, `type`, `state`, `writers`, `readers` | the order of the table's rows |
+| `tableDir` | `natural`, `reverse` | the order of `tableSort`, or that order reversed (R1057) |
 | `minimap` | `true`, `false` | the mini-map |
 | `minimapCorner` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | the corner of the canvas the mini-map sits in |
 | `minimapSize` | `medium`, `small`, `large` | the mini-map's size: 200 × 150, 140 × 105 or 300 × 225 px |
@@ -1956,9 +2508,11 @@ type TopicEntry = {
 | `writers` | the most writers first, then by name |
 | `readers` | the most readers first, then by name |
 
-While `table` is on, the page shows the table, `data-testid="topic-table"`, under the canvas. It takes 35% of the
-height under the status bar, at least 120 px, and the canvas keeps the rest. The table scrolls on its own, under a
-header row that stays in place. Each body row carries `data-link` with its entry id and the ARIA role `row`. The columns, in this order, each
+While `table` is on, the page shows the table, `data-testid="topic-table"`, under the canvas. It took 35% of the
+height under the status bar, at least 120 px; from R1047 it starts 240 px high and a drag on its top edge sets its
+height. The canvas keeps the rest. The table scrolls on its own, under a
+header row that stays in place. Each body row carries `data-link` with its entry id and the ARIA role `row`, and from
+R1055 `data-state` with its state. The columns, in this order, each
 shown only while its setting is on:
 
 | Column (`data-column`) | Setting | A cell holds | A header click sets `tableSort` to |
@@ -2809,7 +3363,9 @@ oldest entry to now.
 **Scrub (R815, [ADR-090](../docs/decisions/ADR-090-a-past-view-freezes-the-live-parts.md)).**
 
 - A click on a mark opens the past view of the entry *before* it: the graph just before that change. The slice's
-  checkpoint reads "the scrubber shows the graph from before the kill".
+  checkpoint reads "the scrubber shows the graph from before the kill". Superseded 2026-12-01 by R1049
+  ([ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md)): a click opens the mark's own
+  entry.
 - The left and right arrow keys, and two buttons, step one entry back and forward. A step forward from the newest
   entry returns to the live view.
 - For a past view the page reads `GET /api/snapshot?on=ADDR&seq=N` and `GET /api/doctor?on=ADDR&seq=N`, and draws that
@@ -2938,7 +3494,7 @@ as passed.
 
 | Check | Command | Expected |
 |---|---|---|
-| H801 | `pixi run -e bench python -m tests.slow.bench up --domain 71` in one shell, `pixi run roslurk serve --on 71 --port 8767` in a second, the page open; then `kill -9` the bench's `talker` | the timeline shows a mark when the node leaves; a click on it shows the graph with the talker; Esc returns to live. The owner then ticks each field of the group `Timeline` on the bench and on a live system, and says keep or drop per field, and the default |
+| H801 | `pixi run -e bench python -m tests.slow.bench up --domain 71` in one shell, `pixi run roslurk serve --on 71 --port 8767` in a second, the page open; then `kill -9` the bench's `talker` | the timeline shows a mark when the node leaves; a click on it shows the graph right after the talker left (R1049), and the left arrow the graph with the talker; Esc returns to live. The owner then ticks each field of the group `Timeline` on the bench and on a live system, and says keep or drop per field, and the default |
 | H802 | the same setup, the bench and `serve` on one host | within 2 s of the `kill -9` the talker's card reads `process ended, still announced` and the strip has a mark; about 20 s later the node leaves. The owner says whether the stale look reads right |
 
 ## Code Style
@@ -3123,7 +3679,7 @@ Risks and their guards:
 | R31 | **Stability.** When one node with three topic links is added to the fully expanded 300-node view, `layoutView` SHALL move fewer than 10% of the existing node boxes by more than 180 px | W14 | built, passing: 3.0% (9 of 300) against the 10% limit ([Q1](#q1-layout-stability-w14)). From `groundwork` step `prune` W14 reads the card view with `frameBy=namespace` through `flowInput` ([ADR-079](../docs/decisions/ADR-079-delete-the-dot-view.md)): 2.7% (8 of 300) |
 | R32 | **Layout key.** The `layoutKey` function SHALL return equal strings for two views with the same node ids, parents, sizes and edge ids in the same order, and different strings otherwise | W15 | retired in `groundwork` step `prune` with `layoutKey` ([ADR-079](../docs/decisions/ADR-079-delete-the-dot-view.md)): no page code called it; the page's key is `cardLayoutKey` (R211, W211); W15 is retired (CONSTRAINTS.md, Exceptions) |
 | R33 | **Connection.** When the WebSocket closes, the `connect` function SHALL report `disconnected` and SHALL open a new WebSocket after 2 s. It SHALL report `live` on each open and pass each valid snapshot to `onSnapshot` | W16, W17, W613 | built, passing. From `groundwork` `GraphSession` calls `connect` and holds its state (W613, 2026-11-26) |
-| R34 | **Live drawing.** When a snapshot arrives, the page SHALL draw its view without a reload, SHALL run a layout only if the layout key changed, and SHALL keep the viewport. The page SHALL fit the view once, after the first layout of a snapshot that has a node | B1, B2, W606, W607, W608 | built, passing (last e2e run 2026-11-19; not rerun with the uncommitted header). From `readable-graph` step 2 the page draws the card view by the same rules (`CardCanvas.tsx`, `cardLayoutKey`); B1 and B2 pass on it. From step 3 the one fit is R218's start zoom. From `groundwork` the rules live in `layoutScheduler.ts`, which keeps the last four layouts by key (W606 to W608, 2026-11-26) |
+| R34 | **Live drawing.** When a snapshot arrives, the page SHALL draw its view without a reload, SHALL run a layout only if the layout key changed, and SHALL keep the viewport. The page SHALL fit the view once, after the first layout of a snapshot that has a node | B1, B2, W606, W607, W608 | built, passing (last e2e run 2026-11-19; not rerun with the uncommitted header). From `readable-graph` step 2 the page draws the card view by the same rules (`CardCanvas.tsx`, `cardLayoutKey`); B1 and B2 pass on it. From step 3 the one fit is R218's start zoom. From `groundwork` the rules live in `layoutScheduler.ts`, which keeps the last four layouts by key (W606 to W608, 2026-11-26) From 2026-12-01 "keep the viewport" means the zoom: R1094 moves the view with the card it holds when a layout runs |
 | R35 | **Test hook.** After each snapshot is drawn the page SHALL set `window.__roslurk` as Design (page hooks) says, and each drawn element SHALL carry the attributes listed there | B1, B2 | built, passing (as R34). From `readable-graph` step 2 the hooks are R213's |
 | R36 | **Start state.** When the first snapshot with a node arrives, the page SHALL choose "expanded" if the snapshot has 30 nodes or fewer and "collapsed" otherwise, unless the URL parameter `expand` is `all` or `none`. Every group, also one that appears later, SHALL follow that choice until the user toggles it | W18, B3, H2 | superseded by ADR-046 in `readable-graph` step 2: the page opens with the settings of the URL. The condition, C202 under 2000 ms, holds (Measurements). `defaultExpanded` and the first half of W18 are retired; B3 opens `?view=condensed&frameBy=namespace` and tests R207. `expandedSet` and the rest of W18 are retired in `groundwork` step `prune` ([ADR-079](../docs/decisions/ADR-079-delete-the-dot-view.md)) |
 | R37 | **Toggle.** When the user clicks the toggle of a group, the page SHALL switch that group between collapsed and expanded and lay out again | B4, H2 | built, passing (B4); H2 open. On the card page the toggle folds a frame (R207); B4 opens `?view=condensed&frameBy=namespace` |
@@ -3153,7 +3709,7 @@ Risks and their guards:
 | R218 | **Zoom.** After the first layout of a snapshot with a card, the page SHALL show the whole graph if its 11 px text then stays at 10 px or more, and else the top left of the graph with 10 px text | W215 | built, passing (W215, 2026-11-21); B2 passes with it |
 | R219 | **Status bar.** The page SHALL keep R41's row with the counts of `visibleCounts(snapshot, settings.infra)`, and SHALL name a selected row, line, card or box as Design says | W217, B205 | built, passing (W217, B205, 2026-11-21); B6 switches `infra` in the settings panel (Q9) |
 | R220 | **Topic list.** `buildCards` SHALL return one topic entry per visible topic and action with a writer or reader card, with the fields of Design (Topic list), and the fold and the settings `loose`, `quiet`, `clip`, `relNames`, `showType` and `showQos` SHALL NOT change which entries it holds | W220 | built, passing (W220, 2026-11-22) |
-| R221 | **Topic table.** While `table` is on, the page SHALL show one row per topic entry under the canvas, in the order `tableRows` gives for `tableSort`, with the columns whose settings are on. When the user clicks a sortable header, the page SHALL set `tableSort` to its order | W221, B208 | built, passing (W221, B208, 2026-11-22) |
+| R221 | **Topic table.** While `table` is on, the page SHALL show one row per topic entry under the canvas, in the order `tableRows` gives for `tableSort`, with the columns whose settings are on. When the user clicks a sortable header, the page SHALL set `tableSort` to its order | W221, B208 | built, passing (W221, B208, 2026-11-22). From R1057 a click on the current order's header reverses it |
 | R222 | **Table lighting.** When the user clicks a table row, the page SHALL select its link id and light its topic as a click on one of its rows does, with its ends. A table row SHALL take `roslurk-lit` while its topic is lit anywhere, and `faded` under `fade` while it is not. The status bar SHALL name a selected table row by its name and types | W222, B209 | built, passing (W222, B209, 2026-11-22) |
 | R223 | **Mini-map.** While `minimap` is on, the canvas SHALL show a mini-map in the corner and at the size the settings give, with one rectangle per frame, card, box and quiet list, lit and faded as the canvas. When the user clicks the mini-map, the page SHALL centre the canvas on that point and keep the zoom | B210 | built, passing (B210, 2026-11-22) |
 | R225 | **Layout setting.** `parseSettings` SHALL take `layout` with `flow` or `tiles`, default `flow`. With `tiles` the page SHALL lay out with `layoutTiles`, else with `layoutCards`. `cardLayoutKey` SHALL differ between the two values and SHALL equal the old key for `flow` | W225, B213 | built, passing (W225, B213, 2026-11-22) |
@@ -3236,7 +3792,7 @@ Risks and their guards:
 | R812 | **Replay** (`timeline`). `serve --from FILE` SHALL open no observer and SHALL fill its start hub's history from the file's frames, each at its own time | F812, W822 | built, passing (F812, W822) 2026-11-30 |
 | R813 | **History store** (`timeline`). The session SHALL hold the entries of the `history` message, append each `changes` message, and drop the oldest entries beyond the message's `limit` | W813 | built, passing (W813) 2026-11-30 |
 | R814 | **Timeline strip** (`timeline`). While `timeline` is on, the page SHALL draw one mark per entry that holds a change it shows and one per stale note, each at its time | W814, F823, W823, B801 | built, passing (W814, F823, W823, B801) 2026-11-30; H801 open |
-| R815 | **Scrub** (`timeline`). When the user clicks a mark, the page SHALL draw the snapshot of the entry before it, with that snapshot's findings; the arrow keys SHALL step one entry | W815, B801; H801 | built, passing (W815, B801) 2026-11-30; H801 open |
+| R815 | **Scrub** (`timeline`). When the user clicks a mark, the page SHALL draw the snapshot of the entry before it, with that snapshot's findings; the arrow keys SHALL step one entry | W815, B801; H801 | built, passing (W815, B801) 2026-11-30; H801 open. The mark-click half is superseded by R1049 on 2026-12-01 ([ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md)); W815 and B801 keep their other halves, and W1049 and B1049 test the new rule |
 | R816 | **Frozen live parts** (`timeline`). While the page shows a past view, it SHALL show no rate and no live message, SHALL show `not live:` with the entry's time, and SHALL name no topic to the server | W816, B802 | built, passing (W816, B802) 2026-11-30 |
 | R817 | **Back to live** (`timeline`). When the user presses Esc or clicks `live`, the page SHALL return to the live view; while it shows a past view, a new change SHALL add its mark and SHALL NOT move the view | W817, B802 | built, passing (W817, B802) 2026-11-30 |
 | R818 | **URL** (`timeline`). A past view SHALL write `at=TIME` to the URL, and a page loaded with `at` SHALL open the newest entry not after that time, or the live view with `at` dropped when no entry is | W818, B803 | built, passing (W818, B803) 2026-11-30 |
@@ -3280,7 +3836,7 @@ Tests:
 | W22 | the view of `withLateNode(snapshot_small.json)`, all expanded; then `snapshot_small.json` with `ns:/camera` and `ns:/perception` collapsed | `selectionText` for `node:/demo/talker`, `topic:/chatter`, the edge into that dot, and the bundle | `talker` with no detail; `/chatter` with `std_msgs/msg/String` twice; `camera (1) to perception (2)` with `1 link`. Retired in `groundwork` step `prune` with `selectionText` (ADR-079) | R41 |
 | W23 | four 40 by 16 px labels: a at (0, 0), b at (10, 4), c at (0, 0), d at (200, 0) | `spreadLabels` | a and d stay; b moves 16 px; c moves -16 px. Retired in `groundwork` step `prune` with `spreadLabels` (ADR-079) | R42 |
 | B1 | the server on port 8799, opened with `?frameBy=namespace` (the card page, Q8) | open the page | within 5 s the card `node:/demo/talker` and the frame `ns:/perception` are visible; `window.__roslurk.cards` is at least 5 | R34, R35 |
-| B2 | the same page; note `window.__roslurk.loadedAt` | wait until `node:/demo/late_node` is absent, then until it is present | both happen within 15 s; `loadedAt` is unchanged; `seq` rose; the `transform` style of `.react-flow__viewport` is the same before and after. The test waits for a drawing with at least one card before it reads the transform | R34 |
+| B2 | the same page; note `window.__roslurk.loadedAt` | wait until `node:/demo/late_node` is absent, then until it is present | both happen within 15 s; `loadedAt` is unchanged; `seq` rose; the scale in the `transform` style of `.react-flow__viewport` is the same before and after; the offset may change, as R1094 moves the view with the card it holds (the offset half is retired: CONSTRAINTS.md, Exceptions). The test waits for a drawing with at least one card before it reads the transform | R34 |
 | B3 | the server on port 8798, opened with `?view=condensed&frameBy=namespace` (Q5) | open the page | 6 elements with `data-kind="box"` are visible; no `data-kind="card"` | R36, R207 |
 | B4 | the same page | click the toggle of `ns:/navigation`, then click it again | the 4 boxes `ns:/navigation/unit0` to `unit3` appear; then they are gone | R37, R207 |
 | B5 | the server on port 8799, opened with `?focus=fade` (Q9) | click `node:/camera/driver`; then click the background | `node:/demo/talker` has class `faded` and `node:/perception/detector` does not; then no element has `faded`. Skipped in `readable-graph` step 2; runs again from step 3 on R215's `focus=fade` (Q9) | R38, R215 |
@@ -3302,7 +3858,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 
 | ID | Setup | Action | Expected | R |
 |---|---|---|---|---|
-| W201 | the queries `''`; `view=condensed&loose=cap3&bogus=1&clip=99`; `expand=none`; `view=full&expand=none` | `parseSettings`; `settingsQuery` | the defaults of all 48 fields (25 until step 4, 33 until step 5, 34 until `inspect` step `panel`, 46 from step `rates`, 47 from R332, 48 from R333, 52 from R526); `view` and `loose` set and `clip` 34; `condensed`; `full`. `settingsQuery(DEFAULTS)` is `''`; a settings object with five changed fields survives the round trip | R201 |
+| W201 | the queries `''`; `view=condensed&loose=cap3&bogus=1&clip=99`; `expand=none`; `view=full&expand=none` | `parseSettings`; `settingsQuery` | the defaults of all 48 fields (25 until step 4, 33 until step 5, 34 until `inspect` step `panel`, 46 from step `rates`, 47 from R332, 48 from R333, 52 from R526, 58 from R1048 with `table` on, 59 from R1051); `view` and `loose` set and `clip` 34; `condensed`; `full`. `settingsQuery(DEFAULTS)` is `''`; a settings object with five changed fields survives the round trip | R201 |
 | W202 | the snapshot; then `infra` on; then `actions` off; then one literal topic with 12 pairs and one with 13 | `buildCards` | `/joint_states` is linked with 2 pairs; `/lowstate` is linked from `proc:P3`; `/cmd` and `/ctrl/manager/activity` are loose; `/parameter_events` is absent, then a bus row on three cards with no line; `/move` is absent with `actions` off; 12 pairs give 12 lines, 13 give none | R202 |
 | W203 | the snapshot | read the cards `node:/ctrl/manager` and `proc:P3` | `in` rows `/joint_states`, `/move`, `/cmd` with states linked, linked, loose; five `out` rows, all loose; counts `3 in · 5 out`; `proc:P3` is titled `sim` | R203 |
 | W204 | the snapshot; then `relNames` off; `showType` off; `showQos` off; a literal topic with a 50-character name | read rows | `~/activity`, then `/ctrl/manager/activity`; type `JointState`, then `''`; tags `[BE]` on `/joint_states`, `[ACT]` on `/move`, `[TL]` on `~/activity`, then `[]`; the long label has 34 characters with `…` as its 17th | R204 |
@@ -3330,7 +3886,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | W227 | the views of W226 | `layoutTiles` | every segment of every line between tiles is level or upright; no line passes through the inside of a card or box it does not end on | R227 |
 | W228 | three literal cases: two tiles with a third between them; a reader left of its writer; two requests through one gap | `routeChannels` | the first path goes round the middle tile; the second leaves east and enters from the west; the two upright runs in the gap stand 4 px apart; every segment level or upright; no path is straight from end to end | R227 |
 | W229 | the default view of the card snapshot, its condensed view, the first 60 nodes of `snapshot_300.json` with `frameBy=namespace`, and `snapshot_300.json` with the defaults; then the card snapshot with `lineName` = `fit` and `none` | `layoutTiles` | every name of a line between tiles has its name's size and lies on a level run of its route; no name covers another line, another name, a card, box or quiet list, or a frame header; on the card snapshot at least one line between tiles has a name. With `fit` and `none` no line between tiles has a label | R228 |
-| W224 | the default view of the card snapshot | `buildCards` and `legendEntries` with each value of each field outside `VIEW_FIELDS` | the fields outside are `linked`, `lineShape`, `layout`, `focus`, `hover`, `search`, `legend`, the ten table and mini-map fields and, from `inspect` step `panel`, the ten panel fields of R329, `tableRate`, from R332, `selectColour`, and from R333 `panelType`; the view and the legend equal the defaults' every time | R224 |
+| W224 | the default view of the card snapshot | `buildCards` and `legendEntries` with each value of each field outside `VIEW_FIELDS` | the fields outside are `linked`, `lineShape`, `layout`, `focus`, `hover`, `search`, `legend`, the ten table and mini-map fields and, from `inspect` step `panel`, the ten panel fields of R329, `tableRate`, from R332, `selectColour`, from R333 `panelType`, from R1048 `theme`, and from R1051 `font`; the view and the legend equal the defaults' every time | R224 |
 | B201 | the server on port 8799 | open the page | `[data-kind="card"][data-view-id="node:/demo/talker"]` is visible with a row `[data-row="/chatter"]`; no `data-kind="dot"`; `window.__roslurk.cards` is at least 5 | R212, R213 |
 | B202 | the same server, opened with `?view=condensed` | open; then click the toggle of one box | boxes and no card; then that box is a frame with cards | R207, R212 |
 | B203 | the server on port 8799 | open the settings panel, count its fields, and switch `showType` off | the panel shows 48 fields (25 until step 4, 33 until step 5, 34 until `inspect` step `panel`, 46 from step `rates`, 47 from R332, 48 from R333); the URL holds `showType=false`; `loadedAt` is unchanged; no row shows a type | R217 |
@@ -3338,10 +3894,10 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | B205 | the server on port 8799; then the same with `?focus=fade` | click the `/chatter` row of the talker | the `/chatter` row of the listener has `roslurk-lit` and no element has `faded`; then a card outside the set has `faded`. The status bar names `/chatter` | R215, R219 |
 | B206 | the server on port 8799 | type `chat` in the search field | every `/chatter` row has `roslurk-lit` | R216 |
 | B207 | both servers, light and dark scheme | take four screenshots into `docs/shots/readable-graph/` with `SHOTS=1 pixi run e2e` (Testing Strategy, Screenshots) | four PNG files exist; the builder looks at them | R212 |
-| B208 | the server on port 8799 | open the settings panel and switch `table` on; switch `tableType` off; click the `writers` header | the table shows a row `link:topic:/chatter` with `demo/talker` in its writers cell and six headers (seven from `inspect` step `rates`: `tableRate` is on by default, R327); the URL holds `table=true`; then no `type` column and `tableType=false`; then `tableSort=writers` and that header has `aria-sort="descending"` | R221 |
+| B208 | the server on port 8799, opened with `?table=false` from R1045 | open the settings panel and switch `table` on; switch `tableType` off; click the `writers` header | the table shows a row `link:topic:/chatter` with `demo/talker` in its writers cell and six headers (seven from `inspect` step `rates`: `tableRate` is on by default, R327); the URL holds `table=true` (from R1045: no `table` key); then no `type` column and `tableType=false`; then `tableSort=writers` and that header has `aria-sort="descending"` | R221 |
 | B209 | the server on port 8799, opened with `?table=true`; then with `?table=true&focus=fade` | click the `/chatter` table row; click the `/camera/image_raw` row of the detector card; rest the pointer on the `/detections` table row | the `/chatter` rows of the talker and the listener have `roslurk-lit` and the table row `roslurk-selected`; the bar names `/chatter` with `std_msgs/msg/String`; then the `/camera/image_raw` table row has `roslurk-lit` and the `/chatter` table row has not; the hover lights the `/detections` rows of both cards. With `fade`, an unlit table row has `faded` | R222 |
 | B210 | the server on port 8799; then `?minimapCorner=top-left&minimapSize=large`; then `?minimap=false` | read the mini-map; type `chat` in the search field; click the mini-map | one `data-mini-kind="card"` rectangle per card, at the bottom right of the canvas, 200 by 150 px; the talker's and the listener's rectangles have `roslurk-lit`; the click moves the viewport. Then 300 by 225 px at the top left; then no mini-map | R223 |
-| B211 | the server on port 8798 (300 cards, static) | switch the table on; switch `tableType` off; click the `readers` header; move the mini-map to the top left and make it small; switch it off and on; click a table row; rest the pointer on another; then set `density` to `compact` | `layouts` and `seq` of the hook as before the first action; then `layouts` one higher, which shows the count moves | R224 |
+| B211 | the server on port 8798 (300 cards, static), opened with `?table=false` from R1045 | switch the table on; switch `tableType` off; click the `readers` header; move the mini-map to the top left and make it small; switch it off and on; click a table row; rest the pointer on another; then set `density` to `compact` | `layouts` and `seq` of the hook as before the first action; then `layouts` one higher, which shows the count moves | R224 |
 | B212 | both servers, light and dark scheme | take four screenshots into `docs/shots/readable-graph/` with `SHOTS=1 pixi run e2e`: `small-table-light.png` and `300-table-dark.png` with `?table=true` (the second sorted by readers), `small-minimap-dark.png` and `300-minimap-light.png` with `?minimapSize=large`; each with the search `chat` on the small page and `topic_12` on the 300-card page | four PNG files exist; the builder looks at them | R221, R223 |
 | B213 | the server on port 8799, opened with `?layout=tiles`; then port 8798 (static) with `?layout=tiles`, and the settings panel's `layout` set to `Follow the data flow` | read the page | `window.__roslurk.cards` is at least 5 and the page draws `lines` lines, at least one with a corner; then 300 cards, the URL holds no `layout`, `layouts` is one higher and `seq` unchanged | R225, R229 |
 | B214 | both servers, light and dark scheme | take two screenshots into `docs/shots/readable-graph/` with `SHOTS=1 pixi run e2e`: `small-tiles-light.png` with `?layout=tiles` and `300-tiles-dark.png` with `?layout=tiles&frameBy=namespace` | two PNG files exist; the builder looks at them | R229 |
@@ -3370,7 +3926,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | F317 | no `--msgs` folder and no `AMENT_PREFIX_PATH`; then F313's temp folders | `find_definitions("control_msgs/msg/JointTrajectoryControllerState", ...)` | the folders alone lack it; with the database: `source` `roslurk's built-in Jazzy set`; `texts` hold the type and its nine nested types (`std_msgs/msg/Header`, `builtin_interfaces/msg/Time`, `builtin_interfaces/msg/Duration`, `trajectory_msgs/msg/JointTrajectoryPoint`, `trajectory_msgs/msg/MultiDOFJointTrajectoryPoint`, and `Transform`, `Twist`, `Vector3`, `Quaternion` of `geometry_msgs`), each text equal to the database's | R315, R335 |
 | F318 | a temp `share/` folder with its own `std_msgs/msg/Header.msg` and `control_msgs/msg/JointTrajectoryControllerState.msg` | `find_definitions` of that type; then of `sensor_msgs/msg/Imu` | the type and `Header` come from the folder, `source` the folder; `builtin_interfaces/msg/Time` and the other nested types from the database. `Imu`: `source` `roslurk's built-in Jazzy set`, with the folder's `Header` | R335 |
 | F319 | the database's cache cleared; F318's folder | `find_definitions` of a type the folder holds with all its nested types; then of two database types | no read of the file after the first call; one read after the other two | R335 |
-| F320 | the database file | load it as the package carries it (`importlib.resources`) | `schema` 2 and the four `distros`; over 400 types; each type's entries have distinct texts and name each distribution once; a hash is null for Humble and a `RIHS01_<64 hex>` for the others; every `nested_types` of an entry is held by each of the entry's distributions; `packages` holds 39, 41, 41 and 40 packages (changed with R1006 and R1041); every text is under 64 KiB; it holds the packages `control_msgs`, `controller_manager_msgs`, `moveit_msgs`, `pal_statistics_msgs`, `trajectory_msgs`, `tf2_msgs`, `visualization_msgs`, `diagnostic_msgs`, `nav2_msgs` | R336 |
+| F320 | the database file | load it as the package carries it (`importlib.resources`) | `schema` 2 and the four `distros`; over 400 types; each type's entries have distinct texts and name each distribution once; a hash is null for Humble and a `RIHS01_<64 hex>` for the others; every `nested_types` of an entry is held by each of the entry's distributions; `packages` holds 40, 42, 42 and 41 packages (changed with R1006, R1041 and R1079); every text is under 64 KiB; it holds the packages `control_msgs`, `controller_manager_msgs`, `moveit_msgs`, `pal_statistics_msgs`, `trajectory_msgs`, `tf2_msgs`, `visualization_msgs`, `diagnostic_msgs`, `nav2_msgs` | R336 |
 | F321 | the database; `tests/fixtures/type_hashes.json` | compare the hash of each type the table holds | all 203 types are entries; each Jazzy hash equals the table's | R336 |
 | F1003 | the database | `builtin_choice` and `find_definitions` of `sensor_msgs/msg/Range` with no hash, with Jazzy's hash, with a hash of 64 zeros; `builtin_choice` of `nav2_msgs/msg/Trajectory` and of an unknown type; `find_definitions` of `control_msgs/msg/PidState` with Jazzy's and with Kilted's hash | Humble's text, with no `float32 variance`, from `roslurk's built-in set (Humble)`; Jazzy's text from `(Jazzy, Kilted, Lyrical)`; the newest, `(Lyrical)`; `("kilted",)` and `()`; `(Jazzy)` with `p_error` and `(Kilted, Lyrical)` without | R1006 |
 | F1004 | the database | `find_definitions` of `control_msgs/msg/JointTrajectoryControllerState` with no hash and with Jazzy's hash | every text of the first is Humble's, every text of the second Jazzy's, and the two root texts differ | R1006 |
@@ -3496,7 +4052,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | S802 | the bench on domain 71; `serve --on 71` as a child process on the same host | `kill -9` the Fast DDS talker; read frames | a `stale` message that names the talker's participant within 3 s; a `changes` message with the `removed` node 15 to 25 s after the kill | R810 |
 | W813 | a `history` message of three entries with `limit` 3; two `changes` messages; after a reopen, a `changes` of seq 9 before a `history` of [8]; after another, a `changes` of seq 8 before a `history` of [7, 8] | feed them to the session's history store | three entries, then the newest three; a second `history` message replaces them; [8, 9]; [7, 8], with the early 8 not appended twice | R813 |
 | W814 | the entries of W813, one of which holds only a change on `/rosout`; one stale note | `marks` in `timeline.ts` | no mark for the first entry and none for the `/rosout` entry; one per other entry and one for the note, in time order | R814 |
-| W815 | the marks of W814 | `entryBefore(mark)`; `step` back and forward from the newest entry | the entry before the mark; the entry before; the live view | R815 |
+| W815 | the marks of W814 | `entryBefore(mark)`; `step` back and forward from the newest entry | the entry before the mark; the entry before; the live view. The mark-click half is retired with R1049: `entryBefore` became `markEntry`, tested by W1049; the steps stay | R815 |
 | W816 | a session in a past view | read what it asks the server and what the rows show | one `watch` with no topic and one `inspect` with no topic; no rate text; the status text starts `not live:` | R816 |
 | W817 | W816's session; a new `changes` message | press Esc in the store; feed the message while in the past view | the live view, and the page names its topics again; the mark count rises and the viewed entry stays | R817 |
 | W818 | a query with `at=1795960923` and `layout=tiles`; entries at 1795960921 and 1795960925 | `readPage`; `entryAt`; then a settings change | the entry at 1795960921; `at` stays in the URL after the change; with no entry at or before `at`, the live view and no `at` | R818 |
@@ -3506,7 +4062,7 @@ unless it says more. `P1`, `P2` and `P3` stand for the participant ids of `ctrl`
 | W823 | the same fixture | `folded` of `timeline.ts` | the fixture's keys, list by list | R814 |
 | W821 | `CHOICES` and `GROUPS`; `snapshot_300.json` | read the group `Timeline`; lay out with every timeline setting on, then off | five fields with the defaults of Design; the same card sizes and the same layout key | R821 |
 | W822 | a session in a past view; a fetch that answers 404; then a socket close | read the view and the status text | the live view and `the history no longer holds` once, each time | R822 |
-| B801 | a sixth fake server on a new `scenario_timeline.json`: six nodes, then one node gone after 3 s, no loop | open `/`, wait 5 s, click the mark | one mark; after the click the gone node's card is on the canvas and the status bar starts `not live:` | R814, R815 |
+| B801 | a sixth fake server on a new `scenario_timeline.json`: six nodes, then one node gone after 3 s, no loop | open `/`, wait 5 s, click the mark | one mark; after the click the gone node's card is on the canvas and the status bar starts `not live:`. The click half is retired with R1049: the click shows the graph after the node left, tested by B1049 | R814, R815 |
 | B802 | B801's page in the past view | read a row that showed a rate; press Esc | no rate text and no message block; then the live graph without the gone node | R816, R817 |
 | B803 | B801's page in the past view | read the URL; reload; then load with `at=1` | `at=` with a number; the same past view after the reload; the live view and no `at` | R818, R822 |
 | B804 | a seventh fake server on a new `scenario_stale.json`, whose observer reports a stale participant | open `/` | the node's card carries `data-stale` and the words | R820 |
@@ -3881,7 +4437,7 @@ Focus, hover and search (R215, R216, R219):
 | The rows of a selected card under `fade` | They do not fade. `litSet` of a card lights the rows at the far ends of its lines only (W212), so without this rule the selected card would fade to a header |
 | A faded row on a faded card | The row keeps the card's opacity: `.faded .faded` has opacity 1, so 0.12 does not compound to 0.0144 |
 | The look of a lit box | As a lit card: a 2 px border in `--accent` |
-| The values of `--hl` | `#ffe58f` light, `#5c4b00` dark. Row text keeps `--text` on it: contrast about 14:1 light and 6.9:1 dark, computed from the hex values, not measured on screen |
+| The values of `--hl` | `#ffe58f` light, `#5c4b00` dark. Row text keeps `--text` on it: contrast about 14:1 light and 6.9:1 dark, computed from the hex values, not measured on screen. Changed 2026-12-01 by the owner's palettes (R1048): dark `#4f4200`, sepia `#f0d27a`, sequoia `#5a4310`; with each theme's `--text`, 14.0:1 light, 10.2:1 sepia, 7.2:1 dark, 7.1:1 sequoia, computed the same way |
 | `matchTopics` gives rows and lines; does a search light their cards? | Yes. `searchSet(view, text)` in `cards.ts` lights every row and line of each topic whose name holds the text, and the cards and boxes they sit on or join, as a row selection does. So with `fade` a lit row never sits on a faded card. `matchTopics` and W214 stay as they are |
 | The search text and the URL | The text is not a setting, so it stays out of the URL. While `search` is off the field is gone and the page ignores the text |
 | A click on a `more` row | It selects its card |
@@ -3926,8 +4482,8 @@ Topic table (R220, R221):
 | How the writers and readers read | The card titles by rank, joined by `, `; `-` when none. A node inside a folded box keeps its own title. For an action, the writers are its clients and the readers its servers, as in Words |
 | The QoS column against `showQos` | The column has its own switch, `tableQos`; `showQos` sets the rows of the cards only |
 | The direction of each order | `name`, `type` and `state` run up; `writers` and `readers` run most first, as a busy topic is the one to find. Ties go by name |
-| A click on a header | Sets `tableSort` to that column's order and writes the URL. The QoS header does not sort. A second click on the same header changes nothing: there is no reverse order |
-| Where the table goes and its height | Under the canvas, left of the side column. 35% of the height under the status bar, at least 120 px; the canvas keeps the rest, so the start zoom fits the canvas above the table. The table scrolls on its own under a fixed header row |
+| A click on a header | Sets `tableSort` to that column's order and writes the URL. The QoS header does not sort. A second click on the same header changes nothing: there is no reverse order (until R1057: a second click reverses the order) |
+| Where the table goes and its height | Under the canvas, left of the side column. 35% of the height under the status bar, at least 120 px (until R1047: 240 px at the start, then dragged); the canvas keeps the rest, so the start zoom fits the canvas above the table. The table scrolls on its own under a fixed header row |
 | 1000 rows | All 1000 rows in the DOM, no windowing, so the browser's find and `scrollIntoView` reach every row. Each row is a CSS grid row with `content-visibility: auto`, so Chrome lays out only the rows in view. An HTML `<table>` laid out all 1000 rows: 256 to 313 ms from the click to the next frame, against 208 to 284 ms with grid rows, and 40 to 45 ms once the page also kept the view (next row). The rows keep the ARIA roles `table`, `row`, `columnheader` and `cell`, and each body row carries `data-link`. If C206 misses the budget below, windowing is the next step |
 | A setting change rebuilt the card view and redrew all 300 cards, about 70 ms of the table's opening on the 300-card page | `VIEW_FIELDS` lists what `buildCards`, `allFrameIds` and `legendEntries` read, and the page rebuilds the view only when one of them changes. W224 checks that every other field leaves the view equal, so a field the builder forgets fails a test |
 | A budget for C206, which CONSTRAINTS.md does not list | Proposed: 100 ms from the click to the next frame at 1000 topics, a common limit for a response that feels instant. Measured 40 to 45 ms, so the budget leaves about twice the room. Not enforced: the owner decides whether it enters CONSTRAINTS.md, in its own commit |
@@ -4249,7 +4805,7 @@ The spec writer's rules, 2026-11-29, each with its cost if wrong. The history's 
 
 | Gap | Rule | Cost if wrong |
 |---|---|---|
-| What a click on a mark shows | The graph just before that change, as the checkpoint asks | A click on an `added` mark shows a graph without the new node; one step forward shows it |
+| What a click on a mark shows | The graph just before that change, as the checkpoint asks. Superseded by R1049 ([ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md)): the mark's own entry | A click on an `added` mark shows a graph without the new node; one step forward shows it |
 | The clock of the history | The server's wall clock at the flush | A clock that jumps (NTP, a suspend) puts marks out of order; the page sorts by `seq` |
 | The form of `at` | The entry's time, not its `seq`: a `seq` starts again at 1 when a hub restarts | Two entries in one millisecond share a time; the page takes the newer |
 | What the server sends in `changes` | Every change, nothing hidden; the page hides by its own infrastructure rule | A change on a name only Python counts as infrastructure shows on the page; the parity test of [ADR-080](../docs/decisions/ADR-080-page-keeps-unknown-names.md) guards the topic list |
@@ -4353,5 +4909,8 @@ The builder's rules, 2026-11-30 (Tasks 154 to 171), each with its cost if wrong.
 - [ADR-088](../docs/decisions/ADR-088-history-lives-in-serve-as-packed-snapshots.md): each hub keeps packed snapshots; a late page gets the history (R807 to R809, R813).
 - [ADR-090](../docs/decisions/ADR-090-a-past-view-freezes-the-live-parts.md): a past view freezes the live parts; the URL holds `at` (R815 to R819).
 - [ADR-091](../docs/decisions/ADR-091-stale-by-pid-on-own-host.md): stale by PID on roslurk's own host (R810, R820).
+- [ADR-131](../docs/decisions/ADR-131-topic-table-opens-with-its-own-filter.md), proposed: the table opens by default, with its own filter and a dragged height (R1045 to R1047).
+- [ADR-132](../docs/decisions/ADR-132-theme-setting.md), proposed: the setting `theme` and its button (R1048).
+- [ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md), proposed: a mark click shows the mark's own snapshot (R1049).
 - Layout thresholds (300 ms collapsed, 2000 ms expanded, 10% moved): [../CONSTRAINTS.md](../CONSTRAINTS.md).
 - Edge path style: a builder call, in Design, Interaction and look.

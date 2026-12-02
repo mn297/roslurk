@@ -70,6 +70,18 @@ export function messageJson(value: unknown, cap: Cap): string {
   return JSON.stringify(capped(value, cap), null, 2).replace(new RegExp(`"${BIGINT_MARK}(-?\\d+)"`, 'g'), '$1')
 }
 
+/**
+ * Split one line of a shown message into its field name and its value, so the two can be drawn in two tones.
+ *
+ * `  sec: 0` gives `  sec:` and ` 0`; the two parts joined are the line again. A tree line with no value (`header:`,
+ * `name [3]`) is all name. A JSON line with no name (an array item, a bracket) is all value.
+ */
+export function lineParts(line: string, json: boolean): [name: string, value: string] {
+  const at = line.indexOf(': ')
+  if (at < 0) return json ? ['', line] : [line, '']
+  return [line.slice(0, at + 1), line.slice(at + 1)]
+}
+
 /** Show raw bytes: the size, then the first 256 bytes in hex, 16 per line. */
 export function hexLines(bytes: Uint8Array): string[] {
   const out = [`${bytes.length} bytes`]

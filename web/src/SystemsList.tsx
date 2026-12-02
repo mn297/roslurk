@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { SCAN_CUT_TEXT, SCAN_STREAM_TYPE, readScan, takeScan } from './scanStream'
-import { ageSentence, formAddress, scanSentence, serverLines, startPicks, unreadLines, type SystemRow } from './systems'
+import { DEMOS, ageSentence, formAddress, scanSentence, serverLines, startPicks, unreadLines, type SystemRow } from './systems'
 import { writePage } from './url'
 import type { ScanMessage, StartMessage } from './wire'
 
@@ -157,6 +157,24 @@ export function SystemsList({ start, scanning, rows, width, onOpen }: ListProps)
               <td className="roslurk-number">{row.hosts}</td>
               <td>{row.vendors}</td>
               <td>{row.foundBy}</td>
+            </tr>
+          ))}
+          {/* Not scan rows: no `data-address`, so the scan never fills or drops them and no fresh page moves to one. */}
+          {DEMOS.map(({ address, text }) => (
+            <tr key={address} data-testid="demo-row" data-demo={address}>
+              <td>
+                <a
+                  href={pageHref(address)}
+                  onClick={(event) => {
+                    if (!plainClick(event)) return
+                    event.preventDefault()
+                    onOpen(address)
+                  }}
+                >
+                  {address}
+                </a>
+              </td>
+              <td colSpan={4} className="roslurk-muted">{text}</td>
             </tr>
           ))}
         </tbody>

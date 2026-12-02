@@ -4,8 +4,10 @@ import re
 import socket
 from pathlib import Path
 
+import pytest
+
 from tools.demo_systems import systems
-from tools.promo import ENCODINGS, MAX_BYTES, SCENES, busy_domains
+from tools.promo import ENCODINGS, MAX_BYTES, SCENES, arguments, busy_domains, media
 
 ROOT = Path(__file__).parent.parent
 MEDIA = "docs/media/"  # the README names a GIF by its path in the repository, which GitHub draws in a private one
@@ -72,3 +74,26 @@ def test_f990_a_domain_with_a_bound_participant_port_is_busy():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as held:
         held.bind(("127.0.0.1", 7410 + 250 * domain))
         assert busy_domains([domain, domain - 1]) == [domain]
+
+
+def test_f1092_the_dark_set_holds_one_gif_per_scene_under_the_size_limits():
+    files = sorted((ROOT / "docs" / "media" / "dark").glob("*"))
+    assert [path.name for path in files] == sorted(f"{name}.gif" for name in SCENES)
+    assert [path.name for path in files if path.read_bytes()[:6] != b"GIF89a"] == []
+    assert [path.name for path in files if path.stat().st_size > MAX_BYTES] == []
+    assert sum(path.stat().st_size for path in files) <= SET_BYTES
+    # Bytes 6 and 7 of a GIF hold its width, low byte first.
+    assert [path.name for path in files if int.from_bytes(path.read_bytes()[6:8], "little") < 1400] == []
+
+
+def test_f1092_the_recorder_records_the_readmes_light_set_unless_asked_for_dark():
+    assert arguments().parse_args([]).theme == "light"
+    assert arguments().parse_args(["--theme", "dark"]).theme == "dark"
+    with pytest.raises(SystemExit):
+        arguments().parse_args(["--theme", "sepia"])
+    assert media("light") == (ROOT / "docs" / "media").resolve()
+    assert media("dark") == (ROOT / "docs" / "media" / "dark").resolve()
+    spec = (ROOT / "web" / "promo" / "scenes.spec.ts").read_text()
+    assert "const FRAMING = `legend=false&doctorList=false&table=false&theme=${RUN.theme}`" in spec
+    # The doctor scene opens its own address, without FRAMING, so it names the theme itself.
+    assert len(re.findall(r"openStage\(page, `\?on=\$\{cell\}[^`]*&theme=\$\{RUN\.theme\}`", spec)) == 1

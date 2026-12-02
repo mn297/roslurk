@@ -1,0 +1,1131 @@
+{
+ "host": "demo-host",
+ "loop_seconds": 90,
+ "frames": [
+  {
+   "at": 0,
+   "nodes": [
+    {
+     "name": "/sick_scan",
+     "pid": 1001,
+     "process": "sick_scan_xd",
+     "pubs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/diagnostics": {
+       "type": "diagnostic_msgs/msg/DiagnosticArray",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/controller_manager",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/dynamic_joint_states": {
+       "type": "control_msgs/msg/DynamicJointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/joint_state_broadcaster",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/joint_states": {
+       "type": "sensor_msgs/msg/JointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/diff_drive_controller",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/odom": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/robot_state_publisher",
+     "pid": 1003,
+     "process": "robot_state_publisher",
+     "pubs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/robot_description": {
+       "type": "std_msgs/msg/String",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {
+      "/joint_states": {
+       "type": "sensor_msgs/msg/JointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/imu_driver",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/imu/data": {
+       "type": "sensor_msgs/msg/Imu",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/bms_driver",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/battery_state": {
+       "type": "sensor_msgs/msg/BatteryState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/safety_controller",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/emergency_stop": {
+       "type": "std_msgs/msg/Bool",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/reset_safety": "std_srvs/srv/Trigger"
+     }
+    },
+    {
+     "name": "/ekf_filter_node",
+     "pid": 1005,
+     "process": "ekf_node",
+     "pubs": {
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/odom": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/imu/data": {
+       "type": "sensor_msgs/msg/Imu",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/map_server",
+     "pid": 1006,
+     "process": "map_server",
+     "pubs": {
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/map_server/load_map": "nav2_msgs/srv/LoadMap",
+      "/map_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/map_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/amcl",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/amcl_pose": {
+       "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/particle_cloud": {
+       "type": "nav2_msgs/msg/ParticleCloud",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/initialpose": {
+       "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/amcl/get_state": "lifecycle_msgs/srv/GetState",
+      "/amcl/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/planner_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/plan": {
+       "type": "nav_msgs/msg/Path",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/compute_path_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/ComputePathToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/planner_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/planner_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/controller_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/follow_path/_action/feedback": {
+       "type": "nav2_msgs/action/FollowPath_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/controller_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/controller_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/behavior_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/spin/_action/feedback": {
+       "type": "nav2_msgs/action/Spin_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/backup/_action/feedback": {
+       "type": "nav2_msgs/action/BackUp_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/wait/_action/feedback": {
+       "type": "nav2_msgs/action/Wait_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/behavior_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/behavior_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/bt_navigator",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/navigate_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/NavigateToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/goal_pose": {
+       "type": "geometry_msgs/msg/PoseStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/compute_path_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/ComputePathToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/follow_path/_action/feedback": {
+       "type": "nav2_msgs/action/FollowPath_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/spin/_action/feedback": {
+       "type": "nav2_msgs/action/Spin_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/backup/_action/feedback": {
+       "type": "nav2_msgs/action/BackUp_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/wait/_action/feedback": {
+       "type": "nav2_msgs/action/Wait_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/bt_navigator/get_state": "lifecycle_msgs/srv/GetState",
+      "/bt_navigator/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/velocity_smoother",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/velocity_smoother/get_state": "lifecycle_msgs/srv/GetState",
+      "/velocity_smoother/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/lifecycle_manager_navigation",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/diagnostics": {
+       "type": "diagnostic_msgs/msg/DiagnosticArray",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/lifecycle_manager_navigation/manage_nodes": "nav2_msgs/srv/ManageLifecycleNodes"
+     }
+    },
+    {
+     "name": "/local_costmap/local_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/local_costmap/costmap": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/local_costmap/published_footprint": {
+       "type": "geometry_msgs/msg/PolygonStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/local_costmap/clear_entirely_local_costmap": "nav2_msgs/srv/ClearEntireCostmap",
+      "/local_costmap/local_costmap/get_state": "lifecycle_msgs/srv/GetState",
+      "/local_costmap/local_costmap/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/global_costmap/global_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/global_costmap/costmap": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/global_costmap/published_footprint": {
+       "type": "geometry_msgs/msg/PolygonStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "services": {
+      "/global_costmap/clear_entirely_global_costmap": "nav2_msgs/srv/ClearEntireCostmap",
+      "/global_costmap/global_costmap/get_state": "lifecycle_msgs/srv/GetState",
+      "/global_costmap/global_costmap/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/scan_logger",
+     "pid": 1008,
+     "process": "scan_logger",
+     "pubs": {},
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/hmi/battery_monitor",
+     "pid": 1009,
+     "process": "battery_monitor",
+     "pubs": {},
+     "subs": {
+      "/hmi/battery_state": {
+       "type": "sensor_msgs/msg/BatteryState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "at": 60,
+   "nodes": [
+    {
+     "name": "/sick_scan",
+     "pid": 1010,
+     "process": "sick_scan_xd",
+     "pubs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/diagnostics": {
+       "type": "diagnostic_msgs/msg/DiagnosticArray",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/controller_manager",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/dynamic_joint_states": {
+       "type": "control_msgs/msg/DynamicJointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/joint_state_broadcaster",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/joint_states": {
+       "type": "sensor_msgs/msg/JointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/diff_drive_controller",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/odom": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/robot_state_publisher",
+     "pid": 1003,
+     "process": "robot_state_publisher",
+     "pubs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/robot_description": {
+       "type": "std_msgs/msg/String",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {
+      "/joint_states": {
+       "type": "sensor_msgs/msg/JointState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/imu_driver",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/imu/data": {
+       "type": "sensor_msgs/msg/Imu",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/bms_driver",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/battery_state": {
+       "type": "sensor_msgs/msg/BatteryState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/safety_controller",
+     "pid": 1004,
+     "process": "base_io",
+     "pubs": {
+      "/emergency_stop": {
+       "type": "std_msgs/msg/Bool",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/reset_safety": "std_srvs/srv/Trigger"
+     }
+    },
+    {
+     "name": "/ekf_filter_node",
+     "pid": 1005,
+     "process": "ekf_node",
+     "pubs": {
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/odom": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/imu/data": {
+       "type": "sensor_msgs/msg/Imu",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/map_server",
+     "pid": 1006,
+     "process": "map_server",
+     "pubs": {
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/map_server/load_map": "nav2_msgs/srv/LoadMap",
+      "/map_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/map_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/amcl",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/amcl_pose": {
+       "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/particle_cloud": {
+       "type": "nav2_msgs/msg/ParticleCloud",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/initialpose": {
+       "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/amcl/get_state": "lifecycle_msgs/srv/GetState",
+      "/amcl/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/planner_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/plan": {
+       "type": "nav_msgs/msg/Path",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/compute_path_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/ComputePathToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/planner_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/planner_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/controller_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/follow_path/_action/feedback": {
+       "type": "nav2_msgs/action/FollowPath_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/controller_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/controller_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/behavior_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/spin/_action/feedback": {
+       "type": "nav2_msgs/action/Spin_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/backup/_action/feedback": {
+       "type": "nav2_msgs/action/BackUp_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/wait/_action/feedback": {
+       "type": "nav2_msgs/action/Wait_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/behavior_server/get_state": "lifecycle_msgs/srv/GetState",
+      "/behavior_server/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/bt_navigator",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/navigate_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/NavigateToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/goal_pose": {
+       "type": "geometry_msgs/msg/PoseStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/odometry/filtered": {
+       "type": "nav_msgs/msg/Odometry",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/compute_path_to_pose/_action/feedback": {
+       "type": "nav2_msgs/action/ComputePathToPose_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/follow_path/_action/feedback": {
+       "type": "nav2_msgs/action/FollowPath_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/spin/_action/feedback": {
+       "type": "nav2_msgs/action/Spin_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/backup/_action/feedback": {
+       "type": "nav2_msgs/action/BackUp_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/wait/_action/feedback": {
+       "type": "nav2_msgs/action/Wait_FeedbackMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/bt_navigator/get_state": "lifecycle_msgs/srv/GetState",
+      "/bt_navigator/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/velocity_smoother",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/cmd_vel_nav": {
+       "type": "geometry_msgs/msg/Twist",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/velocity_smoother/get_state": "lifecycle_msgs/srv/GetState",
+      "/velocity_smoother/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/lifecycle_manager_navigation",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/diagnostics": {
+       "type": "diagnostic_msgs/msg/DiagnosticArray",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {},
+     "services": {
+      "/lifecycle_manager_navigation/manage_nodes": "nav2_msgs/srv/ManageLifecycleNodes"
+     }
+    },
+    {
+     "name": "/local_costmap/local_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/local_costmap/costmap": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/local_costmap/published_footprint": {
+       "type": "geometry_msgs/msg/PolygonStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     },
+     "services": {
+      "/local_costmap/clear_entirely_local_costmap": "nav2_msgs/srv/ClearEntireCostmap",
+      "/local_costmap/local_costmap/get_state": "lifecycle_msgs/srv/GetState",
+      "/local_costmap/local_costmap/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/global_costmap/global_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/global_costmap/costmap": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/global_costmap/published_footprint": {
+       "type": "geometry_msgs/msg/PolygonStamped",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "services": {
+      "/global_costmap/clear_entirely_global_costmap": "nav2_msgs/srv/ClearEntireCostmap",
+      "/global_costmap/global_costmap/get_state": "lifecycle_msgs/srv/GetState",
+      "/global_costmap/global_costmap/change_state": "lifecycle_msgs/srv/ChangeState"
+     }
+    },
+    {
+     "name": "/scan_logger",
+     "pid": 1008,
+     "process": "scan_logger",
+     "pubs": {},
+     "subs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/hmi/battery_monitor",
+     "pid": 1009,
+     "process": "battery_monitor",
+     "pubs": {},
+     "subs": {
+      "/hmi/battery_state": {
+       "type": "sensor_msgs/msg/BatteryState",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "ended": {
+  "1001": 40
+ },
+ "taps": {
+  "/amcl_pose": {
+   "hz": 2.0,
+   "files": [
+    "samples/amr_amcl_pose.cdr"
+   ],
+   "type_hash": "RIHS01_26432f9803e43727d3c8f668d1fdb3c630f548af631e2f4e31382371bfea3b6e"
+  },
+  "/battery_state": {
+   "hz": 1.0,
+   "files": [
+    "samples/amr_battery_state.cdr"
+   ],
+   "type_hash": "RIHS01_4bee5dfce981c98faa6828b868307a0a73f992ed0789f374ee96c8f840e69741"
+  },
+  "/cmd_vel": {
+   "hz": 20.0,
+   "files": [
+    "samples/amr_cmd_vel.cdr"
+   ],
+   "type_hash": "RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a"
+  },
+  "/cmd_vel_nav": {
+   "hz": 20.0,
+   "files": [
+    "samples/amr_cmd_vel_nav.cdr"
+   ],
+   "type_hash": "RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a"
+  },
+  "/diagnostics": {
+   "hz": 2.0,
+   "files": [
+    "samples/amr_diagnostics.cdr"
+   ],
+   "type_hash": "RIHS01_5a8a36efb05fb25070fa0fb3810290c0e6cd4862b54a8fb975a1ee8dc55a333e"
+  },
+  "/dynamic_joint_states": {
+   "hz": 50.0,
+   "files": [
+    "samples/amr_dynamic_joint_states.cdr"
+   ],
+   "type_hash": "RIHS01_18024c98a62697680f581108eeed40b28fb4542fa0ac5a8e36f56c62b6813d26"
+  },
+  "/global_costmap/costmap": {
+   "hz": 1.0,
+   "files": [
+    "samples/amr_global_costmap_costmap.cdr"
+   ],
+   "type_hash": "RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7"
+  },
+  "/global_costmap/published_footprint": {
+   "hz": 1.0,
+   "files": [
+    "samples/amr_global_costmap_published_footprint.cdr"
+   ],
+   "type_hash": "RIHS01_b7cf07932f1523d4b4088075945c1a0141f7cd21da87cc940fc61652e9138b46"
+  },
+  "/imu/data": {
+   "hz": 100.0,
+   "files": [
+    "samples/amr_imu_data.cdr"
+   ],
+   "type_hash": "RIHS01_7d9a00ff131080897a5ec7e26e315954b8eae3353c3f995c55faf71574000b5b"
+  },
+  "/joint_states": {
+   "hz": 50.0,
+   "files": [
+    "samples/amr_joint_states.cdr"
+   ],
+   "type_hash": "RIHS01_a13ee3a330e346c9d87b5aa18d24e11690752bd33a0350f11c5882bc9179260e"
+  },
+  "/local_costmap/costmap": {
+   "hz": 2.0,
+   "files": [
+    "samples/amr_local_costmap_costmap.cdr"
+   ],
+   "type_hash": "RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7"
+  },
+  "/local_costmap/published_footprint": {
+   "hz": 2.0,
+   "files": [
+    "samples/amr_local_costmap_published_footprint.cdr"
+   ],
+   "type_hash": "RIHS01_b7cf07932f1523d4b4088075945c1a0141f7cd21da87cc940fc61652e9138b46"
+  },
+  "/odom": {
+   "hz": 50.0,
+   "files": [
+    "samples/amr_odom.cdr"
+   ],
+   "type_hash": "RIHS01_3cc97dc7fb7502f8714462c526d369e35b603cfc34d946e3f2eda2766dfec6e0"
+  },
+  "/odometry/filtered": {
+   "hz": 30.0,
+   "files": [
+    "samples/amr_odometry_filtered.cdr"
+   ],
+   "type_hash": "RIHS01_3cc97dc7fb7502f8714462c526d369e35b603cfc34d946e3f2eda2766dfec6e0"
+  },
+  "/particle_cloud": {
+   "hz": 2.0,
+   "files": [
+    "samples/amr_particle_cloud.cdr"
+   ],
+   "type_hash": "RIHS01_193d8cb88ca2b98cd81ece15342744f054bb398ebfa8f6369914432303f42b11"
+  },
+  "/plan": {
+   "hz": 1.0,
+   "files": [
+    "samples/amr_plan.cdr"
+   ],
+   "type_hash": "RIHS01_1957a5bb3cee5da65c4e52e52b65a93df227efce4c20f8458b36e73066ca334b"
+  },
+  "/scan": {
+   "hz": 15.0,
+   "files": [
+    "samples/amr_scan.cdr"
+   ],
+   "type_hash": "RIHS01_64c191398013af96509d518dac71d5164f9382553fce5c1f8cca5be7924bd828"
+  },
+  "/tf": {
+   "hz": 150.0,
+   "files": [
+    "samples/amr_tf.cdr"
+   ],
+   "type_hash": "RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087"
+  }
+ }
+}

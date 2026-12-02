@@ -2,8 +2,9 @@
  * The page's URL query: what the page reads from it, the texts that change one part of it, and the history entries
  * that hold it.
  *
- * The query holds the address (`on`), the systems flag (`systems=1`), the settings of `CHOICES`, and the doctor's
- * `check`, `skip` and `ignore` lists, each a comma list of free text outside `CHOICES`. `settings.ts` and `doctor.ts`
+ * The query holds the address (`on`), the systems flag (`systems=1`), the settings of `CHOICES`, the doctor's
+ * `check`, `skip` and `ignore` lists, each a comma list of free text outside `CHOICES`, and the topic table's filter
+ * text (`tableFilter`), also outside `CHOICES`. `settings.ts` and `doctor.ts`
  * read their own keys; this module joins them into one `Page`, and every write of the page's URL goes through it. A
  * write changes only the keys it owns, so a key the page does not know stays.
  */
@@ -12,17 +13,20 @@ import { CHOICES, parseSettings, settingsQuery, type Settings } from './settings
 
 const SETTING_KEYS: ReadonlySet<string> = new Set(Object.keys(CHOICES))
 
-/** The page's state as its query holds it: the address, the systems flag, the settings and the doctor's lists. */
+/** The page's state as its query holds it: the address, the systems flag, the settings, the doctor's lists and more. */
 export type Page = {
   on: string | null // the address the page shows; null names none
   systems: boolean // the systems list shows in the left panel
   settings: Settings
   doctor: DoctorFilters
   at: number | null // s since 1970: the time of the history entry a past view shows; null in the live view
+  filter: string // the topic table's filter text; '' for none
 }
 
 /** One write of the query: each field given replaces its part, and `ignore` adds one subject to the ignore list. */
-export type PagePatch = { on?: string | null; systems?: boolean; settings?: Settings; ignore?: string; at?: number | null }
+export type PagePatch = {
+  on?: string | null; systems?: boolean; settings?: Settings; ignore?: string; at?: number | null; filter?: string
+}
 
 /** Read `at` as a finite number of seconds, or null for none or for a text that is no number. */
 function readAt(params: URLSearchParams): number | null {
@@ -45,6 +49,7 @@ export function readPage(query: string): Page {
     settings: parseSettings(query),
     doctor: doctorFilters(query),
     at: readAt(params),
+    filter: params.get('tableFilter') ?? '',
   }
 }
 
@@ -61,7 +66,16 @@ export function writePage(query: string, patch: PagePatch): string {
   if (patch.settings !== undefined) next = withSettings(next, patch.settings)
   if (patch.ignore !== undefined) next = withIgnore(next, patch.ignore)
   if (patch.at !== undefined) next = withAt(next, patch.at)
+  if (patch.filter !== undefined) next = withFilter(next, patch.filter)
   return next
+}
+
+/** Write the topic table's filter text into a query, with `''` as no key, and keep every other key it holds. */
+export function withFilter(query: string, text: string): string {
+  const params = new URLSearchParams(query)
+  params.delete('tableFilter')
+  if (text !== '') params.set('tableFilter', text)
+  return queryText(params)
 }
 
 /** Point a query at the time of a past view, or with `null` at the live view, and keep every other key it holds. */

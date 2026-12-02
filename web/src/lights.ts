@@ -139,6 +139,11 @@ export class LightStore extends Emitter {
     return lightClass(this.light, id, card)
   }
 
+  /** Give the id of the clicked element, or null when none is selected. */
+  selected(): string | null {
+    return this.light.selected
+  }
+
   /** Tell whether an id is lit now, whatever the focus look. */
   isLit(id: string): boolean {
     return this.light.lit.has(id)

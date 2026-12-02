@@ -7,7 +7,7 @@ import { GraphSession } from './session'
 import { CHOICES, DEFAULTS, GROUPS } from './settings'
 import { FakeSocket, SendingSocket, build, cardSnapshot, chatterBytes, loadSnapshot, sampleFrame } from './testFixtures'
 import {
-  STALE_TEXT, axisEnd, changeWords, clockDateText, clockText, entryBefore, folded, marks, pastSelection, pastText, place, replayText,
+  STALE_TEXT, axisEnd, changeWords, clockDateText, clockText, folded, markEntry, marks, pastSelection, pastText, place, replayText,
   staleCards, step,
 } from './timeline'
 import {
@@ -146,11 +146,17 @@ test('W821 the settings group Timeline holds five fields, and none changes a car
   expect([...a.rects]).toEqual([...b.rects])
 })
 
-test('W815 a click on a mark opens the entry before it; the steps walk one entry and forward from the newest is live', () => {
+test('W1049 a click on a change mark opens its own entry, the newest too; a stale note opens the entry of its time', () => {
   const entries = [entry(1), entry(2), entry(3), entry(4, ROSOUT)]
   const shown = marks(entries, [NOTE], false)
-  expect(shown.map((m) => entryBefore(entries, m)?.seq)).toEqual([1, 2, 2]) // the note at T0 + 2.5 opens the graph of then
-  expect(entryBefore(entries.slice(1), shown[0])).toBeNull() // the history no longer holds the entry before it
+  expect(shown.map((m) => markEntry(entries, m)?.seq)).toEqual([2, 2, 3]) // the note at T0 + 2.5 opens the graph of then
+  expect(markEntry(entries.slice(2), shown[0])).toBeNull() // the history no longer holds the mark's entry
+  const newest = marks(entries, [], true).at(-1)!
+  expect(markEntry(entries, newest)).toBe(entries[3]) // a past view of the newest entry, not the live view
+})
+
+test('W815 the steps walk one entry and forward from the newest is live', () => {
+  const entries = [entry(1), entry(2), entry(3), entry(4, ROSOUT)]
   expect(step(entries, 4, -1)).toBe(entries[2])
   expect(step(entries, 4, 1)).toBe('live')
   expect(step(entries, 2, 1)).toBe(entries[2])

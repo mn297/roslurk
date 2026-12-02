@@ -58,3 +58,30 @@ def test_f307_scenario_taps(fixtures_dir):
     assert taps(small, fixtures_dir) == {}
     loaded = frames(inspect)
     assert len(loaded) == 1 and len(loaded[0][1].node_claims) == 8
+
+
+def test_f1070_a_scenario_names_its_host_its_processes_each_endpoints_qos_and_split_samples(tmp_path):
+    (tmp_path / "poses.cdr").write_bytes(b"aabbcc")
+    split = taps({"taps": {"/pose": {"hz": 1, "files": ["poses.cdr"], "split": 2}}}, tmp_path)
+    assert split["/pose"].samples == (b"aa", b"bb", b"cc")
+    best_effort = {"type": "sensor_msgs/msg/LaserScan", "reliability": "best_effort"}
+    latched = {"type": "std_msgs/msg/String", "durability": "transient_local"}
+    ((_, graph),) = frames({"host": "demo-host", "frames": [{"at": 0, "nodes": [
+        {"name": "/a", "pid": 7, "process": "container", "pubs": {"/scan": best_effort}, "subs": {}},
+        {"name": "/b", "pid": 7, "pubs": {"/x": "std_msgs/msg/String"}, "subs": {"/map": latched}},
+        {"name": "/c", "pubs": {}, "subs": {"/x": "std_msgs/msg/String"}},
+    ]}]})
+    alone, shared = graph.participants  # sorted by GUID: the node-index GUID first
+    assert len(graph.participants) == 2 and shared.guid.hex() == "010f0001" "00000007" "00000000" "000001c1"
+    assert dict(shared.properties) == {"__Hostname": "demo-host", "__Pid": "7", "__ProcessName": "container"}
+    assert dict(alone.properties) == {"__Hostname": "demo-host", "__Pid": "1002", "__ProcessName": "c"}
+    assert alone.guid.hex() == "010f0000" "00000002" "00000000" "000001c1"
+    ends = {(e.dds_topic, e.direction): e for e in graph.endpoints}
+    assert [ends[key].guid.hex()[24:] for key in (("rt/scan", "pub"), ("rt/x", "pub"), ("rt/map", "sub"))] == [
+        "00000103", "00000203", "00000304"]
+    qos = {key: (e.reliability, e.durability) for key, e in ends.items()}
+    assert qos == {("rt/scan", "pub"): ("best_effort", "volatile"), ("rt/x", "pub"): ("reliable", "volatile"),
+                   ("rt/map", "sub"): ("reliable", "transient_local"), ("rt/x", "sub"): ("reliable", "volatile")}
+    claims = {c.name: c for c in graph.node_claims}
+    assert claims["a"].participant_guid == claims["b"].participant_guid == shared.guid
+    assert claims["b"].endpoint_guids == {ends[("rt/x", "pub")].guid, ends[("rt/map", "sub")].guid}

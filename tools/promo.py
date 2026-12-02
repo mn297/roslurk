@@ -1,10 +1,11 @@
-"""Record the README's GIFs of roslurk on the mock systems, one scene at a time, into `docs/media/`.
+"""Record the README's GIFs of roslurk on the mock systems, one scene at a time, light or dark.
 
 Run it as `pixi run -e demo promo`, or `pixi run -e demo promo graph cli` for some scenes; `--list` prints the
-scenes. The task runs `python -m tools.promo` from the repository root. For each scene it starts the mock systems of `tools/demo_systems.py` and, for a scene of the page,
+scenes. `--theme light`, the default, writes the set the README shows into `docs/media/`; `--theme dark` writes the
+same scenes into `docs/media/dark/`. The task runs `python -m tools.promo` from the repository root. For each scene it starts the mock systems of `tools/demo_systems.py` and, for a scene of the page,
 `roslurk serve`. Then Playwright runs the scene of that name in `web/promo/scenes.spec.ts`, which drives the real
 page and saves each frame Chrome paints. It stops what it started, and ffmpeg makes `docs/media/NAME.gif` from the
-frames. The frames and one contact sheet per GIF stay in `build/promo/`, which git ignores.
+frames. The frames and one contact sheet per GIF stay in `build/promo/`, which git ignores, apart per theme.
 
 The scenes filter everything that names this machine out of the frames; `web/promo/redact.ts` holds that filter.
 """
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MEDIA = ROOT / "docs" / "media"
 BUILD = ROOT / "build" / "promo"
 EVERY = ("amr", "cell", "fleet", "pendant", "hil", "sorter")
+THEMES = ("light", "dark")  # the first is the default and the set the README shows
 MAX_BYTES = 4_000_000  # the most one GIF may weigh, so the README loads on a slow line
 # (frames per second, px wide), tried in order until the GIF fits: the frame rate goes down before the width.
 # GitHub draws a README image at most about 840 CSS px wide, so 1600 px gives a 2x screen nearly two px per CSS px.
@@ -53,7 +55,8 @@ class Scene:
 
 
 SCENES = {
-    "graph": Scene("the pick cell as cards in data-flow order; pan, zoom, fold, fit", ("cell",), on="cell"),
+    "graph": Scene("the whole page of a Nav2 robot, then the graph, the topic table and inspect up close", ("amr",),
+                   on="amr"),
     "inspect": Scene("a topic's lines, writers, readers, QoS, live rate and live message", ("amr",), on="amr"),
     "search": Scene("search lights topics; the condensed view and the topic table", ("cell",), on="cell"),
     "doctor": Scene("the doctor's findings on three faulty systems, each a click away", ("amr", "cell", "fleet"),
@@ -161,9 +164,14 @@ class SceneFailed(Exception):
     """A Playwright scene that ended with an error; its GIF is not written."""
 
 
-def record(name: str, scene: Scene, base: int, headed: bool) -> Path:
+def media(theme: str) -> Path:
+    """Give the folder of one theme's GIFs: `docs/media/` for the README's light set, a subfolder for the other."""
+    return MEDIA if theme == THEMES[0] else MEDIA / theme
+
+
+def record(name: str, scene: Scene, base: int, headed: bool, theme: str) -> Path:
     """Start the scene's systems and server, run its Playwright scene, stop everything, and return the frames folder."""
-    frames = BUILD / name / "frames"
+    frames = BUILD / theme / name / "frames"
     known = systems(scene.faults)
     busy = busy_domains(sorted({base + known[system].offset for system in scene.names}))
     if busy:
@@ -181,6 +189,7 @@ def record(name: str, scene: Scene, base: int, headed: bool) -> Path:
         "PROMO_DOMAINS": ",".join(str(base + offset) for offset in sorted({s.offset for s in known.values()})),
         "PROMO_SERVER_PORT": str(SERVER_PORT),
         "PROMO_BASE_DOMAIN": str(base),
+        "PROMO_THEME": theme,
         # `roslurk scan` probes the shell's domain from its first moment; unset, that is domain 0, where a real
         # system may run.
         "ROS_DOMAIN_ID": str(base),
@@ -242,16 +251,17 @@ def probe(gif: Path) -> tuple[float, str]:
     return float(facts["format"]["duration"]), f"{stream['width']}x{stream['height']}"
 
 
-def contact_sheet(gif: Path, seconds: float) -> Path:
+def contact_sheet(gif: Path, seconds: float, theme: str) -> Path:
     """Tile nine frames of the GIF, evenly spaced, into one PNG beside the frames, to check a recording by eye."""
-    sheet = BUILD / "sheets" / f"{gif.stem}.png"
+    sheet = BUILD / "sheets" / theme / f"{gif.stem}.png"
     sheet.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(gif), "-vf",
                     f"fps=9/{seconds:.3f},scale=640:-1,tile=3x3", "-frames:v", "1", str(sheet)], check=True)
     return sheet
 
 
-def main(argv: list[str] | None = None) -> int:
+def arguments() -> argparse.ArgumentParser:
+    """Build the parser of the recorder's command line."""
     parser = argparse.ArgumentParser(description="Record the README's GIFs of roslurk on the mock systems.")
     parser.add_argument("names", nargs="*", metavar="SCENE", help=f"which scenes; all by default: {', '.join(SCENES)}")
     parser.add_argument("--list", action="store_true", help="print the scenes and record nothing")
@@ -261,6 +271,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-load", type=float, default=MAX_LOAD, metavar="N",
                         help=f"before each scene, wait up to 5 min for a 1-minute load average under N ({MAX_LOAD:g})")
     parser.add_argument("--encode-only", action="store_true", help="make the GIFs again from the frames of the last run")
+    parser.add_argument("--theme", choices=THEMES, default=THEMES[0],
+                        help="the page's theme: light writes the README's set into docs/media/, dark into "
+                             "docs/media/dark/ (light)")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = arguments()
     args = parser.parse_args(argv)
     unknown = [name for name in args.names if name not in SCENES]
     if unknown:
@@ -271,20 +289,20 @@ def main(argv: list[str] | None = None) -> int:
     failed = []
     for name in args.names or SCENES:
         scene = SCENES[name]
-        frames = BUILD / name / "frames"
+        frames = BUILD / args.theme / name / "frames"
         if not args.encode_only:
             wait_for_calm(args.max_load, patience=300)
             try:
                 with locked(args.lock):
-                    frames = record(name, scene, args.base_domain, args.headed)
+                    frames = record(name, scene, args.base_domain, args.headed, args.theme)
             except SceneFailed:
                 print(f"promo: the scene {name} failed; its GIF stays as it was", flush=True)
                 failed.append(name)
                 continue
-        gif = MEDIA / f"{name}.gif"
+        gif = media(args.theme) / f"{name}.gif"
         fps, width = encode(frames, gif)
         seconds, pixels = probe(gif)
-        sheet = contact_sheet(gif, seconds)
+        sheet = contact_sheet(gif, seconds, args.theme)
         print(f"promo: {gif.relative_to(ROOT)}  {seconds:.1f} s  {pixels}  {gif.stat().st_size} bytes  {fps} fps  "
               f"sheet {sheet.relative_to(ROOT)}", flush=True)
     if failed:

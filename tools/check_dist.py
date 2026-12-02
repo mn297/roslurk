@@ -17,6 +17,10 @@ LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
 MODULES = ("__init__.py", "cli.py", "server.py")  # a build that lost the package itself lacks these
 NAMED_ASSET = re.compile(r'(?:src|href)="/(assets/[^"]+)"')  # how the built index.html names a script or style file
 IMAGE_TARGET = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")  # the target of a Markdown image
+# The page's files that index.html does not name, each with `*` for the hash the build adds: the layout worker, and
+# the six fonts the stylesheet names.
+NEEDED_ASSETS = ("elk-worker.min-*.js", *(f"{family}-latin-{weight}-normal-*.woff2"
+                                          for family in ("inter", "ibm-plex-sans") for weight in (400, 600, 700)))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -61,17 +65,20 @@ def problems(names: list[str], kind: str, index_html: str | None) -> list[str]:
         *(f"{layout.licences}{name}" for name in LICENCE_FILES),
         *(f"{layout.package}/{name}" for name in MODULES),
         f"{layout.package}/ros_msgs.json.gz",
+        *(f"{layout.package}/demo/{name}.json" for name in ("turtlesim", "amr")),
         f"{layout.page}/index.html",
     ]
-    patterns = [rf"{re.escape(layout.package)}/[a-z0-9_]+\.py", rf"{re.escape(layout.page)}/assets/[^/]+"]
+    patterns = [rf"{re.escape(layout.package)}/[a-z0-9_]+\.py", rf"{re.escape(layout.page)}/assets/[^/]+",
+                rf"{re.escape(layout.package)}/demo/samples/[a-z0-9_]+\.cdr"]
     held = {_in_layout(name, kind): name for name in names}
     found = [f"{kind}: missing: {path}" for path in required if path not in held]
     for asset in NAMED_ASSET.findall(index_html or ""):
         if f"{layout.page}/{asset}" not in held:
             found.append(f"{kind}: missing: {layout.page}/{asset}, which index.html names")
-    worker = rf"{re.escape(layout.page)}/assets/elk-worker\.min-[^/]+\.js"
-    if not any(path and re.fullmatch(worker, path) for path in held):
-        found.append(f"{kind}: missing: {layout.page}/assets/elk-worker.min-*.js")
+    for asset in NEEDED_ASSETS:
+        pattern = re.escape(f"{layout.page}/assets/{asset}").replace(r"\*", "[^/]+")
+        if not any(path and re.fullmatch(pattern, path) for path in held):
+            found.append(f"{kind}: missing: {layout.page}/assets/{asset}")
     for path, name in held.items():
         known = path in required or path in layout.optional
         if path is None or not (known or any(re.fullmatch(pattern, path) for pattern in patterns)):

@@ -120,7 +120,7 @@ test('W211 a setting that changes no size, no id and no density keeps the layout
   const key = (patch: Partial<Settings>) => cardLayoutKey(build(patch), 'normal')
   const base = key({})
   const lookOnly: Partial<Settings>[] = [
-    { focus: 'fade' }, { hover: false }, { search: false }, { legend: false }, { table: true }, { minimap: false }, { lineShape: 'curved' },
+    { focus: 'fade' }, { hover: false }, { search: false }, { legend: false }, { table: false }, { minimap: false }, { lineShape: 'curved' },
   ]
   for (const patch of lookOnly) expect(key(patch)).toBe(base)
   expect(key({ showType: false })).not.toBe(base) // narrower cards: the layout must run
@@ -130,8 +130,8 @@ test('W223 the table and the mini-map, and every one of their settings, keep the
   const key = (patch: Partial<Settings>) => cardLayoutKey(build(patch), 'normal')
   const base = key({})
   const panels: Partial<Settings>[] = [
-    { table: true }, { tableState: false }, { tableType: false }, { tableWriters: false }, { tableReaders: false },
-    { tableQos: false }, { tableSort: 'type' }, { tableSort: 'state' }, { tableSort: 'writers' }, { tableSort: 'readers' },
+    { table: false }, { tableState: false }, { tableType: false }, { tableWriters: false }, { tableReaders: false },
+    { tableQos: false }, { tableSort: 'type' }, { tableSort: 'state' }, { tableSort: 'writers' }, { tableSort: 'readers' }, { tableDir: 'reverse' },
     { minimap: false }, { minimapCorner: 'top-left' }, { minimapCorner: 'bottom-left' }, { minimapCorner: 'top-right' },
     { minimapSize: 'small' }, { minimapSize: 'large' },
   ]

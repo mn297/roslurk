@@ -1130,7 +1130,9 @@ def make_app(
             found = False
         if not found:
             raise web.HTTPNotFound()
-        return web.FileResponse(target)
+        # aiohttp guesses a type from Python's own table, which in Python 3.12 has no entry for the page's fonts.
+        font = {hdrs.CONTENT_TYPE: "font/woff2"} if target.suffix == ".woff2" else None
+        return web.FileResponse(target, headers=font)
 
     async def add_headers(request: web.Request, response: web.StreamResponse) -> None:
         response.headers["X-Content-Type-Options"] = "nosniff"

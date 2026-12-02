@@ -6,7 +6,7 @@ build, test and record is in [plan.md, How to build](plan.md#how-to-build).
 Each task names the module spec that holds its rules. Read the rules there; this file does not copy them. Check a
 box only after you saw the output. Never check an owner box (an H id) yourself: the owner runs those checks.
 
-Done tasks are in [archive/](archive/), one file per slice. The next free task number is 269. Tasks 172 to 179, 215 to 219, 245 and 258 to 259 are not used. ripgrep skips the
+Done tasks are in [archive/](archive/), one file per slice. The next free task number is 277. Tasks 172 to 179, 215 to 219, 245 and 258 to 259 are not used. ripgrep skips the
 archive; search it by path: `rg PATTERN tasks/archive/`. A slice with no open box has no section here.
 
 | Slice | Tasks | Done tasks | Open tasks, below |
@@ -871,8 +871,8 @@ live data; then reads the stale look. The commands and the expected results are 
 `timeline`).
 
 **Acceptance criteria:**
-- [ ] (owner) H801: a mark when the talker leaves; a click shows the graph with the talker; Esc returns to live; keep
-  or drop per field of the group `Timeline`, and each default.
+- [ ] (owner) H801: a mark when the talker leaves; a click shows the graph after it left, the left arrow the graph with
+  the talker (R1049); Esc returns to live; keep or drop per field of the group `Timeline`, and each default.
 - [ ] (owner) H802: within 2 s of the `kill -9` the talker's card reads `process ended, still announced`; the verdict
   on the stale look.
 
@@ -1934,5 +1934,547 @@ the scan when its view stays empty for 2 s
 **Dependencies:** none
 
 **Files likely touched:** `web/src/App.tsx`, `web/src/systems.ts`
+
+**Estimated scope:** Small
+
+### Task 269: R1045 the topic table opens by default (step `open`, owner's ask)
+
+**Description:** The owner asked on 2026-12-01 for the topic table on by default
+([ADR-131](../docs/decisions/ADR-131-topic-table-opens-with-its-own-filter.md), proposed). `table` lists `true`
+first. The tests that used `table=true` as the value off the default now use `table=false`; B208, B211 and C206 open
+with `table=false`, as they switch the table on. The promo scenes open with `table=false`; no GIF is recorded again.
+
+**Acceptance criteria:**
+- [x] W201 and B1045 pass; B208, B211, C206, W219, W223, W405, W605 and W818 pass with `table=false` as the changed value.
+
+**Verification:**
+- [x] Tests pass: `pixi run web-test` (164), `pixi run e2e` (90), `pixi run test` (378)
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/settings.ts`, `web/e2e/cards.spec.ts`, `web/promo/scenes.spec.ts`
+
+**Estimated scope:** Small
+
+### Task 270: R1046 and R1047 the table's filter and its dragged height (step `open`, owner's ask)
+
+**Description:** A filter field over the table's headers hides the rows whose name and types do not hold its text,
+with the count `N of M topics`; Escape empties it. The search still lights and hides nothing. The table's top edge is
+a drag handle: 240 px at the start, 120 to 900 px, kept in `App` beside the two panel widths
+([ADR-131](../docs/decisions/ADR-131-topic-table-opens-with-its-own-filter.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1046, W1047, B1046 and B1047 pass; W406 and B407 still pass.
+
+**Verification:**
+- [x] Tests pass: `pixi run web-test` (164), `pixi run e2e` (90), `pixi run test` (378)
+
+**Dependencies:** Task 269
+
+**Files likely touched:** `web/src/topicRows.ts`, `web/src/TopicTable.tsx`, `web/src/panels.ts`,
+`web/src/ResizeHandle.tsx`, `web/src/App.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 271: R1048 the theme setting and its button (step `open`, owner's ask)
+
+**Description:** A setting `theme`: `system` (default), `light`, `dark`, `sepia`, `sequoia`, set as `data-theme` on
+`<html>`. Each colour token holds `light-dark(LIGHT, DARK)` and `color-scheme` picks one, so `system` follows the
+browser as before. A `◐` button in the status bar steps through the five values. The owner picked the four palettes
+on 2026-12-01; they replace the light and dark values of ten tokens
+([ADR-132](../docs/decisions/ADR-132-theme-setting.md), proposed). The `dataviz` validator passes the ten process
+colours on each of the four grounds. B8 checks the new `--bg` of each scheme. The README's GIFs show the old dark
+palette until they are recorded again.
+
+**Acceptance criteria:**
+- [x] W1048 and B1048 pass; B8 (new `--bg` values), B207, B309, B406 and B501, which emulate a scheme, still pass.
+- [x] B991 passes: the theme button filled the bar at 1100 px, and the selection's gap moved inside it (R991).
+- [ ] (owner) H1048: the five values on a live page.
+
+**Verification:**
+- [x] Tests pass: `pixi run web-test` (164), `pixi run e2e` (90), `pixi run test` (378)
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/settings.ts`, `web/src/SettingsPanel.tsx`, `web/src/StatusBar.tsx`,
+`web/src/App.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 272: R1049 a click on a timeline mark shows that mark's snapshot (step `open`, owner's ruling)
+
+**Description:** The owner on 2026-12-01: "each mark is a snapshot ... we click a snapshot we see the snapshot,
+intuitive design". A change mark opens its own entry, the newest one too; a stale note keeps the entry of its time;
+the steps do not change ([ADR-133](../docs/decisions/ADR-133-a-mark-click-shows-that-marks-snapshot.md), proposed).
+`entryBefore` became `markEntry`. The mark-click halves of W815 and B801 are retired (CONSTRAINTS.md, Exceptions;
+that change goes in its own commit). B802 and B803 step back once after the click; B982 clicks the second mark. The
+promo scene `timeline` clicks the stale note's mark, which shows the camera; its GIF is not recorded again.
+
+**Acceptance criteria:**
+- [x] W1049 and B1049 pass; W815 (steps), B801 (mark), B802, B803 and B982 pass.
+- [ ] (owner) ADR-133, and H801 by the new rule.
+
+**Verification:**
+- [x] Tests pass: `pixi run web-test` (164), `pixi run e2e` (90), `pixi run test` (378)
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/timeline.ts`, `web/src/useTimeline.ts`, `web/e2e/timeline.spec.ts`,
+`web/promo/scenes.spec.ts`
+
+**Estimated scope:** Small
+
+### Task 273: R1051 three font variables and the setting `font` (step `open`, owner's pick)
+
+**Description:** `styles.css` names every font by `--font-mono`, `--font-ui` or `--font-table`. A setting `font`
+(`mono` default, `inter`, `plex`, `system`) sets the last two, written as `data-font` on `<html>`. `--font-mono` never
+changes, so the cards keep `CHAR_PX` and the layout key
+([ADR-135](../docs/decisions/ADR-135-font-setting-and-two-shipped-fonts.md), proposed). W201 lists 59 fields.
+
+**Acceptance criteria:**
+- [x] W1051 and B1051 pass; W201, W224, W601 and B203 pass with the new field.
+
+**Verification:**
+- [x] `pixi run web-test` 165 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+- [x] `pixi run e2e`: 95 passed
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/settings.ts`, `web/src/SettingsPanel.tsx`, `web/src/App.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 274: R1052 Inter and IBM Plex Sans ship in the page, the wheel and the notices (step `open`)
+
+**Description:** The six latin files (400, 600, 700) and the two licence texts go to `web/src/fonts/`, declared with
+`@font-face`. `serve` answers a `.woff2` with `font/woff2`. `build_notices.py` lists both fonts with the OFL-1.1 text;
+`pyproject.toml`'s `license` adds `OFL-1.1`; `check_dist.py` requires the six files
+([ADR-135](../docs/decisions/ADR-135-font-setting-and-two-shipped-fonts.md), proposed).
+
+**Acceptance criteria:**
+- [x] B1052 passes; F904, F905 and F906 pass with the fonts; `pixi run notices` writes the file in the tree, byte
+  for byte, twice.
+- [x] A built wheel holds the six font files, and `check_dist.py` passes on it: `python -m build --no-isolation`
+  into a scratch folder, `check_dist: 0 problems`, `twine check --strict` passed both; the fonts are 141 971 bytes
+  of the 1 124 790-byte wheel. `License-Expression` ends in `AND OFL-1.1`.
+
+**Verification:**
+- [x] `pixi run test` 378 passed; B1052 passes in `pixi run e2e`
+
+**Dependencies:** Task 273
+
+**Files likely touched:** `web/src/fonts/`, `web/src/styles.css`, `src/roslurk/server.py`, `tools/build_notices.py`,
+`tools/check_dist.py`, `tests/test_release.py`, `pyproject.toml`, `NOTICE`, `THIRD_PARTY_NOTICES.md`
+
+**Estimated scope:** Small
+
+### Task 275: R1053 to R1055 the owner's fixed look (step `open`, owner's picks)
+
+**Description:** UI text at 13 px, small capital headings, tabular digits, title strips on cards and boxes, and the
+table's dense, shaded rows with a ground by state (`data-state` on the row) under a filled header bar. A hover lays
+`--group` over any ground ([ADR-134](../docs/decisions/ADR-134-one-fixed-look-from-the-look-lab.md), proposed).
+
+**Acceptance criteria:**
+- [x] B1053 and B1055 pass.
+- [x] B991 passes unchanged. In the default font `mono` the bar's parts other than the counts take 944 px, 1068 px
+  with the padding and the gaps. A bar narrower than that draws the search field 60 px wide, not 180 px; then the
+  counts are cut, and last the doctor's text and the subscribed text.
+- [ ] (owner) H1053: the look in each theme, in `mono` and `inter`.
+
+**Verification:**
+- [x] `pixi run web-test` 165 passed
+- [x] `pixi run e2e`: 95 passed
+
+**Dependencies:** Task 273
+
+**Files likely touched:** `web/src/styles.css`, `web/src/TopicTable.tsx`
+
+**Estimated scope:** Small
+
+### Task 276: R1056 panel heads that do not overlap at their minimum width (step `open`)
+
+**Description:** With the mono font at 13 px, the doctor panel's head (`doctor` and its counts) overlapped itself.
+Each side panel's head and the systems list's head wrap to a second line instead of a fixed height
+([ADR-134](../docs/decisions/ADR-134-one-fixed-look-from-the-look-lab.md), proposed).
+
+**Acceptance criteria:**
+- [x] B1056 passes in `mono` and `inter` at the minimum widths of Panels. With the old fixed heights the doctor's
+  counts and the systems list's `Scan again` button leave their heads in both fonts.
+
+**Verification:**
+- [x] B1056 passes in `pixi run e2e`
+
+**Dependencies:** Task 275
+
+**Files likely touched:** `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 277: R1057 a second click on the sorted header reverses the table (step `open`, owner's ask)
+
+**Description:** A setting `tableDir` (`natural`, `reverse`) after `tableSort`. A click on the current order's header
+flips it; a click on another header sorts by it with `natural`. `aria-sort` and the header's arrow follow
+([ADR-136](../docs/decisions/ADR-136-table-direction-keys-and-row-grounds.md), proposed). W201 lists 60 fields.
+
+**Acceptance criteria:**
+- [x] W1057 and B1057 pass; W201, W223, W224, W601 and B208 pass with the new field.
+
+**Verification:**
+- [x] `pixi run web-test` 173 passed; `pixi run e2e` 101 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/settings.ts`, `web/src/SettingsPanel.tsx`, `web/src/topicRows.ts`,
+`web/src/TopicTable.tsx`, `web/src/App.tsx`
+
+**Estimated scope:** Small
+
+### Task 278: R1058 the keys walk the table's rows (step `open`, owner's ask)
+
+**Description:** The rows' box is a `grid` that Tab reaches, with `aria-activedescendant` on the selected row. Up,
+Down, Home and End select a row as a click does (`stepRow`); Left and Right stay with the timeline
+([ADR-136](../docs/decisions/ADR-136-table-direction-keys-and-row-grounds.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1058 and B1058 pass; B208, B209 and the inspect tests that read the table's rows still pass.
+
+**Verification:**
+- [x] `pixi run web-test` 173 passed; `pixi run e2e` 101 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/topicRows.ts`, `web/src/TopicTable.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 279: R1059 a ground for a silent row and for the doctor's errors (step `open`, owner's ask)
+
+**Description:** A row carries `data-silent` while its rate reads `silent`, and `data-doctor` (`error` or `warning`,
+while `doctorMarks` is on) from `topicSeverities` in `doctor.ts`. Each takes a faint ground, the doctor's also its
+3 px bar; the text on them takes `--text`; a lit row keeps `--hl`
+([ADR-136](../docs/decisions/ADR-136-table-direction-keys-and-row-grounds.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1059 and B1059 pass; the doctor tests pass unchanged. B1055 opens with `doctorMarks`, `showRate` and
+  `tableRate` off: its `/scan` row now takes the error ground.
+- [x] B1059 measures every text on the three new grounds at 4.5:1 or more in `light`, `dark`, `sepia` and `sequoia`,
+  at rest and under the hover's shade (lowest 8.09, `dark` `warning` under the hover); the numbers are in the spec.
+
+**Verification:**
+- [x] `pixi run web-test` 173 passed; `pixi run e2e` 101 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/doctor.ts`, `web/src/TopicTable.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 280: R1060 to R1062 field filters, the field's ground, and the filter in the URL (step `open`, owner's ask)
+
+**Description:** `parseFilter` reads the terms of polish.md (`type:Image`, `node:amcl`, `writers:0`, `rate<1`,
+`-type:Log`, `doctor:error` and the rest) and names the first bad term; `filterRows` applies the good terms with the
+rate and the doctor's severities. The field is green or red with the bad term named. The URL key `tableFilter`
+holds the text ([ADR-137](../docs/decisions/ADR-137-table-filter-language-in-the-url.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1046, W1060 and W1062 pass; B1046, B1061 and B1062 pass.
+
+**Verification:**
+- [x] `pixi run web-test` 173 passed; `pixi run e2e` 101 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+
+**Dependencies:** Task 279 (`doctor:` reads `topicSeverities`)
+
+**Files likely touched:** `web/src/topicRows.ts`, `web/src/url.ts`, `web/src/TopicTable.tsx`, `web/src/App.tsx`,
+`web/src/styles.css`, `README.md`
+
+**Estimated scope:** Medium
+
+### Task 281: R1063 a filter from a cell (step `open`, owner's ask)
+
+**Description:** A right click on a cell, or Shift+F10 and the context-menu key on the rows' box, opens a menu with
+`filter by this value` and `hide this value`; each appends `cellTerm`'s term to the filter text
+([ADR-137](../docs/decisions/ADR-137-table-filter-language-in-the-url.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1063 and B1063 pass.
+
+**Verification:**
+- [x] `pixi run web-test` 173 passed; `pixi run e2e` 101 passed; `pixi run test` 378 passed; `pixi run web-build` exit 0
+
+**Dependencies:** Task 278 (the keyboard's menu opens on the selected row), Task 280
+
+**Files likely touched:** `web/src/topicRows.ts`, `web/src/TopicTable.tsx`, `web/src/styles.css`
+
+**Estimated scope:** Small
+
+### Task 282: The owner's word on the table after Wireshark (step `open`, owner check)
+
+**Description:** The owner tries the five steps in each theme and rules on ADR-136 and ADR-137.
+
+**Acceptance criteria:**
+- [ ] (owner) H1057: "table accepted" or a list of what is wrong.
+- [ ] (owner) ADR-136 and ADR-137 accepted, or overruled.
+
+**Verification:**
+- [ ] H1057 on `pixi run roslurk serve --source fake:tests/fixtures/scenario_doctor.json --port 8767`
+
+**Dependencies:** Tasks 277 to 281
+
+## `release`: the demo network
+
+The owner on 2026-12-01: a demo network in the page of a plain `roslurk serve`, a fake scenario shaped like the `amr`
+mock robot, which nobody may take for a live system; then turtlesim as the first demo
+([docs/research/polish.md](../docs/research/polish.md), section 4;
+[ADR-138](../docs/decisions/ADR-138-a-demo-address-plays-a-bundled-mock-robot.md) and
+[ADR-139](../docs/decisions/ADR-139-turtlesim-types-in-the-built-in-set.md), proposed).
+
+### Task 283: R1070 and R1071 the scenario keys and the fake observer the demos need (step `open`, owner's ruling)
+
+**Description:** A scenario names its host, joins nodes in one process by `pid`, gives an endpoint its QoS, and holds
+many samples in one file (`split`). The fake observer names that host, reads `ended` inside the loop, and sends a
+topic's taps nothing while every writer's process has ended.
+
+**Acceptance criteria:**
+- [x] F1070 and F1071 pass; F10, F11, F14, F303 and F307 pass unchanged, so every fixture keeps its bytes.
+
+**Verification:**
+- [x] `pixi run test`: 387 passed
+
+**Dependencies:** none
+
+**Files likely touched:** `src/roslurk/scenario.py`, `src/roslurk/fake_observer.py`
+
+**Estimated scope:** Small
+
+### Task 284: R1072 and R1073 the address words `demo` and `demo-amr` (step `open`, owner's ruling)
+
+**Description:** Two more addresses, which `sources.open_observer` plays from the bundled scenarios: `demo` is
+turtlesim, `demo-amr` the AMR. Every command that takes `--on` takes them; `env` refuses them.
+
+**Acceptance criteria:**
+- [x] F1072 and F1073 pass.
+- [x] `roslurk --on demo`, `roslurk doctor --on demo` (exit 0, clean) and `roslurk doctor --on demo-amr` (exit 1, one
+  error and one info) print the robots with no robot in reach.
+
+**Verification:**
+- [x] `pixi run test`: 387 passed
+
+**Dependencies:** Task 283
+
+**Files likely touched:** `src/roslurk/address.py`, `src/roslurk/sources.py`, `src/roslurk/cli.py`
+
+**Estimated scope:** Small
+
+### Task 285: R1074 to R1076 the bundled scenarios, their tool, the wheel and the README (step `open`, owner's ruling)
+
+**Description:** `tools/demo_scenario.py` writes `src/roslurk/demo/turtlesim.json` from its `TURTLESIM` table and
+`amr.json` from `amr(faults=True)`, with their samples; `amr(faults=True)` gains the `near-name` fault. The wheel
+carries both; the README says how to open them.
+
+**Acceptance criteria:**
+- [x] F1074, F1075 and F1076 pass; F904 passes with the demo files.
+- [x] Turtlesim checked against the real Jazzy turtlesim 1.8.4 and `turtle_teleop_key` on domain 71: names, types,
+  QoS, the action, 62.5 Hz for the pose and the colour, the serialized bytes.
+- [x] `pixi run -e release build` holds both scenarios and the 21 samples, and `check_dist` finds no problem.
+
+**Verification:**
+- [x] `pixi run test`: 387 passed
+- [x] `pixi run -e release build`: `check_dist: 0 problems`, `twine check` passed. The 23 demo files take 6.2 kB
+  packed in the wheel, about 12 kB with their zip and RECORD entries (123 kB unpacked); turtlesim's types add 2.0 kB
+  to the database.
+
+**Dependencies:** Task 284
+
+**Files likely touched:** `tools/demo_scenario.py`, `tools/demo_systems.py`, `src/roslurk/demo/`, `tools/check_dist.py`,
+`README.md`
+
+**Estimated scope:** Medium
+
+### Task 286: R1077 and R1078 the demo rows and the mark in the page (step `open`, owner's ruling)
+
+**Description:** Two rows under the scanned rows, turtlesim first, each with `not a live system`; the status bar reads
+`not a live system` in place of `live` while a demo is open. No setting is added. Beside the systems list at
+960 px the bar was already wider than the window with any address (Task 263); the mark adds about 90 px there.
+
+**Acceptance criteria:**
+- [x] B1077 and B1078 pass; B1044 and B991 pass unchanged.
+- [x] Checked in Chrome on a plain `roslurk serve` (shell domain 72): the two rows under seven scanned rows, and the
+  fresh page moved to a scanned system, not a demo. Turtlesim: `doctor: clean`, the pose at 63 Hz with `x` and `y` on
+  a circle, `/turtle1/cmd_vel` at 1.0 Hz, the Pose definition from the built-in set (Jazzy), the action's parts. The
+  AMR: its rates, a `/scan` message, the two findings, the stale mark at 40 s (with `/scan` selected, `silent` and
+  `1 error, 2 info`), the restart mark at 60 s.
+
+**Verification:**
+- [x] `pixi run web-test`: 165 passed
+- [x] `pixi run e2e`: 97 passed
+
+**Dependencies:** Task 284
+
+**Files likely touched:** `web/src/systems.ts`, `web/src/SystemsList.tsx`, `web/src/StatusBar.tsx`,
+`web/src/styles.css`, `web/e2e/systems.spec.ts`
+
+**Estimated scope:** Small
+
+### Task 287: R1079 turtlesim's types in the built-in set (step `open`, owner's ask)
+
+**Description:** The msgdb features add `turtlesim` (Humble, Jazzy) and `turtlesim_msgs` (Kilted, Lyrical);
+`pixi run msgdb` and `pixi run notices` write the set and the notices again.
+
+**Acceptance criteria:**
+- [x] F1079 passes; F320 counts 40, 42, 42 and 41 packages; F906 passes with the two new rows.
+- [x] 30 types added, no other entry changed; the Jazzy hashes equal the real turtlesim's.
+
+**Verification:**
+- [x] `pixi run test`: 387 passed
+
+**Dependencies:** none
+
+**Files likely touched:** `pixi.toml`, `pixi.lock`, `src/roslurk/ros_msgs.json.gz`, `THIRD_PARTY_NOTICES.md`, `NOTICE`,
+`README.md`
+
+**Estimated scope:** Small
+
+### Task 288: The owner's word on the demos (step `open`, owner check)
+
+**Description:** H1078: the two demos in a plain `roslurk serve`, and the rulings of ADR-138 and ADR-139.
+
+**Acceptance criteria:**
+- [ ] (owner) H1078: "demos accepted" or a list of what is wrong.
+- [ ] (owner) ADR-138: the words `demo` and `demo-amr`, the AMR's second fault, the topics left out, turtlesim's 1 Hz
+  drive and its background colour.
+- [ ] (owner) ADR-139: turtlesim's types in the set, and the Qt they pull into two msgdb environments.
+
+**Verification:**
+- [ ] The owner's word in this task.
+
+**Dependencies:** Tasks 285 to 287
+
+**Files likely touched:** none
+
+**Estimated scope:** Small
+
+### Task 290: R1090 a line of badges under the README's title (step `open`)
+
+**Description:** Four badges as `<img>` tags from img.shields.io: PyPI version, Python versions, licence, CI
+([ADR-140](../docs/decisions/ADR-140-readme-badges-are-no-images-of-the-tree.md), proposed).
+
+**Acceptance criteria:**
+- [x] F1090 passes; F907, F990 and F992 pass unchanged.
+- [ ] (owner) The four badges draw on the README of the public repository and on PyPI.
+
+**Verification:**
+- [x] `pixi run test`: 388 passed
+
+**Dependencies:** none
+
+**Files likely touched:** `README.md`, `tests/test_readme.py`
+
+**Estimated scope:** Small
+
+### Task 291: R1091 the inspect panel's two steps of type and a message's two tones (step `open`)
+
+**Description:** The owner found the inspect panel hard to read. A name is 12 px and a detail 11 px muted; a line
+parts the blocks; the message and the definition take the full width; a decoded message shows names muted and values
+plain ([ADR-134](../docs/decisions/ADR-134-one-fixed-look-from-the-look-lab.md), proposed).
+
+**Acceptance criteria:**
+- [x] W1091 and B1091 pass; B1053 and the inspect tests B302 to B309 pass unchanged.
+- [ ] (owner) H1091: the panel reads well on a topic with a message, in the theme the owner uses.
+
+**Verification:**
+- [x] `pixi run web-test`: 174 passed
+- [x] `pixi run e2e`: 104 passed
+
+**Dependencies:** Task 275
+
+**Files likely touched:** `web/src/styles.css`, `web/src/MessageBlock.tsx`, `web/src/messageView.ts`
+
+**Estimated scope:** Small
+
+### Task 292: R1092 a light set of GIFs for the README and a dark set beside it (step `publish`, owner's ruling)
+
+**Description:** The owner ruled on 2026-12-01 that the README of 0.2.0 shows light GIFs, with a dark set of the same
+scenes beside them ([ADR-141](../docs/decisions/ADR-141-light-readme-gifs-and-a-dark-set.md), proposed).
+`pixi run -e demo promo --theme light|dark`, `light` by default, opens each page with that `theme` in its URL and
+colours the caption bar and the terminal page to match. A light recording writes `docs/media/`, a dark one
+`docs/media/dark/`. Both sets show the look of ADR-134. The `doctor` scene waits for 21 nodes on `amr`, which the
+`battery_monitor` fault added.
+
+**Acceptance criteria:**
+- [x] F1092 passes; F990, F992 and F993 pass unchanged.
+- [x] `graph`, `inspect`, `search`, `doctor` and `timeline` recorded in both themes with `--base-domain 51`. The
+  builder viewed three frames or more of each GIF.
+- [x] `scan` and `cli` recorded in both themes, once the owner's demo let go of port 11845: light 10.5 MB and dark
+  10.7 MB in all.
+- [x] The hero `graph` on the owner's storyboard: the whole page of `amr`, then the camera moves in on the graph, the
+  topic table with `type:sensor_msgs` and the live message, and back out (R990, Design). Light 3.9 MB at 12 frames
+  per second, dark 3.7 MB at 10; the status bar reads whole in both full views.
+- [x] `pixi run -e release build`: `check_dist: 0 problems`; neither archive holds a file of `docs/`.
+- [ ] (owner) The light set on the README as GitHub draws it, and the dark set where the owner uses it.
+
+**Verification:**
+- [x] `pixi run test`: 390 passed
+
+**Dependencies:** Task 260
+
+**Files likely touched:** `tools/promo.py`, `web/promo/stage.ts`, `web/promo/terminal.ts`,
+`web/promo/scenes.spec.ts`, `web/promo/playwright.config.ts`, `tests/test_promo.py`, `docs/media/`
+
+**Estimated scope:** Small
+
+### Task 293: R1093 a list of the themes in the bar, in place of the button that steps (step `open`, owner's ruling)
+
+**Description:** The owner ruled the stepping button out: a theme took up to four clicks. The `◐` button now opens a
+list of the five themes ([ADR-132](../docs/decisions/ADR-132-theme-setting.md), proposed). The stepping half of B1048
+is retired (CONSTRAINTS.md, Exceptions).
+
+**Acceptance criteria:**
+- [x] B1093 passes; B1048's forced-theme half, B1059 and B991 pass.
+
+**Verification:**
+- [x] B1093 passes in `pixi run e2e`
+
+**Dependencies:** Task 271
+
+**Files likely touched:** `web/src/StatusBar.tsx`, `web/src/styles.css`, `web/e2e/cards.spec.ts`
+
+**Estimated scope:** Small
+
+### Task 294: R1094 a new layout holds the read card at its place on the screen (step `open`, owner's report)
+
+**Description:** The owner reported that the graph jumps whenever something changes. The view now moves with the
+selected card, or the one nearest the centre ([ADR-142](../docs/decisions/ADR-142-a-new-layout-holds-the-read-card.md),
+proposed). A layout that moves less is a later step: it needs a spike on ELK's interactive strategies.
+
+**Acceptance criteria:**
+- [x] W1094 passes.
+- [x] B1094 passes; B4 passes with the clicked toggle held.
+- [ ] (owner) H1094: on a system that changes, the card you read stays put; say whether the other cards' moves still
+  break your focus.
+
+**Verification:**
+- [x] `pixi run web-test`: 175 passed
+- [x] B1094 passes in `pixi run e2e`
+
+**Dependencies:** none
+
+**Files likely touched:** `web/src/viewport.ts`, `web/src/CardCanvas.tsx`, `web/src/lights.ts`
+
+**Estimated scope:** Small
+
+### Task 295: R1095 a double click on a table row moves the canvas to the topic (step `open`, owner's ask)
+
+**Description:** One click selects as before. A double click, or Enter on the selected row, moves the canvas to the
+cards at the topic's ends, at a zoom of 1 at most and with 30% of the window around them.
+
+**Acceptance criteria:**
+- [x] B1095 passes; B1058 and B1063 pass unchanged.
+
+**Verification:**
+- [x] B1095 passes in `pixi run e2e`
+
+**Dependencies:** Task 278
+
+**Files likely touched:** `web/src/TopicTable.tsx`, `web/e2e/table.spec.ts`
 
 **Estimated scope:** Small

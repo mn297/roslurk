@@ -54,7 +54,9 @@ one process. `roslurk --on dds:42:lo` still reads the pendant and the cell, 13 n
 
 `pixi run -e demo promo` records every GIF of the README again, on those mock systems, and writes
 `docs/media/NAME.gif`. `pixi run -e demo promo graph cli` records some of them, and `--list` names them. It needs
-Chrome and the built page (`pixi run web-install`, `pixi run web-build`), and takes about a minute per GIF.
+Chrome and the built page (`pixi run web-install`, `pixi run web-build`), and takes about a minute per GIF. These
+are light. `pixi run -e demo promo --theme dark` records the same scenes in the dark theme into `docs/media/dark/`,
+which the README does not show ([ADR-141](docs/decisions/ADR-141-light-readme-gifs-and-a-dark-set.md)).
 
 Each GIF is one scene of `web/promo/scenes.spec.ts`: Playwright drives the real page, with a caption per step. The
 recorder replaces this machine's host name, user name, paths, network interfaces and addresses in everything the

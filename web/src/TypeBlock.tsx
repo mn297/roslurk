@@ -64,7 +64,7 @@ function Definition({ name, type, hash, unread, open }: DefinitionProps) {
     head = choice.announced ? from : `${from} · ${check}`
   }
   return (
-    <Block name={name}>
+    <Block name={name} wide>
       <div data-testid="type-tree" className="roslurk-type-tree">
         <div><code>{type}</code></div>
         <div className={choice !== null && choice.pick.definitions === null ? 'roslurk-warn' : 'roslurk-muted'}>{head}</div>

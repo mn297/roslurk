@@ -1,103 +1,164 @@
+/*
+ * Each colour token holds its light value, then its dark one, and the used `color-scheme` picks one. Under the theme
+ * `system` that is the browser's preferred scheme. Native controls and scroll bars follow `color-scheme` too.
+ */
+/* The two shipped fonts: the latin files of the npm packages @fontsource/inter and @fontsource/ibm-plex-sans 5.3.0. */
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('./fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('./fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url('./fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url('./fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url('./fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 700; font-display: swap; src: url('./fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2'); }
+
 :root {
-  --bg: #f7f8fa;
-  --box: #ffffff;
-  --box-border: #c5cbd3;
-  --group: rgba(70, 110, 190, 0.06);
-  --text: #1c2128;
-  --text-muted: #57606a;
-  --edge: #9aa3ae;
-  --accent: #2f6fed;
-  --process: #fff7e0;
-  --state-live: #2da44e;
-  --state-connecting: #d4a72c;
-  --state-lost: #cf222e;
+  color-scheme: light dark;
+  /*
+   * Each rule names a font by its role. --font-mono never changes: the card layout sizes card text at 6.82 px a
+   * character (CHAR_PX). The setting `font` sets the other two through `data-font` below.
+   */
+  --font-mono: ui-monospace, 'DejaVu Sans Mono', monospace;
+  --font-ui: var(--font-mono);
+  --font-table: 'Inter', system-ui, sans-serif;
+  --bg: light-dark(#f5f5f4, #0d1011);
+  --box: light-dark(#ffffff, #171b1d);
+  --box-border: light-dark(#d0d0cd, #2c3235);
+  --group: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04));
+  --text: light-dark(#1a1a19, #d6dcdf);
+  --text-muted: light-dark(#63635f, #7f8b90);
+  --edge: light-dark(#a3a3a0, #4d575c);
+  --accent: light-dark(#2f6fed, #5aa9ff);
+  --process: light-dark(#f6f1e0, #2e2a1c);
+  --state-live: light-dark(#2da44e, #3fb950);
+  --state-connecting: light-dark(#d4a72c, #d29922);
+  --state-lost: light-dark(#cf222e, #f85149);
   /* Ten process colours in a fixed order, checked for colour-blind separation on --bg. */
-  --k0: #2a78d6; --k1: #eb6834; --k2: #1baf7a; --k3: #eda100; --k4: #e87ba4;
-  --k5: #008300; --k6: #6250d6; --k7: #e34948; --k8: #0f8fa0; --k9: #9a5b2e;
-  --hl: #ffe58f; /* the ground of a lit row */
-  /* The doctor's severity colours: matplotlib's tab10 red, then Okabe-Ito orange and sky blue. */
-  --doctor-error: #d62728; --doctor-warning: #e69f00; --doctor-info: #56b4e9;
+  --k0: light-dark(#2a78d6, #3987e5); --k1: light-dark(#eb6834, #d95926); --k2: light-dark(#1baf7a, #199e70);
+  --k3: light-dark(#eda100, #c98500); --k4: light-dark(#e87ba4, #d55181); --k5: light-dark(#008300, #0ca30c);
+  --k6: light-dark(#6250d6, #9085e9); --k7: light-dark(#e34948, #e66767); --k8: light-dark(#0f8fa0, #1aa3b5);
+  --k9: light-dark(#9a5b2e, #b5763f);
+  --hl: light-dark(#ffe58f, #4f4200); /* the ground of a lit row */
+  /*
+   * The doctor's severity colours: matplotlib's tab10 red, then Okabe-Ito orange and sky blue; each dark value is its
+   * light value with 20% white mixed in (sRGB).
+   */
+  --doctor-error: light-dark(#d62728, #de5253); --doctor-warning: light-dark(#e69f00, #ebb233);
+  --doctor-info: light-dark(#56b4e9, #78c3ed);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161a;
-    --box: #1f2329;
-    --box-border: #3a414b;
-    --group: rgba(120, 160, 240, 0.08);
-    --text: #e6e9ee;
-    --text-muted: #9aa3ae;
-    --edge: #5b6470;
-    --accent: #6ea0ff;
-    --process: #3a3320;
-    --state-live: #3fb950;
-    --state-connecting: #d29922;
-    --state-lost: #f85149;
-    --k0: #3987e5; --k1: #d95926; --k2: #199e70; --k3: #c98500; --k4: #d55181;
-    --k5: #0ca30c; --k6: #9085e9; --k7: #e66767; --k8: #1aa3b5; --k9: #b5763f;
-    --hl: #5c4b00;
-    /* Each light-scheme doctor colour with 20% white mixed in (sRGB). */
-    --doctor-error: #de5253; --doctor-warning: #ebb233; --doctor-info: #78c3ed;
-  }
+:root[data-font='inter'] { --font-ui: 'Inter', system-ui, sans-serif; --font-table: 'Inter', system-ui, sans-serif; }
+:root[data-font='plex'] { --font-ui: 'IBM Plex Sans', system-ui, sans-serif; --font-table: 'IBM Plex Sans', system-ui, sans-serif; }
+:root[data-font='system'] { --font-ui: system-ui, sans-serif; --font-table: system-ui, sans-serif; }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+/*
+ * Sepia and sequoia, a warm light and a warm dark theme, set the ten tokens below. Their color-scheme picks the light
+ * or the dark value of every other token: the process, state and doctor colours.
+ */
+:root[data-theme='sepia'] {
+  color-scheme: light;
+  --bg: #e8dcc6; --box: #f1e8d6; --box-border: #c2b294; --group: rgba(110, 80, 30, 0.08); --text: #2f2518;
+  --text-muted: #665741; --edge: #9a8b70; --accent: #8a4b1c; --process: #ead9b0; --hl: #f0d27a;
+}
+:root[data-theme='sequoia'] {
+  color-scheme: dark;
+  --bg: #191411; --box: #231c18; --box-border: #43362d; --group: rgba(255, 190, 140, 0.06); --text: #ecdfd2;
+  --text-muted: #a69484; --edge: #6e5c4e; --accent: #e8935a; --process: #3a2f1c; --hl: #5a4310;
 }
 
 html, body, #root, .app { margin: 0; width: 100%; height: 100%; }
-body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--bg); }
+body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); background: var(--bg); }
 .app { display: flex; flex-direction: column; }
 .roslurk-bar {
-  display: flex; align-items: center; gap: 16px; flex: none;
+  display: flex; align-items: center; gap: 16px; flex: none; container-type: inline-size;
   height: 32px; padding: 0 12px; border-bottom: 1px solid var(--box-border); background: var(--box);
 }
-.roslurk-source { font-family: ui-monospace, monospace; }
+.roslurk-source { font-family: var(--font-mono); }
 .roslurk-state::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
 .roslurk-state-live::before { background: var(--state-live); }
 .roslurk-state-connecting::before { background: var(--state-connecting); }
 .roslurk-state-disconnected::before, .roslurk-state-refused::before { background: var(--state-lost); }
 .roslurk-state { white-space: nowrap; }
 /* No part of the bar wraps. The selection takes the room the other parts leave; in a bar too narrow for those, the counts are cut short. */
-.roslurk-counts { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
+.roslurk-counts { flex-shrink: 100; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
+/* After the counts, the doctor's and the subscribed text are cut short. */
+.roslurk-bar > :is(.roslurk-doctor-bar, .roslurk-subscribed) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .roslurk-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .roslurk-search {
   width: 180px; padding: 2px 8px; border: 1px solid var(--box-border); border-radius: 4px;
   background: var(--bg); color: var(--text); font: inherit;
 }
 .roslurk-search:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
-.roslurk-selection { display: flex; gap: 8px; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* The mono font at 13 px needs a bar of 1068 px with a search field of 180 px; a narrower bar gets one of 60 px.
+   The query reads the bar's width inside its two 12 px paddings. */
+@container (max-width: 1044px) { .roslurk-search { width: 60px; } }
+/* The bar's 16 px gap before the selection moves inside it, so a selection in a full bar takes no room from the counts. */
+.roslurk-selection {
+  display: flex; gap: 8px; flex: 1 1 0; min-width: 0; margin-left: -16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.roslurk-selection > :first-child { margin-left: 16px; }
 .roslurk-selection + .roslurk-tools { margin-left: 0; } /* an auto margin would take the room before the selection grows into it */
-.roslurk-detail { color: var(--text-muted); font-family: ui-monospace, monospace; }
+.roslurk-detail { color: var(--text-muted); font-family: var(--font-mono); }
 .roslurk-button {
   padding: 2px 10px; border: 1px solid var(--box-border); border-radius: 4px;
   background: var(--bg); color: var(--text); font: inherit; cursor: pointer;
 }
 .roslurk-button:hover { border-color: var(--accent); }
 .roslurk-button[aria-expanded='true'], .roslurk-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+/* The theme list draws as the ◐ button: its select lies over the button unseen, so one click opens the five themes and the bar keeps its width. */
+.roslurk-theme { position: relative; padding: 2px 6px; }
+.roslurk-theme select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); margin: 0; opacity: 0; cursor: pointer; font: inherit; }
+.roslurk-theme:focus-within { border-color: var(--accent); outline: 1px solid var(--accent); }
 .roslurk-body { display: flex; flex: 1; min-height: 0; }
 .roslurk-main { flex: 1; min-width: 0; min-height: 0; position: relative; }
-/* The canvas over the topic table: the table keeps 35% of the height, at least 120 px, and the canvas the rest. */
+/* The canvas over the topic table: the table takes the height its handle sets, and the canvas the rest. */
 .roslurk-stage { display: flex; flex-direction: column; height: 100%; }
 .roslurk-canvas { flex: 1; min-height: 0; position: relative; }
-.roslurk-table {
-  flex: none; height: 35%; min-height: 120px; overflow: auto; scroll-padding-top: 22px;
-  border-top: 1px solid var(--box-border); background: var(--box);
+/* The filter bar stays put; the rows scroll under their fixed header row. */
+.roslurk-table { flex: none; display: flex; flex-direction: column; background: var(--box); }
+.roslurk-table-bar {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px;
+  box-shadow: inset 0 -1px 0 var(--box-border);
 }
-.roslurk-trow { display: grid; grid-template-columns: var(--columns); font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; }
+.roslurk-table-rows { flex: 1; min-height: 0; overflow: auto; scroll-padding-top: 22px; }
+.roslurk-table-rows:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+/* The filter field is green while every term parses and red while one does not; the note names the bad term. */
+.roslurk-table-bar .roslurk-search[data-parse='ok'] { background: color-mix(in srgb, var(--state-live) 14%, var(--bg)); }
+.roslurk-table-bar .roslurk-search[data-parse='bad'] { background: color-mix(in srgb, var(--state-lost) 14%, var(--bg)); }
+.roslurk-filter-error { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.roslurk-trow { display: grid; grid-template-columns: var(--columns); font: 11px var(--font-table); }
 .roslurk-trow > * { min-width: 0; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.roslurk-thead { position: sticky; top: 0; z-index: 1; background: var(--box); box-shadow: inset 0 -1px 0 var(--box-border); }
-.roslurk-thead [role='columnheader'] { height: 22px; line-height: 22px; font: 600 11px system-ui, sans-serif; color: var(--text-muted); }
+/* The header row is a filled bar; its titles are small capitals (below). */
+.roslurk-thead {
+  position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--text) 9%, var(--box));
+  box-shadow: inset 0 -1px 0 var(--box-border);
+}
+.roslurk-thead [role='columnheader'] { height: 22px; line-height: 22px; font-family: var(--font-ui); color: var(--text); }
 .roslurk-thead .roslurk-sortable { cursor: pointer; }
 .roslurk-thead .roslurk-sortable:hover { color: var(--accent); }
 .roslurk-thead [aria-sort] { color: var(--text); }
 .roslurk-thead [aria-sort='ascending']::after { content: ' \2191'; }
 .roslurk-thead [aria-sort='descending']::after { content: ' \2193'; }
-/* Chrome lays out and paints only the rows in view; each row out of view counts as 20 px high. */
+/* Chrome lays out and paints only the rows in view; each row out of view counts as 17 px high. */
 .roslurk-tbody .roslurk-trow {
-  height: 20px; line-height: 20px; box-shadow: inset 0 -1px 0 var(--group); cursor: pointer;
-  content-visibility: auto; contain-intrinsic-size: auto 20px;
+  height: 17px; line-height: 17px; box-shadow: inset 0 -1px 0 var(--group); cursor: pointer;
+  content-visibility: auto; contain-intrinsic-size: auto 17px;
 }
 .roslurk-tbody [data-column='type'], .roslurk-tbody [data-column='writers'], .roslurk-tbody [data-column='readers'] { color: var(--text-muted); }
 .roslurk-table .roslurk-mark { position: static; display: inline-block; margin: 0 6px 0 0; vertical-align: middle; }
 .roslurk-table .roslurk-tag { margin: 0 4px 0 0; }
-.roslurk-tbody .roslurk-trow:hover { background: var(--group); }
-.roslurk-tbody .roslurk-trow.roslurk-lit { background: var(--hl); }
+/* A row's ground: the zebra shade, then its state's ground, then a lit row's light; each later rule wins. */
+.roslurk-tbody .roslurk-trow:nth-child(even) { background-color: var(--group); }
+.roslurk-tbody .roslurk-trow[data-state='loose'] { background-color: color-mix(in srgb, var(--state-lost) 10%, transparent); }
+.roslurk-tbody .roslurk-trow[data-state='bus'] { background-color: color-mix(in srgb, var(--text-muted) 10%, transparent); }
+.roslurk-tbody .roslurk-trow[data-silent] { background-color: color-mix(in srgb, var(--doctor-info) 14%, transparent); }
+/* A doctor's row also takes the doctor's 3 px bar, as a card row does: its red ground alone reads as a loose row's. */
+.roslurk-tbody .roslurk-trow[data-doctor] {
+  background-color: color-mix(in srgb, var(--doctor) 16%, transparent); box-shadow: inset 3px 0 0 var(--doctor), inset 0 -1px 0 var(--group);
+}
+/* The muted and accent texts fall under 4.5:1 on these grounds in some themes; --text keeps 8:1 or more. */
+.roslurk-tbody .roslurk-trow:is([data-silent], [data-doctor]) :is([data-column], .roslurk-tag) { color: var(--text); }
+.roslurk-tbody .roslurk-trow.roslurk-lit { background-color: var(--hl); }
+/* A hover lays --group over the ground: a hover that set the ground to --group would not show on a shaded row. */
+.roslurk-tbody .roslurk-trow:hover { background-image: linear-gradient(var(--group), var(--group)); }
 .roslurk-tbody .roslurk-trow.roslurk-selected { box-shadow: inset 3px 0 0 var(--accent), inset 0 -1px 0 var(--group); }
 
 /* The side column holds the settings panel and the legend; the canvas keeps the rest of the width. */
@@ -106,9 +167,10 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 }
 .roslurk-panel { padding: 8px 12px 12px; }
 .roslurk-panel + .roslurk-panel { border-top: 1px solid var(--box-border); }
-.roslurk-panel-head { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+/* A head whose parts do not fit on one line takes a second, so no part overlaps another. */
+.roslurk-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 24px; }
 .roslurk-group { margin: 10px 0 0; padding: 0; border: 0; min-width: 0; }
-.roslurk-group legend { padding: 0; margin-bottom: 4px; font-weight: 700; color: var(--text-muted); }
+.roslurk-group legend { padding: 0; margin-bottom: 4px; color: var(--text-muted); }
 .roslurk-field { margin: 2px 0 6px; }
 .roslurk-field-name { display: block; margin: 2px 0; }
 .roslurk-field .roslurk-choice { margin-left: 8px; }
@@ -121,14 +183,14 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-legend li[data-mark^='rate-'] .roslurk-legend-mark { width: auto; min-width: 30px; white-space: nowrap; }
 .roslurk-legend .roslurk-mark { position: static; display: inline-block; margin: 0; }
 .roslurk-legend .roslurk-tag { margin: 0; }
-.roslurk-legend code { font: 11px ui-monospace, monospace; }
+.roslurk-legend code { font: 11px var(--font-mono); }
 .roslurk-swatch { width: 12px; height: 12px; border-radius: 2px; }
 .roslurk-legend-arrow { fill: var(--edge); }
 .roslurk-legend-frame { width: 22px; height: 12px; box-sizing: border-box; border: 1px solid var(--box-border); border-radius: 3px; background: var(--group); }
 .roslurk-legend-box {
   width: 22px; height: 14px; box-sizing: border-box; border-radius: 3px; outline: 1px solid var(--box-border); outline-offset: -1px;
   box-shadow: inset 3px 0 0 var(--box-border); background: var(--box);
-  font: 600 10px ui-monospace, monospace; line-height: 14px; text-align: center; color: var(--text-muted);
+  font: 600 10px var(--font-mono); line-height: 14px; text-align: center; color: var(--text-muted);
 }
 .roslurk-legend-quiet { width: 22px; height: 12px; box-sizing: border-box; border: 1px dashed var(--box-border); border-radius: 3px; }
 .roslurk-legend-doctor { width: 3px; height: 14px; background: var(--doctor); }
@@ -140,28 +202,38 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 /* The first line leaves 52 px at its right for the ignore button; the detail below takes the full width. */
 .roslurk-doctor-line { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; min-height: 18px; padding-right: 52px; }
 .roslurk-doctor-line > span { white-space: nowrap; }
-.roslurk-doctor-line code { font: 600 11px ui-monospace, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+.roslurk-doctor-line code { font: 600 11px var(--font-mono); overflow-wrap: anywhere; }
 .roslurk-doctor-severity { font-weight: 600; color: var(--doctor); }
 .roslurk-doctor-detail {
-  display: block; margin: 1px 0 0; color: var(--text-muted); font: 11px ui-monospace, 'DejaVu Sans Mono', monospace;
+  display: block; margin: 1px 0 0; color: var(--text-muted); font: 11px var(--font-mono);
   overflow-wrap: anywhere;
 }
 .roslurk-doctor-ignore { position: absolute; top: 1px; right: 0; padding: 0 6px; font-size: 11px; }
-/* The inspect panel: a head line, then one block per fact, its name in a narrow column on the left. */
-.roslurk-inspect { font-size: 12px; }
-.roslurk-inspect code { font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+/*
+ * The inspect panel: a head line, then one block per fact, its name in a narrow column on the left. Its text has two
+ * steps: a name at 12 px in --text and a detail at 11 px in --text-muted, so no detail is larger than its name.
+ */
+.roslurk-inspect { font-size: 13px; }
+.roslurk-inspect code { font: 12px var(--font-mono); overflow-wrap: anywhere; }
+.roslurk-inspect :is(.roslurk-muted, .roslurk-warn, .roslurk-type-name, [data-testid='check']) { font-size: 11px; }
 .roslurk-inspect-head { margin: 4px 0 8px; font-size: 13px; overflow-wrap: anywhere; }
-.roslurk-inspect-head code { font-size: 12px; font-weight: 600; }
+.roslurk-inspect-head code { font-size: 13px; font-weight: 600; }
 .roslurk-fact { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin: 6px 0; }
+/* A line parts each block from the next. A block that holds a tree, or opens to one, takes the panel's full width under its name. */
+.roslurk-inspect > .roslurk-fact { margin: 0; padding: 6px 0; border-top: 1px solid var(--box-border); }
+.roslurk-inspect > .roslurk-fact-wide { display: block; }
 .roslurk-fact-key { color: var(--text-muted); line-height: 16px; }
-.roslurk-fact-value { min-width: 0; line-height: 16px; }
-.roslurk-fact-item { display: block; margin: 0 0 4px; }
+.roslurk-fact-value { min-width: 0; font-size: 12px; line-height: 16px; }
+.roslurk-fact-item { display: block; margin: 0 0 6px; }
+.roslurk-fact-item:last-child { margin-bottom: 0; }
 .roslurk-message-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .roslurk-message-head .roslurk-button { margin-left: auto; }
 .roslurk-message-head [data-testid='check'] { min-width: 0; overflow-wrap: anywhere; }
 .roslurk-message-body {
-  margin: 6px 0 0; max-height: 420px; overflow: auto; white-space: pre; font: 11px/15px ui-monospace, 'DejaVu Sans Mono', monospace;
+  margin: 6px 0 0; max-height: 420px; overflow: auto; white-space: pre; font: 11px/15px var(--font-mono);
 }
+/* In a decoded message the field names are muted and the values keep --text: the values are what changes. */
+.roslurk-message-name { color: var(--text-muted); }
 .roslurk-entry {
   width: 100%; padding: 1px 4px; margin-left: -4px; border: 0; border-radius: 3px; box-sizing: content-box;
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -169,13 +241,15 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-entry:hover { background: var(--group); }
 .roslurk-entry:hover code { color: var(--accent); }
 .roslurk-entry.roslurk-lit { background: var(--hl); }
+/* On the light of a lit entry the muted colour reads 2.84:1 in the dark theme, so a detail there takes --text. */
+.roslurk-inspect .roslurk-entry.roslurk-lit .roslurk-muted { color: var(--text); }
 .roslurk-warn { color: var(--state-lost); }
 .roslurk-nowrap { white-space: nowrap; }
 .roslurk-empty { margin: 0; padding: 48px 24px; text-align: center; font-size: 14px; color: var(--text-muted); }
 
 .roslurk-toggle {
   flex: none; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px;
-  background: transparent; color: var(--text-muted); font: 600 11px ui-monospace, monospace; line-height: 16px; cursor: pointer;
+  background: transparent; color: var(--text-muted); font: 600 11px var(--font-mono); line-height: 16px; cursor: pointer;
 }
 .roslurk-toggle:hover { background: var(--group); color: var(--accent); }
 .roslurk-muted { color: var(--text-muted); }
@@ -183,7 +257,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 /* Cards, boxes and quiet lists share 11 px monospace text; the layout sizes them at 6.82 px per character. */
 .roslurk-card, .roslurk-box, .roslurk-quiet, .roslurk-frame-header {
   box-sizing: border-box; width: 100%; height: 100%; position: relative;
-  font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; color: var(--text); white-space: nowrap;
+  font: 11px var(--font-mono); color: var(--text); white-space: nowrap;
 }
 /* Outlines and inset shadows draw the edges without moving the rows that the lines end on. */
 .roslurk-card, .roslurk-box {
@@ -241,6 +315,8 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-frame-header { display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 26px; }
 .roslurk-frame-label { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .roslurk-box-head { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 7px; }
+/* The title line of a card and of a box sits on a strip of its colour. */
+.roslurk-card-head, .roslurk-box-head { background: color-mix(in srgb, var(--tint, var(--edge)) 16%, transparent); }
 .roslurk-box-line { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; }
 .roslurk-box-foot { margin-top: 8px; padding: 0 12px; }
 .roslurk-quiet {
@@ -252,7 +328,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-line-hit { stroke: transparent; stroke-width: 10; cursor: pointer; }
 .roslurk-line-group.roslurk-lit .roslurk-line { stroke-width: 3; }
 .roslurk-line-plate { fill: var(--bg); pointer-events: none; }
-.roslurk-line-name { font: 11px ui-monospace, 'DejaVu Sans Mono', monospace; fill: var(--text-muted); pointer-events: none; }
+.roslurk-line-name { font: 11px var(--font-mono); fill: var(--text-muted); pointer-events: none; }
 .roslurk-defs { position: absolute; width: 0; height: 0; }
 /* The mini-map: cards and boxes filled in their colour, frames as outlines; a lit card keeps a 2 px outline at any scale. */
 .roslurk-minimap {
@@ -273,7 +349,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 /* The page's frame: the systems list on the left, then the graph page with its side column on the right. */
 .roslurk-page { display: flex; width: 100%; height: 100%; }
 .roslurk-page > .app { flex: 1 1 0; width: auto; min-width: 0; }
-/* A drag handle on a side panel's inner edge; its 1 px line is the panel's border. */
+/* A drag handle on a panel's inner edge; its 1 px line is the panel's border. */
 .roslurk-resize {
   flex: none; width: 6px; cursor: col-resize; touch-action: none; box-sizing: border-box;
   background: linear-gradient(to right, transparent 2px, var(--box-border) 2px, var(--box-border) 3px, transparent 3px);
@@ -281,12 +357,19 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-resize:hover, .roslurk-resize:focus-visible {
   outline: none; background: linear-gradient(to right, transparent 1px, var(--accent) 1px, var(--accent) 4px, transparent 4px);
 }
+.roslurk-resize-bottom {
+  width: auto; height: 6px; cursor: row-resize;
+  background: linear-gradient(to bottom, transparent 2px, var(--box-border) 2px, var(--box-border) 3px, transparent 3px);
+}
+.roslurk-resize-bottom:hover, .roslurk-resize-bottom:focus-visible {
+  background: linear-gradient(to bottom, transparent 1px, var(--accent) 1px, var(--accent) 4px, transparent 4px);
+}
 
 /* The systems list and the refused notice. */
 .roslurk-muted { color: var(--text-muted); }
-.roslurk-systems { flex: none; box-sizing: border-box; height: 100%; padding: 0 12px 16px; overflow: auto; font-size: 12px; background: var(--box); }
+.roslurk-systems { flex: none; box-sizing: border-box; height: 100%; padding: 0 12px 16px; overflow: auto; font-size: 13px; background: var(--box); }
 .roslurk-systems p { margin: 6px 0; }
-.roslurk-systems-head { display: flex; align-items: center; gap: 12px; height: 32px; margin-bottom: 4px; font-size: 13px; }
+.roslurk-systems-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 22px; padding: 5px 0; margin-bottom: 4px; }
 .roslurk-scan-bar { width: 160px; height: 6px; border-radius: 3px; background: var(--box-border); overflow: hidden; }
 .roslurk-scan-bar > span { display: block; height: 100%; width: 0; background: var(--accent); animation: roslurk-fill linear forwards; }
 @keyframes roslurk-fill { to { width: 100%; } }
@@ -297,11 +380,15 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
   padding: 4px 8px; border-bottom: 1px solid var(--box-border); text-align: left; vertical-align: top;
 }
 .roslurk-systems-table td:first-child { white-space: nowrap; }
-.roslurk-systems-table th { color: var(--text-muted); font-weight: 600; }
-.roslurk-systems-table a { color: var(--accent); font-family: ui-monospace, monospace; }
+.roslurk-systems-table th { color: var(--text-muted); }
+/* Small capital headings. */
+.roslurk-group legend, .roslurk-thead [role='columnheader'], .roslurk-fact-key, .roslurk-systems-table th {
+  text-transform: uppercase; font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+}
+.roslurk-systems-table a { color: var(--accent); font-family: var(--font-mono); }
 .roslurk-systems-table td.roslurk-number { text-align: right; }
 /* Labels wrap, so an open process list fits the panel's width instead of pushing the last columns out. */
-.roslurk-systems-table details ul { margin: 4px 0 0; padding: 0; list-style: none; text-align: left; font-family: ui-monospace, monospace; }
+.roslurk-systems-table details ul { margin: 4px 0 0; padding: 0; list-style: none; text-align: left; font-family: var(--font-mono); }
 /* A label breaks only at a space; its second line is indented, so two labels do not read as one. */
 .roslurk-systems-table details li { padding-left: 1em; text-indent: -1em; }
 .roslurk-systems-table details li + li { margin-top: 2px; }
@@ -309,7 +396,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-tag {
   margin-left: 8px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); font-size: 11px;
 }
-.roslurk-scan-lines p { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.roslurk-scan-lines p { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .roslurk-address-form {
   display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 10px;
   border: 1px solid var(--box-border); border-radius: 6px; background: var(--bg);
@@ -317,7 +404,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-domain input { width: 70px; margin-left: 6px; padding: 2px 6px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--box-border); border-radius: 4px; }
 .roslurk-picks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .roslurk-picks label { white-space: nowrap; }
-.roslurk-form-address { font-family: ui-monospace, monospace; }
+.roslurk-form-address { font-family: var(--font-mono); }
 .roslurk-env {
   margin: 0; padding: 8px; min-height: 2.6em; white-space: pre-wrap; word-break: break-all;
   font-size: 11px; background: var(--box); border: 1px solid var(--box-border); border-radius: 4px;
@@ -330,8 +417,9 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-picker { position: relative; display: inline-flex; align-items: center; }
 .roslurk-picker-button {
   padding: 2px 8px; border: 1px solid var(--box-border); border-radius: 4px; cursor: pointer;
-  background: var(--bg); color: var(--text); font: 12px ui-monospace, monospace;
+  background: var(--bg); color: var(--text); font: 12px var(--font-mono);
 }
+.roslurk-picker-button { white-space: nowrap; } /* an address such as `demo-amr` must not break at its hyphen (R991) */
 .roslurk-picker-button::after { content: '▾'; margin-left: 6px; color: var(--text-muted); }
 .roslurk-picker-button:hover, .roslurk-picker-button[aria-expanded='true'] { border-color: var(--accent); }
 .roslurk-picker > .roslurk-muted { margin-left: 8px; }
@@ -341,23 +429,30 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 }
 .roslurk-picker-field {
   margin: 6px; padding: 3px 6px; border: 1px solid var(--box-border); border-radius: 4px;
-  background: var(--bg); color: var(--text); font: 12px ui-monospace, monospace;
+  background: var(--bg); color: var(--text); font: 12px var(--font-mono);
 }
 .roslurk-picker-field:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
 .roslurk-picker-list {
   max-height: 60vh; overflow: auto; margin: 0; padding: 0 0 4px; list-style: none; white-space: nowrap;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 .roslurk-picker-list li { padding: 3px 10px; cursor: pointer; }
 .roslurk-picker-list li[aria-selected='true'] { font-weight: 600; }
 .roslurk-picker-list li:hover, .roslurk-picker-list li.roslurk-picker-active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .roslurk-picker-list li[role='presentation'] { cursor: default; background: none; }
-.roslurk-type-tree { font-size: 12px; line-height: 1.5; }
-.roslurk-type-tree code { font-family: ui-monospace, monospace; }
-.roslurk-type-name { color: var(--text-muted); font-family: ui-monospace, monospace; }
-.roslurk-type-fold > summary { cursor: pointer; }
+/* The topic table's cell menu: the picker's pop-up with two items. */
+.roslurk-cell-menu { min-width: 0; padding: 4px 0; }
+.roslurk-cell-menu [role='menuitem'] {
+  padding: 3px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.roslurk-cell-menu [role='menuitem']:is(:hover, :focus) { outline: none; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.roslurk-type-tree { font-size: 11px; line-height: 16px; }
+.roslurk-type-tree code { font: 11px var(--font-mono); }
+.roslurk-type-name { color: var(--text-muted); font-family: var(--font-mono); }
+/* A line too long for the panel goes on under its own text, 14 px in, and not back under the fold's mark. */
+.roslurk-type-fold > summary { cursor: pointer; padding-left: 28px; text-indent: -28px; }
 .roslurk-type-fold .roslurk-fact { display: block; margin: 4px 0 4px 14px; }
-.roslurk-type-line { padding-left: 14px; }
+.roslurk-type-line { padding-left: 28px; text-indent: -14px; }
 .roslurk-type-children { margin-left: 16px; border-left: 1px solid var(--box-border); padding-left: 2px; }
 
 /* The timeline strip: 28 px under or over the canvas, a mark per change and per stale note on a time axis. */
@@ -368,7 +463,7 @@ body { font: 12px system-ui, sans-serif; color: var(--text); background: var(--b
 .roslurk-strip-top { border-top: none; border-bottom: 1px solid var(--box-border); }
 .roslurk-strip .roslurk-button { padding: 1px 6px; }
 .roslurk-strip .roslurk-button:disabled { opacity: 0.4; cursor: default; }
-.roslurk-strip-time { color: var(--text-muted); font-family: ui-monospace, monospace; white-space: nowrap; }
+.roslurk-strip-time { color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; }
 .roslurk-strip-axis { position: relative; flex: 1; height: 18px; margin: 0 6px; border-bottom: 1px solid var(--edge); }
 .roslurk-strip-mark {
   position: absolute; bottom: 0; width: 7px; height: 14px; margin-left: -3px; padding: 0; border: none; border-radius: 2px;

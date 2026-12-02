@@ -148,7 +148,7 @@ def test_f320_database_entries_are_whole_hashed_and_closed():
                 missing = [n for n in nested_types(name, entry["text"]) if builtin_text(n, distro) is None]
                 assert missing == [], (name, distro)
     assert {distro: sum(distro in facts for facts in raw["packages"].values()) for distro in DISTROS} == {
-        "humble": 39, "jazzy": 41, "kilted": 41, "lyrical": 40}
+        "humble": 40, "jazzy": 42, "kilted": 42, "lyrical": 41}
     packages = {name.split("/")[0] for name in database}
     assert {"control_msgs", "controller_manager_msgs", "moveit_msgs", "pal_statistics_msgs", "trajectory_msgs",
             "tf2_msgs", "visualization_msgs", "diagnostic_msgs", "nav2_msgs"} <= packages
