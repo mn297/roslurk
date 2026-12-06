@@ -58,6 +58,8 @@ ask for.
 - `licences`: the upstream licence texts and holders of the 40 message packages (Task 193).
 - The owner's word on the release rulings, the GIFs, the demos and the page's look (Tasks 192, 262, 266 to 294).
 - What the release audit left open (Tasks 239 to 244); what the GIFs left open (Tasks 263 to 265).
+- `macos`: CI on Linux and the owner's check H1238 (Task 322); the scan's network facts on a Mac are open (SPEC-scan,
+  macOS).
 
 ## Risks
 

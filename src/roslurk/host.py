@@ -10,6 +10,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,9 +41,19 @@ def host_name(announced: str) -> str:
     return socket.gethostname() if announced == machine_id() else announced
 
 
+def loopback_name() -> str:
+    """Give the kernel's name for this host's loopback interface: `lo0` on macOS, `lo` on Linux."""
+    return "lo0" if sys.platform == "darwin" else "lo"
+
+
 def interface_names() -> dict[int, str]:
-    """Map each network interface of this host, by its kernel index, to its name."""
-    return dict(socket.if_nameindex())
+    """Map each network interface of this host, by its kernel index, to its name, and the loopback one to `lo`.
+
+    An address names the loopback interface `lo` on every host, so a scan on macOS lists `lo` where the kernel says
+    `lo0`.
+    """
+    own = loopback_name()
+    return {index: "lo" if name == own else name for index, name in socket.if_nameindex()}
 
 
 def physical_interfaces() -> frozenset[str]:

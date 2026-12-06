@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync } from 'node:fs'
-import { cardOrBoxDrawn, hook, select, shot, view } from './helpers'
-import { BIG, SMALL } from './servers'
+import { cardDrawn, cardOrBoxDrawn, hook, select, shot, view } from './helpers'
+import { BIG, SERVICES, SMALL } from './servers'
 
 // The 300-node page folded by namespace: six boxes, as the dot page drew six collapsed groups.
 const FOLDED = BIG + '?view=condensed&frameBy=namespace'
@@ -88,3 +88,53 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   }
 }
+
+test('B1230 the quick filters float over the canvas in three groups, count and write their settings; / focuses search; the doctor badge flips its list', async ({ page }) => {
+  await page.goto(SERVICES)
+  await cardDrawn(page)
+  const strip = page.getByTestId('filters')
+  const [box, canvas] = [(await strip.boundingBox())!, (await page.locator('.roslurk-canvas').boundingBox())!]
+  expect([Math.round(box.x - canvas.x), Math.round(box.y - canvas.y)]).toEqual([12, 10])
+  await expect(strip.locator('.roslurk-filter-label')).toHaveText(['show', 'layout', 'panels'])
+  // Each group's label sits centred on its buttons' line.
+  for (const group of await strip.locator('.roslurk-filter-group').all()) {
+    const label = (await group.locator('.roslurk-filter-label').boundingBox())!
+    const button = (await group.locator('.roslurk-button').first().boundingBox())!
+    expect(Math.abs(label.y + label.height / 2 - (button.y + button.height / 2))).toBeLessThanOrEqual(1)
+  }
+  // The scenario has /get_ik and /stop and the action /move_action; the snapshot folds the action's hidden topic into
+  // the action, so the infrastructure rule hides nothing.
+  await expect(page.getByTestId('filter-services')).toHaveText('services2')
+  await expect(page.getByTestId('filter-showServices')).toHaveText('srv count2')
+  await expect(page.getByTestId('filter-actions')).toHaveText('actions1')
+  await expect(page.getByTestId('filter-infra')).toHaveText('infra0')
+  await page.screenshot({ path: shot('interaction', 'filters-light') })
+
+  const services = page.getByTestId('filter-services')
+  await expect(services).toHaveAttribute('aria-pressed', 'false')
+  await services.click()
+  await expect(services).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/[?&]services=true(&|$)/)
+  const condensed = page.getByTestId('filter-view').locator('[data-value="condensed"]')
+  await condensed.click()
+  await expect(condensed).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('filter-view').locator('[data-value="full"]')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page).toHaveURL(/[?&]view=condensed(&|$)/)
+
+  const search = page.getByTestId('search')
+  await expect(page.locator('.roslurk-key')).toBeVisible()
+  await page.keyboard.press('/')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('') // the key focused the field and typed nothing
+  await expect(page.locator('.roslurk-key')).toBeHidden()
+  await page.keyboard.type('a/b') // in the field, / is a character
+  await expect(search).toHaveValue('a/b')
+
+  const badge = page.getByTestId('status-bar').getByTestId('doctor-bar')
+  await expect(badge).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('doctor')).toBeVisible()
+  await badge.click()
+  await expect(badge).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('doctor')).toHaveCount(0)
+  await expect(page).toHaveURL(/[?&]doctorList=false(&|$)/)
+})

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from roslurk import cli
+from roslurk import cli, host
 from roslurk.address import Address
 from roslurk.cli import CliError, dds_config, default_domain, main
 from roslurk.dds_config import LOCALHOST_XML, RANGE_XML, interface_config, pick_config, shell_config
@@ -68,7 +68,7 @@ def test_f13_default_domain():
 
 def test_interface_config_binds_names_and_pings_localhost_for_lo():
     both = interface_config(["lo", "eno1"])
-    assert '<NetworkInterface name="lo"/>' in both and '<NetworkInterface name="eno1"/>' in both
+    assert f'<NetworkInterface name="{host.loopback_name()}"/>' in both and '<NetworkInterface name="eno1"/>' in both
     assert '<Peer Address="localhost"/>' in both
     assert "<ParticipantIndex>none</ParticipantIndex>" in both
     assert "<InitialLocatorPruneDelay>inf</InitialLocatorPruneDelay>" in both
@@ -87,13 +87,28 @@ def test_f106_dds_config_checks_interface_names():
 
 
 def test_f424_an_address_entry_binds_one_ipv4_address(monkeypatch):
-    from roslurk import host
-
     monkeypatch.setattr(host, "read_addresses", lambda: host.parse_addresses(IP_TEXT))
     config = ET.fromstring(dds_config(("192.168.123.222", "lo"), {}))
-    assert [n.attrib for n in config.iter("NetworkInterface")] == [{"address": "192.168.123.222"}, {"name": "lo"}]
+    assert [n.attrib for n in config.iter("NetworkInterface")] == [
+        {"address": "192.168.123.222"}, {"name": host.loopback_name()}]
     with pytest.raises(CliError, match="no address 192.168.9.9 on this host; it has 10.36.21.9, 127.0.0.1"):
         dds_config(("192.168.9.9",), {})
+
+
+def test_f1237_the_entry_lo_binds_the_kernels_loopback_name(monkeypatch):
+    from roslurk import dds_config as configs
+
+    monkeypatch.setattr(host, "loopback_name", lambda: "lo0")
+    monkeypatch.setattr(host, "interface_names", lambda: {1: "lo", 2: "en0"})
+    both = ET.fromstring(interface_config(["lo", "en0"]))
+    assert [n.get("name") for n in both.iter("NetworkInterface")] == ["lo0", "en0"]
+    discovery = both.find("Domain/Discovery")
+    assert [peer.get("Address") for peer in discovery.iter("Peer")] == ["localhost"]
+    assert (discovery.findtext("InitialLocatorPruneDelay"), discovery.findtext("SPDPInterval")) == ("inf", "1 s")
+    assert '<Peer Address="localhost"/>' in interface_config(["lo0"])
+    assert configs.dds_config(("lo0",), {}) == configs.dds_config(("lo",), {}) == interface_config(["lo"])
+    with pytest.raises(ValueError, match="no interface lo1 on this host"):
+        configs.dds_config(("lo1",), {})
 
 
 @pytest.mark.parametrize(

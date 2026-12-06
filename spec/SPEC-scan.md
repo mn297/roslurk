@@ -17,7 +17,8 @@ may still hold a system the scan cannot hear). Done when a multicast system and 
 
 ## Tech Stack
 
-Linux only (`IP_PKTINFO`, `/sys/class/net`). Standard library sockets for the listener (ADR-039); `cyclonedds`
+Linux (`/sys/class/net`, joins by interface index). macOS runs a part of it (macOS, R1236 to R1239). Standard
+library sockets for the listener (ADR-039); `cyclonedds`
 through `DdsObserver` for probes; `eclipse-zenoh` for the router look. `ss` and `ip` (iproute2) are optional: the
 scan works without them and says so.
 
@@ -36,7 +37,7 @@ pixi run roslurk scan -v
 | `src/roslurk/address.py` | `Address`, `parse_address`, `format_address`, `is_ipv4`, `zenoh_router`, `MAX_DOMAIN` (232) |
 | `src/roslurk/scan.py` | The scan types and functions of Design |
 | `src/roslurk/spdp.py` | `parse_spdp`, `GROUP`, `spdp_port`, `unicast_domain`: RTPS 2.5, pure |
-| `src/roslurk/host.py` | `interface_names`, `physical_interfaces`, `interface_order`, `parse_addresses`, `read_addresses`, `read_socket_table`, `socket_rows` |
+| `src/roslurk/host.py` | `loopback_name`, `interface_names`, `physical_interfaces`, `interface_order`, `parse_addresses`, `read_addresses`, `read_socket_table`, `socket_rows` |
 | `tools/write_fixtures.py` | `fixture_result` (R407); also the fixtures of [SPEC-snapshot.md](SPEC-snapshot.md) (R8) |
 | `text.py`, `messages.py`, `cli.py` | Owned by other specs; this spec owns `scan_text`, `listening_line`, `scan_json` (R129) and the `scan` subcommand (R130) |
 | `tests/test_scan.py` | Also `spdp_datagram`, `F133_SIGHTINGS` and `SS_TEXT`, which `tests/test_cli.py` imports |
@@ -68,6 +69,9 @@ pixi run roslurk scan -v
 - Cyclone bound to an interface's name announces only its first IPv4 address. The Unitree B2 at `192.168.123.161`
   answers only when Cyclone is bound to `192.168.123.222`, the laptop's second address on `enp7s0`.
 - Discovery Server clients hold port pairs but answer no `lo` probe; `ss` names the server `fast-discovery-`.
+- macOS names its loopback interface `lo0`. It reads the listener's `ip_mreqn` join as a join on the default route's
+  interface and refuses every later join of the group on that socket with `EADDRINUSE`. It shares a UDP port only
+  among sockets that all set `SO_REUSEPORT`, as Cyclone's do there (measured on an Apple-silicon Mac).
 
 ### Address (R101, R102, R435, R1100, R1101, R1132)
 
@@ -189,7 +193,8 @@ Return the picks sorted.
 `listen(seconds, joined, addresses=None)`:
 
 - Binds `("", 7400 + 250 * domain)` for each domain 0 to 232 with `SO_REUSEADDR` (local DDS processes hold the same
-  port) and `IP_PKTINFO`; skips a domain it cannot bind (a `shortcut:` comment).
+  port), on macOS also `SO_REUSEPORT` (R1239), and `IP_PKTINFO`; skips a domain it cannot bind (a `shortcut:`
+  comment).
 - Joins the group on each of `host.interface_names()` in `host.interface_order` (physical, `lo`, the rest by name);
   a join that raises `OSError` goes to `skipped`. Then calls `joined(interfaces, skipped)` once.
 - Reads with `recvmsg` (the `IP_PKTINFO` data starts with the interface index as a native `int`; the sender is the
@@ -367,6 +372,25 @@ newline to `DIR/scan_networks.json`, so the web tests read the same scan as the 
 `10.0`; interfaces `eno1`, `lo`, `docker0`; probed `0`, `74`; the rows, unread and servers of the text above;
 `not_checked` with three entries. Participant ids are fixed GUID strings; no real host name or PID.
 
+### macOS (R1236 to R1239)
+
+`lo` is roslurk's name for this host's loopback interface on every host. `host.loopback_name()` gives the kernel's
+name: `lo0` when `sys.platform` is `darwin`, else `lo`.
+
+- `host.interface_names()` names the loopback interface `lo` and every other one by its kernel name, so the
+  listener, `interface_order`, the quick look and the page's form see `lo` on a Mac as on Linux.
+- `interface_config` writes the kernel's name for the entry `lo`, with the `localhost` peer and the ping elements
+  ([SPEC-observer.md](SPEC-observer.md), Configs). `dds_config` reads the kernel's own name as `lo`, so
+  `dds:0:lo0` binds on a Mac as `dds:0:lo` does.
+- The listener's sockets also set `SO_REUSEPORT` on macOS, so the scan's own `lo` probe and a Cyclone process
+  started during the scan bind the port the listener holds.
+- pixi locks `osx-arm64` for the default and `release` environments. Each feature that installs a RoboStack package
+  lists `platforms = ["linux-64"]`.
+
+What macOS lacks: `/sys/class/net`, so `physical_interfaces()` names none and the quick look is `lo` only; `ip` and
+`ss`, so no addresses and no port holders; a join per interface, so the listener hears the default route's
+interface only and the listening line names `lo` as joined and the rest as skipped; `/proc`, so no local programs.
+
 ### Import boundaries
 
 | Module | May import from roslurk |
@@ -450,6 +474,10 @@ newline to `DIR/scan_networks.json`, so the web tests read the same scan as the 
 | R1101 | **Zenoh format.** `zenoh:D` or `zenoh:D:ENTRY`, round-tripping | F1101 |
 | R1102 | **Zenoh rows.** Unless `passive`, the router look of Design, its rows in every result; no router gives no row and no error. The first line comes at most 1 s later than with `--passive` | F1102, S1102 |
 | R1103 | **Not checked.** `Zenoh routers on other hosts or ports` after a router look, else `Zenoh` | F1103 |
+| R1236 | **Loopback name.** `loopback_name()` is `lo0` on `darwin`, else `lo`; `interface_names()` names that interface `lo` and every other one by its kernel name | F1236 |
+| R1237 | **Loopback in a config.** `interface_config` writes `lo` as `loopback_name()` and adds the `localhost` peer and the ping elements for `lo` or that name; `dds_config` reads that name as `lo` | F1237 |
+| R1238 | **pixi on a Mac.** `osx-arm64` is a workspace platform and every RoboStack feature lists `linux-64` alone; on an osx-arm64 Mac `pixi install` runs and `pixi run test` passes but for the tests that read `/proc` (F810, F924, F928) | H1238 |
+| R1239 | **Shared port on macOS.** On `darwin` each listener socket sets `SO_REUSEPORT` before it binds, so a socket with `SO_REUSEADDR` and `SO_REUSEPORT` binds the same port while the listener holds it | F1239 |
 | R1132 | **Long numbers.** A domain or port reads by value whatever its leading zeros; any out-of-range length gives the reason | F1132 |
 
 Retired ids (never reuse): R133, F141.
@@ -472,5 +500,9 @@ SPEC-observer checks a non-Zenoh port). None has a threshold of its own.
 
 - Does the scan see a second host? H104, if the owner has one; the README says "tested on one host".
 - Does `ss` name another user's process? Assumed no unless root; the README lists such systems as unheard.
+- The macOS rulings (R1236 to R1239) and H1238 on the owner's Mac: `pixi install`, `pixi run test`, `pixi run roslurk
+  scan --seconds 5` (exit 0 or 1, no `no interface lo`) and `pixi run roslurk serve` (the systems list fills). Next on
+  macOS, if wanted: physical interfaces, addresses and port holders without `/sys`, `ip` and `ss`, and a join per
+  interface by address.
 - The owner's word on ADR-121 and ADR-122 (proposed) and checks H1020 to H1022 ([SPEC-web.md](SPEC-web.md)); H1102,
   a Zenoh row on the owner's stack.

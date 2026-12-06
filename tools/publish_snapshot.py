@@ -26,8 +26,9 @@ NOREPLY = "@users.noreply.github.com"
 ALLOWED_MAIL = ("users.noreply.github.com", "github.com", "example.org", "example.com")
 DOTTED = tuple("." + domain for domain in ALLOWED_MAIL)
 MAIL = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
-# A host with one of these names says nothing about the machine, and the word is in many files.
-PLAIN_HOSTS = ("", "localhost", "ubuntu", "debian", "fedora")
+# A host with one of these names says nothing about the machine, and the word is in many files. `mac` is the name
+# macOS gives a Mac; as a text it is in every "macOS" and "machine".
+PLAIN_HOSTS = ("", "localhost", "ubuntu", "debian", "fedora", "mac")
 
 
 def git(repo: Path, *args: str, check: bool = True) -> str:

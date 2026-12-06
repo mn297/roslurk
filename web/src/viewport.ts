@@ -17,20 +17,22 @@ const MARGIN_PX = 16 // px between the graph and each edge of the window
  *
  * `graph` is the bounds of the layout in flow px and `window` the size of the canvas in screen px. A graph that fits
  * sits centred, at least 16 px from each edge, and grows to 1.25 times at most. A larger graph keeps its top left
- * corner 16 px from the canvas's, and the user pans to the rest.
+ * corner 16 px from the canvas's, and the user pans to the rest. The top `top` px of the window are covered, by the
+ * quick filters, so the graph is placed in the window below them.
  */
-export function startZoom(graph: { x: number; y: number; width: number; height: number }, window: { width: number; height: number }): Viewport {
-  const fit = Math.min((window.width - 2 * MARGIN_PX) / graph.width, (window.height - 2 * MARGIN_PX) / graph.height)
+export function startZoom(graph: { x: number; y: number; width: number; height: number }, window: { width: number; height: number }, top = 0): Viewport {
+  const height = window.height - top
+  const fit = Math.min((window.width - 2 * MARGIN_PX) / graph.width, (height - 2 * MARGIN_PX) / graph.height)
   if (TEXT_PX * fit >= MIN_TEXT_PX) {
     const zoom = Math.min(fit, MAX_ZOOM)
     return {
       zoom,
       x: (window.width - graph.width * zoom) / 2 - graph.x * zoom,
-      y: (window.height - graph.height * zoom) / 2 - graph.y * zoom,
+      y: top + (height - graph.height * zoom) / 2 - graph.y * zoom,
     }
   }
   const zoom = MIN_TEXT_PX / TEXT_PX
-  return { zoom, x: MARGIN_PX - graph.x * zoom, y: MARGIN_PX - graph.y * zoom }
+  return { zoom, x: MARGIN_PX - graph.x * zoom, y: top + MARGIN_PX - graph.y * zoom }
 }
 
 type Box = { x: number; y: number; width: number; height: number }

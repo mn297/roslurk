@@ -22,6 +22,7 @@ import { MINIMAP_PX, MiniNode, miniColour, miniKind } from './MiniNode'
 import type { Settings } from './settings'
 import { loadedAt, patchHook } from './testHook'
 import { heldViewport, startZoom } from './viewport'
+import { filterInset } from './FilterStrip'
 import { useStores } from './useSession'
 
 
@@ -118,7 +119,7 @@ function DrawnCanvas({ view, seq, density, layout, minimap, minimapSize, toggled
       if (!zoomed.current && drawing.view.cards.length + drawing.view.boxes.length > 0) {
         zoomed.current = true
         const { width, height } = store.getState() // the canvas in screen px
-        await setViewport(startZoom(layoutBounds(drawing.view, drawing.layout), { width, height }))
+        await setViewport(startZoom(layoutBounds(drawing.view, drawing.layout), { width, height }, filterInset()))
       }
       if (cancelled) return
       reportWindow()

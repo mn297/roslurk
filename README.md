@@ -98,8 +98,10 @@ pipx install --python python3.13 roslurk   # needs python3.13 on the machine
 
 What to know before you install:
 
-- **Linux only.** `roslurk scan` reads the socket table with `ss` and the network interfaces with `ip`. roslurk is
-  tested on Linux x86_64 with Python 3.12, and its wheel was installed and run on Python 3.13.
+- **Linux, and macOS with less.** roslurk is tested on Linux x86_64 with Python 3.12, and its wheel was installed and
+  run on Python 3.13. On a Mac, `serve` and the other commands run and `scan` finds the systems on that Mac, but the
+  scan hears multicast on one interface only and knows no physical interface, address or port holder: it reads them
+  with `/sys`, `ip` and `ss`. Name a robot's address yourself there: `roslurk serve --on 0:en0`.
 - **Three packages from PyPI.** pip installs three packages with roslurk: `cyclonedds` (EPL-2.0 or BSD-3-Clause),
   `eclipse-zenoh` (EPL-2.0 or Apache-2.0) and `aiohttp` (Apache-2.0). roslurk does not hold them;
   [NOTICE](https://github.com/mn297/roslurk/blob/main/NOTICE) names them.
@@ -531,7 +533,8 @@ the list.
 
 ## Look at the graph in a browser
 
-`roslurk serve` opens a page with the systems list: every system that `roslurk scan` finds. Beside it the page shows
+`roslurk serve` opens a page with the systems list: every system that `roslurk scan` finds. Its head names the
+roslurk that serves the page, such as `v0.4.0`. Beside it the page shows
 the live graph of the shell's own address (`dds:0` when `ROS_DOMAIN_ID` is unset). When that view stays empty for 2 s,
 the page moves to the system of the list with the most processes; a click or a key press stops that. A click on a row
 draws the live graph of that address. The list shows on every launch, also with `--on ADDR` or a link that names an
@@ -657,13 +660,17 @@ the topic name, the short message type, the rate and the tags `BE` (best effort)
 (an action). Cards stand left to right in the order data flows: a writer before its readers. By default the page
 opens with every card, at any size; a graph too large to read whole opens at its top left corner.
 
-- A *line* joins a writer's row to each reader's row and carries the topic name. An action's line is dashed. Tick
-  `Services, as dotted lines from client to server` in `settings` to draw the services too, each with the tag `SRV`;
-  a click on a service's line or row opens its call block. The parameter services stay off with the infrastructure.
-  `Count of the services a node serves, on each card` adds `2 srv` to a card's header, and the sum to a folded box. A
+- The *quick filters* float over the top left corner of the graph, in three groups. `show`: `services`, `srv count`,
+  `actions`, `infra`, `doctor marks`, each with the count of what it shows on this graph. `layout`: `full` or
+  `condensed`, the frame (`process`, `ns`, `none`), `flow` or `tiles`. `panels`: `table`, `timeline`, `mini-map`,
+  `legend`. Each writes the same choice as `settings`.
+- A *line* joins a writer's row to each reader's row and carries the topic name. An action's line is dashed. Press
+  `services` in the quick filters to draw the services too, each with the tag `SRV`; a click on a service's line or
+  row opens its call block. The parameter services stay off with the infrastructure. `srv count` adds `2 srv` to a
+  card's header, and the sum to a folded box. A
   *loose* topic has only writers or only readers, and a *bus* topic has more than 12 writer-reader pairs: their rows
   have no line. `/rosout`, `/parameter_events`, `/clock`, `/tf`, `/tf_static` and hidden names (a part that starts
-  with `_`) stay off the page until you tick `Infrastructure topics, as rows with no line` in `settings`.
+  with `_`) stay off the page until you press `infra`.
 - A *frame* is a box around the cards of one OS process with two or more ROS nodes. Its header names the process and
   its PID; a card outside a process frame names them under its title. `Frame the nodes by` in `settings` frames by
   namespace instead, or not at all. The `v` in a frame's header folds it into one *box* that lists its nodes; the `>`
@@ -671,7 +678,7 @@ opens with every card, at any size; a graph too large to read whole opens at its
 - Click a card, a row, a line or a box to select it. A row or a line lights every row and line of its topic; a card
   lights its lines and the cards at their far ends. The status bar names the selection, and for a topic its message
   types. Resting the pointer on a row or a line lights its topic too, and `search topics` lights each topic whose
-  name holds the text. Click the background to clear. With `?focus=fade`, everything else fades.
+  name holds the text; `/` puts the cursor in it. Click the background to clear. With `?focus=fade`, everything else fades.
 - A click also opens the `Inspect` panel on the right. For a node it lists the namespace, the process (name, PID,
   host, DDS vendor and participant id), the topics it publishes and subscribes, and the services and actions it
   serves and calls. For a topic it lists the types, the writers and readers with their QoS, the rate, the live
@@ -681,12 +688,12 @@ opens with every card, at any size; a graph too large to read whole opens at its
 - A node whose process runs on the machine of `serve` also shows its executable in the panel, and for a Python node
   the script. The page never shows a process's other arguments: they may hold a secret.
 - The findings of [Check the wiring](#check-the-wiring) show in three places: a bar in the finding's colour on each
-  row or card title it names, the `doctor` list in the right column, and counts such as `doctor: 1 error, 1 info` in
-  the status bar. A click on a finding selects its topic or node, and `ignore` adds its subject to `ignore=` in the
+  row or card title it names, the `doctor` list in the right column, and a badge in the status bar in the colour of
+  the worst finding, such as `doctor: 1 error, 1 info`, or `✓ doctor`. A click on the badge shows or hides the list. A click on a finding selects its topic or node, and `ignore` adds its subject to `ignore=` in the
   URL. `?check=`, `?skip=` and `?ignore=` work as `--check`, `--skip` and `--ignore` of `roslurk doctor`.
 - The legend at the foot of the right column explains each mark the view draws now: each colour (by default one OS
   process), the row marks, the tags, the rate words such as `0 Hz` and `large`, the line styles and the doctor's
-  bars. The `legend` button shows or hides it. The mini-map in the bottom right corner shows the whole graph, and a
+  bars. `legend` in the quick filters shows or hides it. The mini-map in the bottom right corner shows the whole graph, and a
   click on it moves the canvas there. `fit` fits the graph to the window.
 - `settings` opens the settings panel: every look choice, in groups from `View` to `Timeline`. A change redraws the
   page at once and goes into the URL, for example `?view=condensed` (one box per OS process) or `?table=false` (no

@@ -78,18 +78,39 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-state-disconnected::before, .roslurk-state-refused::before { background: var(--state-lost); }
 .roslurk-state { white-space: nowrap; }
 /* No part of the bar wraps. The selection takes the room the other parts leave; in a bar too narrow for those, the counts are cut short. */
-.roslurk-counts { flex-shrink: 100; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
-/* After the counts, the doctor's and the subscribed text are cut short. */
-.roslurk-bar > :is(.roslurk-doctor-bar, .roslurk-subscribed) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-pill {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 100; min-width: 0;
+  padding: 1px 8px; border: 1px solid var(--box-border); border-radius: 10px;
+}
+.roslurk-counts { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
+/* After the counts, the subscribed text is cut short; the doctor's badge and the buttons keep their words whole. */
+.roslurk-bar > .roslurk-subscribed { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.roslurk-bar > :is(.roslurk-doctor-bar, .roslurk-button) { flex: none; white-space: nowrap; }
 .roslurk-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+/* Search stands in the middle of the room the bar leaves, until a selection takes that room. */
+.roslurk-search-box { position: relative; display: flex; align-items: center; flex: none; margin: 0 auto; }
 .roslurk-search {
-  width: 180px; padding: 2px 8px; border: 1px solid var(--box-border); border-radius: 4px;
+  width: 320px; padding: 2px 24px 2px 8px; border: 1px solid var(--box-border); border-radius: 4px;
   background: var(--bg); color: var(--text); font: inherit;
 }
 .roslurk-search:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
-/* The mono font at 13 px needs a bar of 1068 px with a search field of 180 px; a narrower bar gets one of 60 px.
-   The query reads the bar's width inside its two 12 px paddings. */
-@container (max-width: 1044px) { .roslurk-search { width: 60px; } }
+.roslurk-search:focus + .roslurk-key { display: none; }
+.roslurk-key {
+  position: absolute; right: 6px; padding: 0 4px; border: 1px solid var(--box-border); border-radius: 3px;
+  color: var(--text-muted); font: 10px/14px var(--font-mono); pointer-events: none;
+}
+/* The bar's parts at 13 px mono need about 1400 px beside a search field of 320 px. A narrower bar gets a field of
+   180 px, and under 1068 px one of 60 px. The queries read the bar's width inside its two 12 px paddings. */
+@container (max-width: 1376px) { .roslurk-search { width: 180px; } }
+@container (max-width: 1044px) {
+  .roslurk-search { width: 60px; padding-right: 8px; }
+  .roslurk-key, .roslurk-theme-word { display: none; } /* the theme button keeps its sun */
+  .roslurk-theme { padding: 2px 6px; }
+}
+/* A dot on Systems blinks while a scan runs; with reduced motion it stays lit. */
+.roslurk-scan-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; animation: roslurk-blink 1s infinite; }
+@keyframes roslurk-blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .roslurk-scan-dot { animation: none; } }
 /* The bar's 16 px gap before the selection moves inside it, so a selection in a full bar takes no room from the counts. */
 .roslurk-selection {
   display: flex; gap: 8px; flex: 1 1 0; min-width: 0; margin-left: -16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -103,8 +124,9 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 }
 .roslurk-button:hover { border-color: var(--accent); }
 .roslurk-button[aria-expanded='true'], .roslurk-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-/* The theme list draws as the ◐ button: its select lies over the button unseen, so one click opens the five themes and the bar keeps its width. */
-.roslurk-theme { position: relative; padding: 2px 6px; }
+/* The theme list draws as a sun and the word theme: its select lies over the button unseen, so one click opens the five themes. */
+.roslurk-theme { position: relative; display: inline-flex; align-items: center; align-self: stretch; gap: 4px; padding: 2px 8px; }
+.roslurk-sun { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .roslurk-theme select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); margin: 0; opacity: 0; cursor: pointer; font: inherit; }
 .roslurk-theme:focus-within { border-color: var(--accent); outline: 1px solid var(--accent); }
 .roslurk-body { display: flex; flex: 1; min-height: 0; }
@@ -195,7 +217,32 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-legend-quiet { width: 22px; height: 12px; box-sizing: border-box; border: 1px dashed var(--box-border); border-radius: 3px; }
 .roslurk-legend-doctor { width: 3px; height: 14px; background: var(--doctor); }
 /* The doctor's list: one entry per finding, its detail on a second line, the ignore button at the right of the first. */
-.roslurk-doctor-bar { color: var(--text-muted); white-space: nowrap; }
+/* The doctor's badge in the bar takes the colour of its worst finding, and green while clean. */
+.roslurk-doctor-bar {
+  padding: 0 8px; border: 1px solid var(--badge); border-radius: 9px; background: none; color: var(--badge);
+  font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer;
+}
+.roslurk-doctor-bar[aria-pressed='true'] { background: color-mix(in srgb, var(--badge) 12%, transparent); }
+.roslurk-doctor-clean { --badge: var(--state-live); }
+.roslurk-doctor-error { --badge: var(--doctor-error); }
+.roslurk-doctor-warning { --badge: var(--doctor-warning); }
+.roslurk-doctor-info { --badge: var(--doctor-info); }
+/* The quick filters float over the canvas's top left corner, above React Flow's panes and its mini-map. */
+.roslurk-filters {
+  position: absolute; top: 10px; left: 12px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  max-width: calc(100% - 24px); box-sizing: border-box; padding: 4px 8px;
+  border: 1px solid var(--box-border); border-radius: 6px; background: var(--box); font-size: 12px;
+}
+.roslurk-filter-group { display: flex; align-items: center; gap: 4px; }
+.roslurk-filter-label { color: var(--text-muted); font-size: 11px; margin-right: 2px; }
+.roslurk-filters .roslurk-button { padding: 1px 8px; white-space: nowrap; }
+.roslurk-chip-count { margin-left: 4px; color: var(--text-muted); font-size: 11px; }
+.roslurk-chip[aria-pressed='true'] .roslurk-chip-count { color: inherit; }
+.roslurk-segments { display: inline-flex; }
+.roslurk-segments .roslurk-button { border-radius: 0; margin-left: -1px; }
+.roslurk-segments .roslurk-button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.roslurk-segments .roslurk-button:last-child { border-radius: 0 4px 4px 0; }
+.roslurk-segments .roslurk-button[aria-pressed='true'] { position: relative; }
 .roslurk-doctor-list { list-style: none; margin: 6px 0 0; padding: 0; }
 .roslurk-doctor-entry { position: relative; margin: 0 0 6px; }
 .roslurk-doctor-entry > .roslurk-entry { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 2px 4px; }
@@ -226,6 +273,8 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-fact-value { min-width: 0; font-size: 12px; line-height: 16px; }
 .roslurk-fact-item { display: block; margin: 0 0 6px; }
 .roslurk-fact-item:last-child { margin-bottom: 0; }
+.roslurk-fact-sub { margin: 0 0 2px; }
+.roslurk-fact-item + .roslurk-fact-sub { margin-top: 8px; }
 .roslurk-message-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .roslurk-message-head .roslurk-button { margin-left: auto; }
 .roslurk-message-head [data-testid='check'] { min-width: 0; overflow-wrap: anywhere; }
@@ -433,7 +482,6 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-picker-button { white-space: nowrap; } /* an address such as `demo-amr` must not break at its hyphen (R991) */
 .roslurk-picker-button::after { content: '▾'; margin-left: 6px; color: var(--text-muted); }
 .roslurk-picker-button:hover, .roslurk-picker-button[aria-expanded='true'] { border-color: var(--accent); }
-.roslurk-picker > .roslurk-muted { margin-left: 8px; }
 .roslurk-picker-pop {
   position: absolute; top: calc(100% + 2px); left: 0; z-index: 50; display: flex; flex-direction: column; min-width: 280px;
   background: var(--box); border: 1px solid var(--box-border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
@@ -462,7 +510,14 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-type-name { color: var(--text-muted); font-family: var(--font-mono); }
 /* A line too long for the panel goes on under its own text, 14 px in, and not back under the fold's mark. */
 .roslurk-type-fold > summary { cursor: pointer; padding-left: 28px; text-indent: -28px; }
-.roslurk-type-fold .roslurk-fact { display: block; margin: 4px 0 4px 14px; }
+/* In a service's fold the name of a part stands beside its tree. */
+.roslurk-type-fold .roslurk-fact { grid-template-columns: 64px 1fr; gap: 6px; margin: 4px 0 4px 14px; }
+/* A rule down an open service shows where it ends. No padding over it: opening must not move its first line. */
+.roslurk-type-fold[data-service][open] {
+  margin-left: -8px; padding: 0 0 4px 6px; border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.roslurk-type-tree > [title] { cursor: help; }
 .roslurk-type-line { padding-left: 28px; text-indent: -14px; }
 .roslurk-type-children { margin-left: 16px; border-left: 1px solid var(--box-border); padding-left: 2px; }
 

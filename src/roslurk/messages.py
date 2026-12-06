@@ -19,7 +19,7 @@ import json
 import re
 import struct
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from roslurk.address import ECHO_MAX, format_address
@@ -189,6 +189,17 @@ class Interface:
     physical: bool
 
 
+def installed_version() -> str:
+    """Name the installed roslurk's version, such as "0.4.0", or "unknown" when no distribution is installed."""
+    # Loading importlib.metadata takes 22 ms, half as long as every other import of the CLI together.
+    from importlib import metadata
+
+    try:
+        return metadata.version("roslurk")
+    except metadata.PackageNotFoundError:
+        return "unknown"  # A source tree on PYTHONPATH has no installed distribution to ask.
+
+
 @dataclass(frozen=True)
 class Start:
     """What a page reads before it opens: the address it shows without `on`, the shell's address and the host's NICs."""
@@ -198,6 +209,7 @@ class Start:
     interfaces: tuple[Interface, ...]  # physical ones first, then lo, then the others by name
     scan: bool  # false when GET /api/scan answers 503
     scan_seconds: float
+    version: str = field(default_factory=installed_version)
 
 
 @dataclass(frozen=True)

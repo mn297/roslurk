@@ -24,7 +24,7 @@ from tools.build_notices import (
     FONTS, Component, font_components, licence_of_text, notices, npm_components, ros_components, versions_text,
 )
 from tools.check_dist import check_dist, image_problems, problems, read_archive, read_metadata
-from tools.publish_snapshot import identity_problems, publish
+from tools.publish_snapshot import identity_problems, publish, tree_problems
 
 ROOT = Path(__file__).parent.parent
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text())
@@ -343,6 +343,11 @@ def test_f987_publish_snapshot_sends_one_commit_per_release_and_refuses_a_leak(t
     (repo / "notes.txt").write_text("not committed")
     assert publish(repo, str(public), push=True, tag=False) == 1
     assert "the checkout has uncommitted changes\n" in capsys.readouterr().out
+
+    # A plain host name, such as the Mac that macOS names a Mac, is no leak; any other host name is.
+    _commit(repo, "1.2.6", "runs on macOS\nbuilt on robot-pc\n")
+    assert tree_problems(repo, "/nowhere", "Mac") == []
+    assert tree_problems(repo, "/nowhere", "robot-pc") == ["host name in notes.txt:2"]
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", foreign)
     assert identity_problems(repo) == ["the author address of a new commit is not a GitHub noreply address"]
 

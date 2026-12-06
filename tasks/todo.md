@@ -8,7 +8,7 @@ spec that holds its rules; read them there.
 - A failed owner check becomes a new task here.
 - The owner's verdict on an H check goes under its box here, as "pass" or "fail" with the reason.
 - `readable-graph`'s owner checks H201 and H202 have no task; SPEC-web holds them.
-- The next free task number is 322.
+- The next free task number is 323.
 
 ## `find-and-look`
 
@@ -167,6 +167,14 @@ commands and expected results are in SPEC-web, Owner checks (`timeline`).
 - [ ] Verify: the owner's verdicts are written here.
 
 ## `release`
+
+### Task 322: R1236 to R1239 roslurk on a Mac
+
+SPEC-scan, macOS. Built: pixi locks `osx-arm64`; `lo` binds `lo0`; the listener sets `SO_REUSEPORT`; the legend
+component is `LegendPanel.tsx`, as a Mac read `./Legend` as `legend.ts`.
+
+- [ ] CI's fast tests, `web-test`, `web-build` and the release build pass on Linux.
+- [ ] (owner) H1238 on the owner's Mac, and the macOS rulings of SPEC-scan.
 
 ### Task 188: New screenshots without this machine's interface names
 

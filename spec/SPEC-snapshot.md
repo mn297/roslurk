@@ -217,7 +217,8 @@ The URL names the address (ADR-059). Routes: R410 to R416 in [SPEC-web.md](SPEC-
 null when `serve` opens on the systems list); `shell` (the full address with no `--on`, `resolve_address(None,
 environ)`, such as `"dds:0"`); `interfaces` (`Interface` objects, `name` and `physical` = `/sys/class/net/NAME/device`
 exists, physical first, then `lo`, then by name); `scan` (false when no scanner, so `GET /api/scan` answers 503);
-`scan_seconds` (one scan's listening time, s).
+`scan_seconds` (one scan's listening time, s); `version` (the installed roslurk, such as `"0.4.0"`, or `"unknown"`
+from a source tree with no installed distribution).
 
 **`refused`**, one text frame on `/ws` before the server closes it, `refused_json(Refused)`: `address` (the page's
 `on` text cut to 200 characters, empty if none); `reason` (`RefusedReason`: `busy` 4409, `bad_address` 4400,

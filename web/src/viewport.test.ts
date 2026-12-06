@@ -47,3 +47,12 @@ test('W1094 a new layout moves the view with the selected card, else with the ca
   // No card in both layouts: nothing to hold.
   expect(heldViewport(view, window, new Map([['gone', box(0, 0)]]), after, null, null)).toBeNull()
 })
+
+test('W1231 with the top of the window covered, the start zoom places the graph in the window below the cover', () => {
+  const small = startZoom({ x: 0, y: 0, width: 1000, height: 500 }, WINDOW, 60)
+  expect(small.zoom).toBe(1.25)
+  expect(small.y).toBeCloseTo(60 + (840 - 500 * 1.25) / 2) // centred in the 840 px under the cover
+  const large = startZoom({ x: 0, y: 0, width: 3000, height: 2000 }, WINDOW, 60)
+  expect(large.y).toBeCloseTo(60 + 16) // the top left corner, 16 px under the cover
+  expect(large.x).toBeCloseTo(16)
+})

@@ -271,6 +271,7 @@ export type StartMessage = {
   interfaces: Interface[] // physical ones first, then lo, then the others by name
   scan: boolean // false when GET /api/scan answers 503
   scan_seconds: number
+  version: string // the roslurk that serves the page, such as 0.4.0
 }
 export type Tranche = { address: string; domain: number; interfaces: string[]; found_by: string[]; participants: Participant[] }
 export type Holder = { pid: number; process_name: string }
@@ -314,7 +315,8 @@ export type Refused = {
 /** Tell a `start` message by its envelope and the shape of its fields. */
 export function isStart(value: unknown): value is StartMessage {
   return isObject(value) && value.type === 'start' && reads('start', value.schema) && (value.address === null || isText(value.address)) &&
-    isText(value.shell) && isList(value.interfaces) && typeof value.scan === 'boolean' && typeof value.scan_seconds === 'number'
+    isText(value.shell) && isList(value.interfaces) && typeof value.scan === 'boolean' && typeof value.scan_seconds === 'number' &&
+    isText(value.version)
 }
 
 /** Tell a scan message by its envelope and the lists that the systems list reads. */

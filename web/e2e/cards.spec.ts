@@ -85,7 +85,7 @@ test('B204 the legend lists the marks the page draws with one colour per process
     const box = (await card.boundingBox())!
     expect(box.x + box.width).toBeLessThanOrEqual(side.x) // the start zoom fits the canvas left of the legend
   }
-  await page.getByTestId('toggle-legend').click()
+  await page.getByTestId('filter-legend').click() // the legend's switch is in the quick filters over the canvas
   await expect(legend).toHaveCount(0)
   await expect(page).toHaveURL(/[?&]legend=false(&|$)/)
 })
@@ -486,10 +486,20 @@ test('B1093 the theme list in the bar holds the five themes, and one pick sets a
   expect(await list.locator('option').allTextContents()).toEqual(['system', 'light', 'dark', 'sepia', 'sequoia'])
   await expect(list).toHaveValue('system')
   expect(await look()).toEqual({ theme: 'system', bg: THEME_BG.light, scheme: 'light dark' })
-  // The list covers the ◐ button, so a click on the button opens it, and the bar is no wider than with a button.
-  const [button, select] = await Promise.all([list.locator('xpath=..').boundingBox(), list.boundingBox()])
+  // The list covers the button, a sun and the word theme, so a click on the button opens it.
+  const theme = list.locator('xpath=..')
+  const [button, select] = await Promise.all([theme.boundingBox(), list.boundingBox()])
   expect([select!.width, select!.height]).toEqual([button!.width, button!.height])
-  expect(button!.width).toBeLessThan(32)
+  await expect(theme.locator('.roslurk-sun')).toBeVisible()
+  await expect(theme.locator('.roslurk-theme-word')).toHaveText('theme')
+  await expect(theme.locator('.roslurk-theme-word')).toBeVisible()
+  expect(button!.width).toBeLessThan(80)
+  // On a narrow bar, where the search field takes its smallest width, the word goes and the sun stays.
+  await page.setViewportSize({ width: 1000, height: 1000 })
+  await expect(theme.locator('.roslurk-theme-word')).toBeHidden()
+  await expect(theme.locator('.roslurk-sun')).toBeVisible()
+  expect((await theme.boundingBox())!.width).toBeLessThan(32)
+  await page.setViewportSize({ width: 1600, height: 1000 })
 
   // One pick reaches any theme, in any order.
   for (const theme of ['sequoia', 'light', 'sepia', 'dark'] as const) {

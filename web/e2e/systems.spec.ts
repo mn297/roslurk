@@ -52,7 +52,8 @@ test('B403 the address form shows the env lines of its picks, copies them and op
   await expect(env).toHaveText('export ROS_DOMAIN_ID=5')
   await form.getByRole('checkbox', { name: 'lo', exact: true }).check()
   await expect(env).toContainText('CYCLONEDDS_URI')
-  await expect(env).toContainText('NetworkInterface name="lo"')
+  // The address says lo on every host; Cyclone gets the kernel's name, lo0 on macOS (R1237 of SPEC-scan).
+  await expect(env).toContainText(`NetworkInterface name="${process.platform === 'darwin' ? 'lo0' : 'lo'}"`)
   await form.getByRole('button', { name: 'Copy' }).click()
   await expect(form.getByRole('button', { name: 'Copied' })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('export ROS_DOMAIN_ID=5')
@@ -273,16 +274,16 @@ test('B411 the picker starts the first scan when it opens and switches while the
   await page.waitForTimeout(1000)
   expect(scans).toBe(0)
   await picker(page).click()
-  await expect(page.getByTestId('picker-scanning')).toBeVisible()
+  await expect(page.getByTestId('status-bar').getByTestId('toggle-systems').getByTestId('scanning')).toBeVisible()
   expect(scans).toBe(1)
   await expect(options(page)).toHaveText(['dds:5 · this shell', 'dds:71:eno1'])
   await options(page).first().click()
   await expect.poll(() => query(page).get('on')).toBe('dds:5')
   // A hub on domain 5 from B403 may linger 10 s; the page then waits on `busy` and draws when it closes.
   await expect(card(page, 'node:/demo/talker')).toBeVisible({ timeout: 15000 })
-  await expect(page.getByTestId('picker-scanning')).toBeVisible()
+  await expect(page.getByTestId('status-bar').getByTestId('toggle-systems').getByTestId('scanning')).toBeVisible()
   letGo()
-  await expect(page.getByTestId('picker-scanning')).toHaveCount(0, { timeout: 5000 })
+  await expect(page.getByTestId('status-bar').getByTestId('toggle-systems').getByTestId('scanning')).toHaveCount(0, { timeout: 5000 })
   await picker(page).click()
   await expect(options(page)).toHaveCount(4)
   await options(page).nth(1).click()
@@ -365,7 +366,7 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   await page.goto(SYSTEMS + '?on=demo&systems=0')
   await expect(card(page, 'node:/turtlesim')).toBeVisible({ timeout: 5000 })
   await expect(state).toHaveText('not a live system')
-  await expect(bar.getByTestId('doctor-bar')).toHaveText('doctor: clean', { timeout: 5000 })
+  await expect(bar.getByTestId('doctor-bar')).toHaveText('✓ doctor', { timeout: 5000 })
   await card(page, 'node:/turtlesim').locator('[data-row="/turtle1/pose"]').click()
   const message = page.getByTestId('message')
   await expect(message).toContainText('linear_velocity: 2', { timeout: 5000 })
@@ -424,6 +425,13 @@ test('B1124 a typed Zenoh address opens, and one with a bad router host shows th
   await field(page).press('Enter')
   await expect(page.getByTestId('refused')).toContainText(
     "bad address 'zenoh:80:ro_bot': router host may hold letters, digits, '.' and '-' only", { timeout: 5000 })
+})
+
+test("B1235 the systems list's head shows the version of the roslurk that serves the page", async ({ page }) => {
+  const { version } = await (await page.request.get(`${SYSTEMS}api/start`)).json()
+  expect(version).toMatch(/^\d+\.\d+\.\d+/)
+  await page.goto(`${SYSTEMS}?systems=1`)
+  await expect(page.getByTestId('systems').getByTestId('version')).toHaveText(`v${version}`)
 })
 
 test('B1154 a page of a scanning serve opens with the systems list; the toggle hides it and a reload keeps it hidden', async ({ page }) => {

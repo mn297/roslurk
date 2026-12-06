@@ -14,7 +14,7 @@ from roslurk.assemble import assemble
 from roslurk.calls import CallFailed, Reply
 from roslurk.cli import build_parser, env_text
 from roslurk.address import format_address, parse_address
-from roslurk.messages import Budget, Interface, Start
+from roslurk.messages import Budget, Interface, Start, installed_version
 from roslurk.model import RawGraph, RawNodeClaim, RawParticipant
 from roslurk.observer import TapReport, TapSpec, TapState
 from roslurk.scenario import FAKE_SOURCE, frames, load_scenario
@@ -432,7 +432,7 @@ def test_f1044_a_define_sends_the_parts_of_a_service_or_action_of_the_graph():
     run(scenario)
 
 
-START = Start(None, "dds:5", (Interface("eno1", True), Interface("lo", False)), True, 10)
+START = Start(None, "dds:5", (Interface("eno1", True), Interface("lo", False)), True, 10, "0.4.0")
 
 
 class Opener:
@@ -665,7 +665,7 @@ def test_f414_the_caps_hold_across_hubs():
 
 START_EXAMPLE = (
     '{"type":"start","schema":1,"address":null,"shell":"dds:5","interfaces":[{"name":"eno1","physical":true},'
-    '{"name":"lo","physical":false}],"scan":true,"scan_seconds":10}'
+    '{"name":"lo","physical":false}],"scan":true,"scan_seconds":10,"version":"0.4.0"}'
 )
 SCAN_FIXTURE = (FIXTURES / "scan_networks.json").read_text(encoding="utf-8")
 
@@ -674,6 +674,7 @@ def test_f410_start():
     async def fake(client):
         start = await (await client.get("/api/start")).json()
         assert (start["type"], start["address"], start["scan"]) == ("start", "fake", False)
+        assert start["version"] == installed_version()
 
     serve(fake, ManualObserver())
 

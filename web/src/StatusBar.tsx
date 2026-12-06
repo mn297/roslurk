@@ -1,7 +1,8 @@
-/** The row above the canvas: address, connection, counts, the doctor's counts and the selection, then the theme, search, the panel switches and fit. */
+/** The row above the canvas: the systems switch, address, connection and counts, the doctor and the selection, then search, theme, settings and fit. */
 import { useReactFlow } from '@xyflow/react'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { AddressPicker } from './AddressPicker'
+import { filterInset } from './FilterStrip'
 import { type ConnectionState, RECONNECT_MS } from './connection'
 import { CHOICES, type Settings } from './settings'
 import { isDemo, type SystemRow } from './systems'
@@ -37,9 +38,9 @@ type StatusBarProps = {
   selection: { label: string; detail: string } | null
   settingsOpen: boolean
   onSettingsOpen: (open: boolean) => void
-  legend: boolean
-  onLegend: (legend: boolean) => void
   doctor: boolean // show the doctor's counts
+  doctorList: boolean // the doctor's list shows in the side column
+  onDoctorList: (show: boolean) => void
   search: string | null // the text of the search field; null hides the field
   onSearch: (text: string) => void
   theme: Settings['theme']
@@ -65,10 +66,11 @@ function Subscribed() {
 }
 
 /**
- * Count the findings the page shows by severity, `doctor: 1 error, 2 info` with only the counts that are not 0, or
- * `doctor: clean`; nothing before the first doctor message. The doctor store's messages redraw this text only.
+ * Count the findings the page shows by severity on a badge in the colour of the worst, `doctor: 1 error, 2 info` with
+ * only the counts that are not 0, or `✓ doctor`; nothing before the first doctor message. A click shows or hides the
+ * doctor's list. The doctor store's messages redraw this badge only.
  */
-function DoctorCounts() {
+function DoctorBadge({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
   const { doctor } = useStores()
   const view = useSyncExternalStore(doctor.subscribe, doctor.view)
   if (view === null) return null
@@ -77,49 +79,88 @@ function DoctorCounts() {
   if (error > 0) parts.push(plural(error, 'error'))
   if (warning > 0) parts.push(plural(warning, 'warning'))
   if (info > 0) parts.push(`${info} info`)
+  const worst = error > 0 ? 'error' : warning > 0 ? 'warning' : info > 0 ? 'info' : 'clean'
   return (
-    <span className="roslurk-doctor-bar" data-testid="doctor-bar">
-      {parts.length === 0 ? 'doctor: clean' : `doctor: ${parts.join(', ')}`}
-    </span>
+    <button type="button" className={`roslurk-doctor-bar roslurk-doctor-${worst}`} data-testid="doctor-bar" aria-pressed={open}
+      title={`${parts.length === 0 ? 'no finding' : 'the findings'}; a click ${open ? 'hides' : 'shows'} the doctor list`}
+      onClick={() => onOpen(!open)}>
+      {parts.length === 0 ? '✓ doctor' : `doctor: ${parts.join(', ')}`}
+    </button>
   )
 }
 
+/** Tell whether a key press lands in a field that takes text, where `/` is a character and not the search key. */
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+
 /**
- * Show the address the page reads, in a picker that switches it, a button for the systems list, the connection state, the counts and the selected
- * element, with the page's controls.
+ * Show a button for the systems list that blinks while a scan runs, the address in a picker that switches it, the
+ * connection state with the counts, the doctor's badge and the selected element, with search and the page's controls.
  *
  * The fit button needs the React Flow store, so the bar renders inside the page's `ReactFlowProvider`.
  */
 export function StatusBar(props: StatusBarProps) {
   const {
-    state, address, systems, onSystems, picker, counts, selection, settingsOpen, onSettingsOpen, legend, onLegend, doctor, search, onSearch,
-    theme, onTheme, past, notice,
+    state, address, systems, onSystems, picker, counts, selection, settingsOpen, onSettingsOpen, doctor, doctorList, onDoctorList, search,
+    onSearch, theme, onTheme, past, notice,
   } = props
   const { fitView } = useReactFlow()
+  const field = useRef<HTMLInputElement>(null)
+  const searchShown = search !== null
+  useEffect(() => {
+    if (!searchShown) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return
+      event.preventDefault()
+      field.current?.focus()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [searchShown])
+  const stateText = past !== null
+    ? <span className="roslurk-state roslurk-past" data-testid="state">{past}</span>
+    : state === 'live' && isDemo(address)
+      // A bundled mock robot is never `live`: the dot of `connecting` and words that say so.
+      ? <span className="roslurk-state roslurk-state-connecting" data-testid="state">not a live system</span>
+      : <span className={`roslurk-state roslurk-state-${state}`} data-testid="state">{STATE_TEXT[state]}</span>
   return (
     <header className="roslurk-bar" data-testid="status-bar">
       <strong>roslurk</strong>
-      {address && picker && <AddressPicker current={address} {...picker} />}
-      {address && !picker && <span className="roslurk-source" data-testid="address">{address}</span>}
       {onSystems && (
         <button type="button" className="roslurk-button" data-testid="toggle-systems" aria-pressed={systems} onClick={() => onSystems(!systems)}>
           Systems
+          {picker?.scanning && <span className="roslurk-scan-dot" data-testid="scanning" role="img" aria-label="scanning" title="scanning" />}
         </button>
       )}
-      {past !== null
-        ? <span className="roslurk-state roslurk-past" data-testid="state">{past}</span>
-        : state === 'live' && isDemo(address)
-          // A bundled mock robot is never `live`: the dot of `connecting` and words that say so.
-          ? <span className="roslurk-state roslurk-state-connecting" data-testid="state">not a live system</span>
-          : <span className={`roslurk-state roslurk-state-${state}`} data-testid="state">{STATE_TEXT[state]}</span>}
+      {address && picker && <AddressPicker current={address} rows={picker.rows} onPick={picker.onPick} onOpen={picker.onOpen} />}
+      {address && !picker && <span className="roslurk-source" data-testid="address">{address}</span>}
+      <span className="roslurk-pill">
+        {stateText}
+        {counts && (
+          <span className="roslurk-counts">
+            · {plural(counts.nodes, 'node')} · {plural(counts.topics, 'topic')} · {plural(counts.processes, 'process', 'processes')}
+          </span>
+        )}
+      </span>
       {notice !== null && <span className="roslurk-notice" data-testid="notice">{notice}</span>}
-      {counts && (
-        <span className="roslurk-counts">
-          {plural(counts.nodes, 'node')} · {plural(counts.topics, 'topic')} · {plural(counts.processes, 'process', 'processes')}
+      {doctor && <DoctorBadge open={doctorList} onOpen={onDoctorList} />}
+      <Subscribed />
+      {search !== null && (
+        <span className="roslurk-search-box">
+          <input
+            ref={field}
+            type="search"
+            className="roslurk-search"
+            data-testid="search"
+            placeholder="search topics"
+            aria-label="search topics"
+            aria-keyshortcuts="/"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+          />
+          {search === '' && <kbd className="roslurk-key" title="press / to search">/</kbd>}
         </span>
       )}
-      {doctor && <DoctorCounts />}
-      <Subscribed />
       {selection && (
         <span className="roslurk-selection" data-testid="selection">
           <strong>{selection.label}</strong>
@@ -128,22 +169,15 @@ export function StatusBar(props: StatusBarProps) {
       )}
       <span className="roslurk-tools">
         <label className="roslurk-button roslurk-theme" title={`theme: ${theme}`}>
-          <span aria-hidden="true">◐</span>
+          <svg className="roslurk-sun" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06" />
+          </svg>
+          <span className="roslurk-theme-word" aria-hidden="true">theme</span>
           <select data-testid="theme" aria-label="theme" value={theme} onChange={(event) => onTheme(event.target.value as Settings['theme'])}>
             {CHOICES.theme.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        {search !== null && (
-          <input
-            type="search"
-            className="roslurk-search"
-            data-testid="search"
-            placeholder="search topics"
-            aria-label="search topics"
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
-          />
-        )}
         <button
           type="button"
           className="roslurk-button"
@@ -153,10 +187,9 @@ export function StatusBar(props: StatusBarProps) {
         >
           settings
         </button>
-        <button type="button" className="roslurk-button" data-testid="toggle-legend" aria-pressed={legend} onClick={() => onLegend(!legend)}>
-          legend
-        </button>
-        <button type="button" className="roslurk-button" data-testid="fit" onClick={() => void fitView()}>
+        {/* The other sides keep React Flow's default padding of 0.1; the top also clears the quick filters. */}
+        <button type="button" className="roslurk-button" data-testid="fit"
+          onClick={() => void fitView({ padding: { top: `${filterInset() + 16}px`, right: 0.1, bottom: 0.1, left: 0.1 } })}>
           fit
         </button>
       </span>

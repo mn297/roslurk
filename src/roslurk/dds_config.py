@@ -23,18 +23,22 @@ def interface_config(names: list[str]) -> str:
     announces it to every peer, so a peer on the interface's second subnet answers to an address it
     cannot reach, and the observer sees its processes but none of its topics.
 
+    `lo` is this host's loopback interface, written with the kernel's name: `lo0` on macOS.
     With `lo` among them, the observer also pings `localhost`: `lo` carries no multicast, so a
     system bound to it is found only by unicast pings to its participant-index ports. The
     observer takes no index itself, so it never fills a slot the watched system needs. Without
     an index, a process that starts later cannot find the observer, so the observer keeps
     pinging every index port each second and finds such a process within about a second.
     """
+    loopback = host.loopback_name()
     nics = "".join(
-        f"<NetworkInterface {'address' if is_ipv4(name) else 'name'}={quoteattr(name)}/>" for name in names
+        f"<NetworkInterface address={quoteattr(name)}/>" if is_ipv4(name)
+        else f"<NetworkInterface name={quoteattr(loopback if name == 'lo' else name)}/>"
+        for name in names
     )
     # With Cyclone's defaults the pings to silent ports stop, and nodes started 3 s after the observer
     # were never seen in 90 s; with no pruning but the default interval they took 27 s; with both, 1.2 s.
-    peers = _PEERS + _NO_PRUNING + _PING if "lo" in names else ""
+    peers = _PEERS + _NO_PRUNING + _PING if "lo" in names or loopback in names else ""
     return (
         f"<CycloneDDS><Domain><General><Interfaces>{nics}</Interfaces></General>"
         "<Discovery><ParticipantIndex>none</ParticipantIndex><MaxAutoParticipantIndex>32</MaxAutoParticipantIndex>"
@@ -95,10 +99,13 @@ def pick_config(environ: Mapping[str, str]) -> str | None:
 def dds_config(interfaces: tuple[str, ...], environ: Mapping[str, str]) -> str | None:
     """Return the Cyclone config that binds the named interfaces or addresses, or the environment's choice for none.
 
-    Raise `ValueError` that names each interface or IPv4 address this host lacks, and lists the ones it has.
+    The kernel's name for the loopback interface, `lo0` on macOS, reads as `lo`. Raise `ValueError` that names each
+    interface or IPv4 address this host lacks, and lists the ones it has.
     """
     if not interfaces:
         return pick_config(environ)
+    loopback = host.loopback_name()
+    interfaces = tuple("lo" if name == loopback else name for name in interfaces)
     known = set(host.interface_names().values())
     if unknown := [name for name in interfaces if not is_ipv4(name) and name not in known]:
         raise ValueError(f"no interface {', '.join(unknown)} on this host; it has {', '.join(sorted(known))}")

@@ -86,7 +86,7 @@ per `SERVERS` row, stopped with SIGINT); `index.html` and `src/main.tsx`, the pa
 - `StatusBar.tsx`, `AddressPicker.tsx`: the header and its address picker. R41, R216, R219, R429, R430.
 - `SystemsList.tsx`: the systems list and its address form. R417 to R420.
 - `TopicTable.tsx`: the topic table. R221, R222, R1057 to R1063.
-- `SettingsPanel.tsx`, `Legend.tsx`: settings by `GROUPS`; one legend entry per drawn mark. R214, R217.
+- `SettingsPanel.tsx`, `LegendPanel.tsx`: settings by `GROUPS`; one legend entry per drawn mark. R214, R217.
 - `InspectPanel.tsx`, `PanelBlock.tsx`, `MessageBlock.tsx`, `TypeBlock.tsx`, `CallBlock.tsx`: the inspect panel. R317
   to R319, R325, R1040 to R1043, R1091, R1148. `encode.ts`, `calls.ts` (pure): R1146, R1147, R1149.
 - `DoctorPanel.tsx`: the findings list. R518 to R527, R604.
@@ -323,11 +323,15 @@ kept per type and hashes.
 - **Definitions.** `DefinitionStore.choose` tries the server's candidates, then the page's bundle, with
   `pickDefinition`: the first whose hash equals the announced one; with none, the first. The panel names the source.
 - **Parts (R1043).** With `panelType` on, an action's panel ends with `goal`, `result`, `feedback` blocks (type,
-  source, tree with closed folds; `no field` when empty). In a node's panel each `serves` and `calls` entry folds
-  `request` and `response`. The page sends `define` when a block first draws and after each reopen.
+  tree with closed folds; `no field` when empty). A part's type line holds its source as its `title`; the source
+  draws as a line under the type only while the page checks the definition or has none. In a node's panel one
+  `services` block lists the services under the labels `serves N` and `calls N` (`data-services`; a list with no
+  service draws no label), and each entry folds `request` and `response`. In a fold, the name of a part stands in a
+  64 px column beside its tree, and an open fold has a 2 px `--accent` rule down its left side. The page sends
+  `define` when a block first draws and after each reopen.
 - **Type (R1091, ADR-134).** Names 12 px `--text`, details 11 px `--text-muted` (`--text` on a lit entry), head
   13 px weight 600, type tree 11 px. A 1 px `--box-border` line tops each block. `roslurk-fact-wide` blocks (message,
-  definition, `serves`, `calls`) span the width; others use a 76 px name column. `lineParts` mutes a message line's
+  definition, `services`) span the width; others use a 76 px name column. `lineParts` mutes a message line's
   name up to its first `: `.
 - **Decode (R960).** `decode.ts` wraps `CdrReader.prototype.sequenceLength` of `@foxglove/cdr` 3.5.1 at import: a
   count over the bytes left fails with `sequence of N elements in M bytes` before allocation.
@@ -554,7 +558,8 @@ Owner check H1057 (open) covers R1057 to R1063.
   `dark`. `styles.css` holds each theme's ten tokens (`--bg` to `--hl`); `--k0` to `--k9`, `--state-*`, `--doctor-*`
   keep R42's values. Text and muted text reach 4.5:1 on `--bg` and `--box`; some process colours do not reach 3:1,
   so every card names its process in text. The status bar's tools start with an unseen `<select data-testid="theme">`
-  over a `◐` button titled `theme: VALUE`.
+  over a button titled `theme: VALUE` that shows a sun icon and the word `theme`. Under a 1068 px bar, where the
+  search field takes its smallest width, the word goes and the sun stays.
 - **Font (R1051, ADR-135).** `--font-mono` is always `ui-monospace, 'DejaVu Sans Mono', monospace` (cards, names,
   code, message body). `font` (after `theme`, group `View`, outside `VIEW_FIELDS`, `<html data-font>`) sets
   `--font-ui` (body, panels, headers) and `--font-table` (body rows): `mono` (default) mono and Inter; `inter` both
@@ -570,7 +575,7 @@ Owner check H1057 (open) covers R1057 to R1063.
 | ID | Rule | Tests |
 |---|---|---|
 | R1048 | `theme` sets the tokens and `color-scheme`; `system` follows the browser | W1048, B1048, B8, H1048 (open) |
-| R1093 | A keyboard-reachable list named `theme`, no wider than `◐`; one pick sets it | B1093 |
+| R1093 | A keyboard-reachable list named `theme` over a button with a sun and the word `theme`, the sun alone on a narrow bar; one pick sets it | B1093 |
 | R1051 | UI, table and card text use their variables; `font` never changes the card layout | W1051, B1051 |
 | R1052 | Both fonts ship as `font/woff2` with their licences | B1052, F904, F905, F906 |
 | R1053 | UI 13 px, cards 11 px, small-capital headings, one-width digits | B1053, H1053 (open, R1053 to R1056) |
@@ -579,15 +584,51 @@ Owner check H1057 (open) covers R1057 to R1063.
 
 ### Status bar
 
-One flex row, 32 px, no wrapping (R991). The selection text takes only the room left; the 16 px gap before it is a
-margin inside it. When narrow, the counts are cut first, then the doctor and subscribed texts; under 1068 px the
-search field is 60 px wide (container query). Under about 920 px the tools leave the window; open. On a demo the
-picker reads the word (unbroken) and the state reads `not a live system` with the `connecting` dot (R1078).
+One flex row, 32 px, no wrapping (R991). Left to right: `roslurk`, `Systems`, the address picker, a pill that holds
+the state and the counts (`· N nodes · N topics · N processes`), the notice, the doctor's badge, the subscribed text,
+the search field, the selection, then the tools: theme, `settings`, `fit`. The search field stands in the middle of
+the room left (auto margins) until a selection takes that room; the selection's 16 px gap is a margin inside it. When
+narrow, the counts are cut first, then the subscribed text; the badge and the buttons keep their words, but for the
+theme button, which keeps only its sun under 1068 px. The search field is 320 px wide, 180 px under a 1400 px bar and
+60 px under 1068 px (container queries). Under about 920 px the
+tools leave the window; open. On a demo the picker reads the word (unbroken) and the state reads `not a live system`
+with the `connecting` dot (R1078).
+
+- **Scan dot (R1232).** While a scan runs, `Systems` holds a 6 px `--accent` dot, `data-testid="scanning"`,
+  `aria-label="scanning"`, that blinks once a second, and stays lit under `prefers-reduced-motion`.
+- **Search key (R1233).** While the search field shows, `/` pressed outside a text field, with no Ctrl, Alt or Meta,
+  focuses it; the empty, unfocused field shows `/` at its right end (`<kbd class="roslurk-key">`).
 
 | ID | Rule | Tests |
 |---|---|---|
 | R991 | No part wraps; the counts end in an ellipsis when narrow; `fit` stays in a 960 px window | B991 |
 | R1078 | A demo's live view reads `not a live system` with the `connecting` dot and keeps R991 | B1078, H1078 (open, with R1077 and R1074) |
+| R1232 | A dot blinks on `Systems` while a scan runs, and only then | B411 |
+| R1233 | `/` focuses the search field, but not while a text field has the focus | B1230 |
+
+### Quick filters
+
+`FilterStrip.tsx` floats a toolbar (`data-testid="filters"`, `role="toolbar"`) over the canvas's top left corner, 10 px
+down and 12 px in, above React Flow (`z-index: 6`), on `--box` with a 1 px `--box-border` frame; it wraps inside the
+canvas. It shows while the canvas draws a graph. Three groups, each a muted 11 px label centred on its buttons' line:
+
+| Group | Buttons (`data-testid="filter-FIELD"`) |
+|---|---|
+| `show` | `services N`, `srv count N` (`showServices`), `actions N`, `infra N`, `doctor marks` (`doctorMarks`) |
+| `layout` | `full` and `condensed` (`view`); `process`, `ns`, `none` (`frameBy`); `flow` and `tiles` (`layout`) |
+| `panels` | `table`, `timeline`, `mini-map` (`minimap`), `legend` |
+
+A toggle is `aria-pressed` while its field is true and a click flips the field; a segment button is pressed while its
+value is the field's and a click picks it. Each writes the field through the settings panel's setter, so the URL
+keeps it. `filterCounts(snapshot, infra)` (`names.ts`) gives N: `services`, the snapshot's services but, with `infra`
+off, the infrastructure ones (both service buttons show it); `actions`, the actions with no hidden part, all with
+`infra` on; `infra`, the nodes and topics the rule hides plus the infrastructure services.
+
+| ID | Rule | Tests |
+|---|---|---|
+| R1230 | The strip's three groups draw over the canvas; each button shows and writes its field; labels sit centred on their line | B1230 |
+| R1231 | `filterCounts` counts as above | W1230, B1230 |
+| R1234 | The start zoom (R218) and `fit` place the graph in the canvas below the strip: `startZoom` takes the covered height (`filterInset()`, the strip's bottom edge) off the window's top; `fit` pads the top by it plus 16 px and each other side by React Flow's default 0.1 | W1231, B1056 |
 
 ### Timeline strip
 
@@ -913,7 +954,7 @@ with none left and no scan running, the shell.
 
 **The list (R418, R419, R420).** `data-testid="systems"`, top to bottom:
 
-1. `roslurk systems` and `Scan` / `Scan again`, disabled with a filling bar over `start.scan_seconds` while a scan
+1. `roslurk systems`, then `v` and `start.version` muted (`data-testid="version"`, R1235), and `Scan` / `Scan again`, disabled with a filling bar over `start.scan_seconds` while a scan
    runs. With `start.scan` the first show or picker open starts one (R429); else `scan is off for this serve`.
 2. `scanSentence`: `Listened S s on 233 domains and N interfaces`, `; skipped A, B`, `; probed dds:D on A, B`,
    `; probed local domains A, B on lo` (R1035).
@@ -935,7 +976,7 @@ the scan did`.
 **Header and picker (R421, R429).** The address button `data-testid="address"` opens a `combobox` field and
 `address-options` (`pickerOptions`): one option per table row (`ADDR · this shell`, `ADDR · N processes`), then the
 page's address if no row holds it. Text filters; arrows move; Enter picks or opens the typed text; Escape closes.
-During a scan it shows `picker-scanning`. `Systems` (`aria-pressed`) toggles the panel and writes `systems=1` or `systems=0`.
+During a scan `Systems` holds the scan dot (R1232). `Systems` (`aria-pressed`) toggles the panel and writes `systems=1` or `systems=0`.
 
 **Switch in place (R427, R430).** A row click, `Open` or a pick pushes the URL, closes the socket and restarts the
 graph with no selection, fold or search; settings, scan and form stay. Row and `Open` write `systems=1`; the picker
@@ -1180,6 +1221,7 @@ Other tests: B4, B5, B6, B7 (fold, focus, `infra`, status bar on the card page),
 | R429 | **Header picker.** The header shows the address as a button that opens a text field and a list whose top choices are the systems table's rows. It switches the graph in place to a picked option, or to typed text on Enter, stays usable while a scan runs, and starts the first scan when it opens | W407, B410, B411 |
 | R430 | **The panel stays.** A click on a row's address or `Open` keeps the left panel shown, also on a page that had no address | B409 |
 | R1154 | **Panel by default.** The systems list shows when the URL holds `systems=1`, hides when it holds `systems=0`, and with neither shows exactly when `start.scan` is true; the toggle writes `systems=1` or `systems=0`, so a reload keeps the choice | W405, B1154 |
+| R1235 | **Version.** The systems list's head shows `v` and `start.version`, the version of the roslurk that serves the page | F409, F410, B1235 |
 | R431 | **Open on the shell.** When a page with no `on` loads on a `serve` whose `start.address` is null, it rewrites its URL in place to `on=<start.shell>` and `systems=1` and shows the graph of `start.shell` beside the systems list | B409, B412 |
 | R432 | **Give way.** If a socket names an address on a domain held by an open hub with another key and no socket, the server stops that hub at once and opens the named address; a later socket on the start key reopens it as the start hub (ADR-067) | F420, S404, B413 |
 | R433 | **Busy wait.** If that hub has a socket, the server waits up to `BUSY_WAIT_SECONDS` for its last socket to close and opens the named address when it does, before it answers `busy` | F421, B413 |
@@ -1191,7 +1233,7 @@ Other tests: B4, B5, B6, B7 (fold, focus, `infra`, status bar on the card page),
 | R522 | **Duplicate hold.** A `duplicate` finding shows only after it has stood in every doctor message for 25 s | W504 |
 | R523 | **Marks.** While `doctorMarks` is on, each row and card title a shown finding names carries `data-doctor` with the worst severity and a bar in its colour | W505, B501, H502 |
 | R524 | **List.** While `doctorList` is on, the side column shows the findings list; a click on an entry selects its subject, and its `ignore` button adds the subject to `ignore` in the URL | W506, B502, H502 |
-| R525 | **Status bar.** While `doctorBar` is on, the status bar shows the counts of the shown findings, or `doctor: clean` | B501, B503, H502 |
+| R525 | **Status bar.** While `doctorBar` is on, the status bar shows a badge, `data-testid="doctor-bar"`, with the counts of the shown findings (`doctor: 1 error, 2 info`), or `✓ doctor`, framed and written in the colour of the worst severity, `--state-live` while clean; it is `aria-pressed` while `doctorList` is on, and a click flips `doctorList` | B501, B503, H502 |
 | R526 | **Settings and legend.** The settings hold Design's four fields in the group `Doctor`; while `doctorMarks` is on, the legend names each severity the view marks | W507, B503, H502 |
 | R527 | **Layout.** No doctor setting or message changes a card's width, a row's height or the layout | W508; W14 and C204 under 10% |
 | R603 | **Copied facts.** The page holds each fact it copies from Python once, in one block of `wire.ts` whose every line names the constant it copies: the check names (`doctor.CHECKS`), the infrastructure topics (`query.INFRA_TOPICS`), a tap's quiet time (`budget.QUIET_SECONDS`), the most topics one `watch` names (`messages.WATCH_MAX`) and the number of domains a scan reads (`address.MAX_DOMAIN` + 1). Each page text that states one reads the copy. One fast test reads both sides and fails when a copy differs (ADR-080) | F603 |
@@ -1231,8 +1273,8 @@ Open owner checks: H2, H3, H201, H202, H301, H302, H303 (optional), H304, H401, 
 | Level | Ids | Runs with |
 |---|---|---|
 | Fast Python | F15 to F21, F308 to F314, F317 to F322, F410 to F417, F518, F603, F807 to F809, F823, F1030 to F1035, F1121, F1145, F1200, F1201 | `pixi run test` |
-| Web unit | W1, W13, W14, W16, W17, W21; W201 to W229, C203, C204, C209, C210; W301 to W314; W401 to W407; W501 to W508; W601 to W615; W813 to W823; W1020 to W1023; W1122, W1123, W1130; W1146 to W1149; W1200 to W1206 | `pixi run web-test` |
-| Browser | B1 to B9, C3, C4; B201 to B214, C201, C202, C205 to C208, C211; B301 to B308, C304, C305; B401 to B411; B501 to B504; B801 to B804; B951, B952; B1020, B1021; B1123, B1124; B1148; B1200, B1201 | `pixi run e2e` |
+| Web unit | W1, W13, W14, W16, W17, W21; W201 to W229, C203, C204, C209, C210; W301 to W314; W401 to W407; W501 to W508; W601 to W615; W813 to W823; W1020 to W1023; W1122, W1123, W1130; W1146 to W1149; W1200 to W1206; W1230, W1231 | `pixi run web-test` |
+| Browser | B1 to B9, C3, C4; B201 to B214, C201, C202, C205 to C208, C211; B301 to B308, C304, C305; B401 to B411; B501 to B504; B801 to B804; B951, B952; B1020, B1021; B1123, B1124; B1148; B1200, B1201; B1230, B1235 | `pixi run e2e` |
 | Slow, bench domain 71 | S7; S304, S305, S308, S309, C301, C303; S403 (port 8795), C401, C402; S502; S802, C802; S1121 (Zenoh bench); S1142; S1202 (domain 73) | `pixi run -e bench test-slow` |
 | Owner, open | H2, H3, H201, H202; H301, H302, H303 (optional); H401, H402, H403 (optional); H502; H1102, H1113, H1114, H1121, H1140, H1200 | by hand; the builder never marks one passed |
 

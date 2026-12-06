@@ -12,12 +12,11 @@ import { pickerOptions, type SystemRow } from './systems'
 type PickerProps = {
   current: string // the address the page shows
   rows: SystemRow[] // the systems table's rows: the shell row and the last scan's rows
-  scanning: boolean
   onPick: (address: string) => void
   onOpen: () => void // the pop-up opened: the page starts its first scan
 }
 
-export function AddressPicker({ current, rows, scanning, onPick, onOpen }: PickerProps) {
+export function AddressPicker({ current, rows, onPick, onOpen }: PickerProps) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [active, setActive] = useState(-1) // the option that Enter picks; -1 for none
@@ -121,7 +120,6 @@ export function AddressPicker({ current, rows, scanning, onPick, onOpen }: Picke
           </ul>
         </span>
       )}
-      {scanning && <span className="roslurk-muted" data-testid="picker-scanning">scanning</span>}
     </span>
   )
 }

@@ -140,10 +140,12 @@ function ServiceFold({ item, settings }: { item: ServiceItem; settings: Settings
   )
 }
 
-function Services({ name, items, settings }: { name: string; items: ServiceItem[]; settings: Settings }) {
+/** Draw the services a node serves or calls under `name` and their count; nothing for a node with none. */
+function ServiceList({ name, items, settings }: { name: string; items: ServiceItem[]; settings: Settings }) {
   if (items.length === 0) return null
   return (
-    <Block name={name} wide>
+    <>
+      <div className="roslurk-muted roslurk-fact-sub" data-services={name}>{name} {items.length}</div>
       {items.map((item) =>
         settings.panelType ? (
           <ServiceFold key={item.name} item={item} settings={settings} />
@@ -153,6 +155,16 @@ function Services({ name, items, settings }: { name: string; items: ServiceItem[
           </div>
         ),
       )}
+    </>
+  )
+}
+
+function Services({ serves, calls, settings }: { serves: ServiceItem[]; calls: ServiceItem[]; settings: Settings }) {
+  if (serves.length + calls.length === 0) return null
+  return (
+    <Block name="services" wide>
+      <ServiceList name="serves" items={serves} settings={settings} />
+      <ServiceList name="calls" items={calls} settings={settings} />
     </Block>
   )
 }
@@ -195,8 +207,7 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Topics name="subscribes" items={facts.subscribes} />
           {facts.services !== null && (
             <>
-              <Services name="serves" items={facts.services.serves} settings={settings} />
-              <Services name="calls" items={facts.services.calls} settings={settings} />
+              <Services serves={facts.services.serves} calls={facts.services.calls} settings={settings} />
               <Actions name="action server" items={facts.services.actionsServed} />
               <Actions name="action client" items={facts.services.actionsCalled} />
             </>

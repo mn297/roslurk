@@ -43,10 +43,11 @@ type DefinitionProps = {
   hash: string | null
   unread: string | null // why no message checks the definition; null when one does
   open: boolean // whether the nested types start unfolded
+  tucked: boolean // whether a found definition names its source in the type line's tooltip, not on a line of its own
 }
 
 /** Draw one type's tree under `name`, with where its definition came from. */
-function Definition({ name, type, hash, unread, open }: DefinitionProps) {
+function Definition({ name, type, hash, unread, open, tucked }: DefinitionProps) {
   const { definitions: store } = useStores()
   const key = useSyncExternalStore(store.subscribe, () => store.keyOf(type, hash))
   useEffect(() => {
@@ -63,11 +64,13 @@ function Definition({ name, type, hash, unread, open }: DefinitionProps) {
     const check = unread !== null ? `not checked: ${unread}` : checkText(choice.pick, type, choice.announced)
     head = choice.announced ? from : `${from} · ${check}`
   }
+  // A missing definition and a running check stay on a line: a tooltip would hide why the tree is empty.
+  const inTitle = tucked && definitions !== null
   return (
     <Block name={name} wide>
       <div data-testid="type-tree" className="roslurk-type-tree">
-        <div><code>{type}</code></div>
-        <div className={choice !== null && choice.pick.definitions === null ? 'roslurk-warn' : 'roslurk-muted'}>{head}</div>
+        <div title={inTitle ? head : undefined}><code>{type}</code></div>
+        {!inTitle && <div className={choice !== null && choice.pick.definitions === null ? 'roslurk-warn' : 'roslurk-muted'}>{head}</div>}
         {tree !== null && <TypeLines lines={tree.children} open={open} />}
         {tree?.children.length === 0 && <div className="roslurk-type-line roslurk-muted">no field</div>}
       </div>
@@ -90,12 +93,14 @@ export function TypeBlock({ topic, rosType }: { topic: string; rosType: string }
       hash={newest?.header.type_hash ?? null}
       unread={newest === undefined ? 'no message yet' : null}
       open
+      tucked={false}
     />
   )
 }
 
 /**
- * Ask the server for a service or action type, and show each of its parts as a tree of its fields.
+ * Ask the server for a service or action type, and show each of its parts as a tree of its fields, the source of each
+ * definition in its type line's tooltip.
  *
  * Nested types start folded: the goal of `moveit_msgs/action/MoveGroup` would push its result off the panel.
  */
@@ -105,7 +110,7 @@ export function PartBlocks({ rosType }: { rosType: string }) {
   return (
     <>
       {partTypes(rosType).map(({ name, type }) => (
-        <Definition key={type} name={name} type={type} hash={null} unread="no message read" open={false} />
+        <Definition key={type} name={name} type={type} hash={null} unread="no message read" open={false} tucked />
       ))}
     </>
   )

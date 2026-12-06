@@ -108,6 +108,7 @@ export function SystemsList({ start, scanning, rows, width, onOpen }: ListProps)
     <div className="roslurk-systems" data-testid="systems" style={{ width }}>
       <div className="roslurk-systems-head">
         <strong>roslurk systems</strong>
+        <span className="roslurk-muted" data-testid="version">v{start.version}</span>
         {start.scan ? (
           <button type="button" className="roslurk-button" data-testid="scan-button" disabled={running} onClick={runScan}>
             {scan === null && failed === null ? 'Scan' : 'Scan again'}

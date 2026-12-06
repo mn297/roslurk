@@ -24,8 +24,8 @@ from roslurk.feed import HISTORY_COUNT, Follower, read_recording, recording_line
 from roslurk.follow import batches, settle, wait_for
 from roslurk.labels import plural, source_label
 from roslurk.messages import (
-    Budget, CheckName, Interface, Start, ascii_json, changes_json, doctor_json, graph_json, paths_json, scan_json,
-    selection_json, summary_json,
+    Budget, CheckName, Interface, Start, ascii_json, changes_json, doctor_json, graph_json, installed_version,
+    paths_json, scan_json, selection_json, summary_json,
 )
 from roslurk.model import RawGraph, Snapshot, from_wire, to_wire
 from roslurk.observer import Observer
@@ -125,14 +125,7 @@ class _Version(argparse.Action):
 
     def __call__(self, parser: argparse.ArgumentParser, namespace: argparse.Namespace, values: object,
                  option_string: str | None = None) -> None:
-        # Loading importlib.metadata takes 22 ms, half as long as every other import of this module together.
-        from importlib import metadata
-
-        try:
-            version = metadata.version("roslurk")
-        except metadata.PackageNotFoundError:
-            version = "unknown"  # A source tree on PYTHONPATH has no installed distribution to ask.
-        say(f"roslurk {version}")
+        say(f"roslurk {installed_version()}")
         parser.exit(0)
 
 

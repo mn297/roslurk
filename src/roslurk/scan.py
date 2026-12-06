@@ -19,6 +19,7 @@ import queue
 import selectors
 import socket
 import struct
+import sys
 import threading
 import time
 from collections import Counter
@@ -233,6 +234,9 @@ def listen(seconds: float, joined: Callable[[tuple[str, ...], tuple[str, ...]], 
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             # Local DDS processes bind the same port; SO_REUSEADDR lets each socket get a copy of each packet.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if sys.platform == "darwin":
+                # macOS shares a UDP port only among sockets that all set SO_REUSEPORT, as Cyclone's do there.
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_PKTINFO, 1)
             try:
                 sock.bind(("", spdp.spdp_port(domain)))

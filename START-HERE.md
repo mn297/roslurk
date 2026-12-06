@@ -40,7 +40,7 @@ test-first, owner checks, then marked done in `tasks/plan.md` and here. They run
 | `early-rows` | built, owner checks open | the systems list fills while the scan runs |
 | `zenoh` | built, owner checks open | read an rmw_zenoh system, such as `zenoh:80` |
 | `service-call` | built, owner checks open | call a service by hand from the page |
-| `goals` | in work | click an action: its live goals, their status and duration, and each message's age |
+| `goals` | built, owner checks open | click an action: its live goals, their status and duration, and each message's age |
 
 ## What comes next
 

@@ -28,7 +28,8 @@ export function loadScan(name: 'scan_networks.json' | 'scan_zenoh.json' = 'scan_
 /** A `start` message as `GET /api/start` returns it: no address open, the shell on `dds:0`, three interfaces. */
 export const START: StartMessage = JSON.parse(
   '{"type":"start","schema":1,"address":null,"shell":"dds:0","interfaces":[{"name":"eno1","physical":true},' +
-    '{"name":"lo","physical":false},{"name":"docker0","physical":false}],"scan":true,"scan_seconds":10}',
+    '{"name":"lo","physical":false},{"name":"docker0","physical":false}],"scan":true,"scan_seconds":10,' +
+    '"version":"0.4.0"}',
 )
 
 /** Read one of the nine CDR samples the inspect spike saved, such as `chatter-0.cdr`, with its encapsulation header. */

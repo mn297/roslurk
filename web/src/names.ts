@@ -30,3 +30,18 @@ export function visibleCounts(snapshot: Snapshot, showInfrastructure: boolean) {
     topics: snapshot.topics.filter((topic) => showInfrastructure || !isInfraTopic(topic.name)).length,
   }
 }
+
+/**
+ * Count what the quick filters would show: the services and actions the infrastructure rule lets through, and the
+ * nodes, topics and services it hides.
+ */
+export function filterCounts(snapshot: Snapshot, showInfrastructure: boolean) {
+  const all = visibleCounts(snapshot, true)
+  const kept = visibleCounts(snapshot, false)
+  const hiddenServices = snapshot.services.filter((service) => isInfraService(service.name)).length
+  return {
+    services: snapshot.services.length - (showInfrastructure ? 0 : hiddenServices),
+    actions: snapshot.actions.filter((action) => showInfrastructure || !hasHiddenSegment(action.name)).length,
+    infra: all.nodes - kept.nodes + all.topics - kept.topics + hiddenServices,
+  }
+}

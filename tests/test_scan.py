@@ -719,3 +719,35 @@ def test_f1028_a_scan_that_ends_early_stops_its_probes_and_an_error_of_on_partia
     with pytest.raises(BrokenPipeError, match="the reader left"):
         scan_module.scan(0, on_partial=broken_pipe, partial_every=0)
     assert not [t for t in threading.enumerate() if t.name == "roslurk-scan-report"]
+
+
+def test_f1236_the_loopback_interface_is_lo_on_every_host(monkeypatch):
+    from roslurk import host
+
+    monkeypatch.setattr(host.socket, "if_nameindex", lambda: [(1, "lo0"), (2, "en0")])
+    monkeypatch.setattr(host.sys, "platform", "darwin")
+    assert (host.loopback_name(), host.interface_names()) == ("lo0", {1: "lo", 2: "en0"})
+    monkeypatch.setattr(host.sys, "platform", "linux")
+    assert (host.loopback_name(), host.interface_names()) == ("lo", {1: "lo0", 2: "en0"})
+
+
+def test_f1239_a_dds_process_binds_its_port_while_the_scan_listens(monkeypatch):
+    import socket
+    import sys
+
+    from roslurk import host, scan
+
+    monkeypatch.setattr(host, "interface_names", lambda: {})
+    bound = []
+
+    def joined(interfaces, skipped):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+            other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if sys.platform == "darwin":
+                other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            other.bind(("", 7400 + 250 * 71))
+            bound.append(other.getsockname()[1])
+
+    assert list(scan.listen(0, joined, {})) == []
+    assert bound == [7400 + 250 * 71]
+

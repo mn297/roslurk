@@ -304,7 +304,9 @@ test('B1040 an action shows its goal, result and feedback, a service its request
   const trees = panel.getByTestId('type-tree')
   await expect(panel).toHaveAttribute('data-panel', 'action')
   await expect(trees).toHaveCount(3)
-  await expect(trees.nth(0)).toContainText("from roslurk's built-in set (Humble)")
+  // A part names its source in the tooltip of its type line, not on a line of its own.
+  await expect(trees.nth(0).locator('[title]')).toHaveAttribute('title', /^from roslurk's built-in set \(Humble\)/)
+  await expect(trees.nth(0)).not.toContainText('built-in set')
   await expect(trees.nth(0).locator('[data-field="request"]')).toContainText('moveit_msgs/msg/MotionPlanRequest')
   await expect(trees.nth(0).locator('[data-field="request.group_name"]')).toBeHidden()
   await expect(trees.nth(2)).toBeInViewport()
@@ -315,14 +317,22 @@ test('B1040 an action shows its goal, result and feedback, a service its request
   await clickCard(page, 'node:/arm/move_group')
   await expect(panel).toHaveAttribute('data-panel', 'node')
   await expect(trees).toHaveCount(0)
-  // The serves block is as wide as the panel before a service opens, so opening one does not change its shape (R1091).
+  // One services block lists what the node serves under a label with the count; a node that calls none has no calls label.
+  await expect(panel.locator('[data-services]')).toHaveText(['serves 2'])
+  // The services block is as wide as the panel before a service opens, so opening one does not change its shape (R1091).
   const serves = panel.locator('.roslurk-fact', { has: page.locator('details[data-service="/get_ik"]') }) // not its call block
+  await expect(serves.locator('> .roslurk-fact-key')).toHaveText('services')
   const shape = async () => ({ display: await serves.evaluate((el) => getComputedStyle(el).display), box: await panel.locator('[data-service="/get_ik"] > summary').boundingBox() })
   const closed = await shape()
   expect(closed.display).toBe('block')
   await panel.locator('[data-service="/get_ik"] > summary').click()
   await expect(trees).toHaveCount(2)
   expect(await shape()).toEqual(closed)
+  // An open service has a rule down its left side, and the name of a part stands beside its tree.
+  const fold = panel.locator('details[data-service="/get_ik"]') // not its call block
+  expect(await fold.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('2px')
+  const part = fold.locator('> .roslurk-fact').first()
+  expect((await part.locator('> .roslurk-fact-key').boundingBox())!.y).toBe((await part.locator('> .roslurk-fact-value').boundingBox())!.y)
   await expect(trees.nth(0).locator('[data-field="ik_request"]')).toContainText('moveit_msgs/msg/PositionIKRequest')
   await expect(trees.nth(1).locator('[data-field="solution"]')).toContainText('moveit_msgs/msg/RobotState')
   await page.screenshot({ path: shot('inspect', 'service-parts-light') })

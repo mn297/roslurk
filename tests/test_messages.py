@@ -114,7 +114,8 @@ def test_f305_server_messages(fixtures_dir):
 
 START_EXAMPLE = (
     '{"type":"start","schema":1,"address":null,"shell":"dds:0","interfaces":[{"name":"eno1","physical":true},'
-    '{"name":"lo","physical":false},{"name":"docker0","physical":false}],"scan":true,"scan_seconds":10}'
+    '{"name":"lo","physical":false},{"name":"docker0","physical":false}],"scan":true,"scan_seconds":10,'
+    '"version":"0.4.0"}'
 )
 REFUSED_EXAMPLE = (
     '{"type":"refused","schema":1,"address":"0:lo","reason":"busy","held_by":"dds:0:eno1",'
@@ -126,7 +127,7 @@ def test_f409_start_and_refused_messages():
     from roslurk.messages import Interface, Refused, Start, refused_json, start_json
 
     interfaces = (Interface("eno1", True), Interface("lo", False), Interface("docker0", False))
-    assert start_json(Start(None, "dds:0", interfaces, True, 10)) == START_EXAMPLE
+    assert start_json(Start(None, "dds:0", interfaces, True, 10, "0.4.0")) == START_EXAMPLE
     busy = Refused("0:lo", "busy", "dds:0:eno1", "domain 0 is open as dds:0:eno1 in another page")
     assert refused_json(busy) == REFUSED_EXAMPLE
     long = json.loads(refused_json(Refused("x" * 300, "bad_address", None, "bad address")))

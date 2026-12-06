@@ -179,7 +179,8 @@ warning. A lock serializes it.
 entry (`is_ipv4`, R435 of [SPEC-scan.md](SPEC-scan.md)), quoted by `quoteattr`; `<Discovery>` with
 `<ParticipantIndex>none</ParticipantIndex><MaxAutoParticipantIndex>32</MaxAutoParticipantIndex>`; with `lo`, also
 `<Peers><Peer Address="localhost"/></Peers><InitialLocatorPruneDelay>inf</InitialLocatorPruneDelay><SPDPInterval>1 s</SPDPInterval>`.
-`LOCALHOST_XML` is `interface_config(["lo"])`. `RANGE_XML` binds no interface, sets `AllowMulticast` `false`, and has
+The entry `lo` is this host's loopback interface, written with `host.loopback_name()`: `lo0` on macOS (R1236,
+R1237 of [SPEC-scan.md](SPEC-scan.md)). `LOCALHOST_XML` is `interface_config(["lo"])`. `RANGE_XML` binds no interface, sets `AllowMulticast` `false`, and has
 the same `<Discovery>` as `LOCALHOST_XML`. Callers: `cli.dds_config`, `serve`, `scan.probe` (R132 of
 [SPEC-scan.md](SPEC-scan.md)).
 

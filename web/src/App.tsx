@@ -16,12 +16,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { CardCanvas } from './CardCanvas'
 import { ColourRegistry, VIEW_FIELDS, buildCards, type CardView } from './cards'
 import { DoctorPanel } from './DoctorPanel'
+import { FilterStrip } from './FilterStrip'
 import { askedTopic, panelFacts } from './facts'
 import { InspectPanel, PANEL_PX } from './InspectPanel'
-import { Legend } from './Legend'
+import { Legend } from './LegendPanel'
 import { legendEntries } from './legend'
 import { LightStore, searchSet } from './lights'
-import { sourceLabel, visibleCounts } from './names'
+import { filterCounts, sourceLabel, visibleCounts } from './names'
 import { OrderRegistry } from './order'
 import type { CardLayout, Rect } from './cardLayout'
 import { PANELS } from './panels'
@@ -251,7 +252,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const timeline = useTimeline(session, settings, view, snapshot)
   const found = useMemo(() => (view !== null && settings.search ? searchSet(view, search) : NOTHING), [view, settings.search, search])
   const legend = useMemo(() => (view !== null && settings.legend ? legendEntries(view, viewSettings) : []), [view, viewSettings, settings.legend])
-  const onLegend = useCallback((on: boolean) => onSettings({ legend: on }), [onSettings])
+  const onDoctorList = useCallback((on: boolean) => onSettings({ doctorList: on }), [onSettings])
   const onSort = useCallback(
     (sort: Settings['tableSort'], dir: Settings['tableDir']) => onSettings({ tableSort: sort, tableDir: dir }), [onSettings])
   // A link with the filter gives the same rows, so each change rewrites the URL in place, with no history entry.
@@ -295,6 +296,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const source = drawn ? sourceLabel(drawn.source) : null
   const address = on ?? start?.address ?? source
   const counts = drawn && { ...visibleCounts(drawn, settings.infra), processes: drawn.participants.length }
+  const shownCounts = useMemo(() => (drawn ? filterCounts(drawn, settings.infra) : null), [drawn, settings.infra])
   const bare = counts !== null && counts.nodes === 0 && counts.topics === 0 && past === null
   const known = refused !== null || counts !== null
   const empty = refused !== null || bare
@@ -345,6 +347,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
           <CardCanvas view={view!} seq={drawn.seq} density={settings.density} layout={settings.layout} lineShape={settings.lineShape}
             minimap={settings.minimap ? settings.minimapCorner : null} minimapSize={settings.minimapSize}
             onToggle={onToggle} onSelect={setSelected} onWindow={onWindow} />
+          <FilterStrip settings={settings} counts={shownCounts!} onChange={onSettings} />
         </div>
         {settings.timelineSide === 'bottom' && strip}
         {settings.table && (
@@ -372,9 +375,9 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
             selection={selection}
             settingsOpen={settingsOpen}
             onSettingsOpen={setSettingsOpen}
-            legend={settings.legend}
-            onLegend={onLegend}
             doctor={settings.doctorBar}
+            doctorList={settings.doctorList}
+            onDoctorList={onDoctorList}
             search={settings.search ? search : null}
             onSearch={setSearch}
             theme={settings.theme}

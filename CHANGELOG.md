@@ -2,6 +2,19 @@
 
 Each release of roslurk, the newest first.
 
+## 0.4.1 (2026-12-06)
+
+- **Runs on a Mac.** `roslurk serve`, `scan` and the other commands run on macOS. The scan stopped there with
+  `no interface lo on this host`: macOS calls its loopback interface `lo0`, and an address's `lo` now binds it. The
+  scan's own probe no longer fails to bind the port its listener holds. On a Mac the scan finds the systems on that
+  Mac and hears multicast on one interface only; name a robot's address yourself, such as `--on 0:en0`.
+- **Quick filters.** A strip over the graph's top left corner shows and hides parts of the graph, sets the layout and
+  opens the panels, each with a count of what it would draw. `Systems` holds a blinking dot while a scan runs, and `/`
+  focuses the search field.
+- The systems list's head shows the version of the roslurk that serves the page, such as `v0.4.1`.
+- The theme button shows a sun and the word `theme`, and only the sun when the bar is narrow.
+- A checkout runs with pixi on a Mac with Apple silicon, and the page builds there.
+
 ## 0.4.0 (2026-12-05)
 
 - **One command, the whole network.** The README and the package page now open with `uvx roslurk serve`: one line,
