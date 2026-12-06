@@ -10,11 +10,11 @@ import {
 import { DEFAULTS, type Settings } from './settings'
 import { build, cardSnapshot, clone, loadSnapshot, settingsWith } from './testFixtures'
 import { OrderRegistry } from './order'
-import { isDoctor, type DoctorMessage, type Endpoint, type Finding, type RateEntry, type Snapshot } from './wire'
+import { CHECKS, isDoctor, type DoctorMessage, type Endpoint, type Finding, type RateEntry, type Snapshot } from './wire'
 
 // The message of SPEC-doctor's example, as `roslurk doctor --json` prints it for scenario_doctor.json.
 const EXAMPLE =
-  '{"type":"doctor","schema":1,"source":{"transport":"fake","domain":null},"checks":["reliability","durability","types","duplicate","unclaimed","near-name"],"counts":{"error":1,"warning":0,"info":1},"hidden":0,"findings":[{"check":"types","severity":"error","subject":"/scan","related":[],"writers":["010f0000000000000000000000000103"],"readers":["010f0000000000020000000000000104","010f0000000000040000000000000104"],"participants":[],"detail":"sensor_msgs/msg/LaserScan /robot/lidar -> /robot/slam; sensor_msgs/msg/PointCloud2 - -> /robot/old_slam"},{"check":"near-name","severity":"info","subject":"/joint_state","related":["/joint_states"],"writers":["010f0000000000050000000000000103"],"readers":["010f0000000000060000000000000104"],"participants":[],"detail":"no writer; written: /joint_states (one edit apart)"}]}'
+  '{"type":"doctor","schema":1,"source":{"transport":"fake","domain":null},"checks":["reliability","durability","types","duplicate","no-server","unclaimed","near-name"],"counts":{"error":1,"warning":0,"info":1},"hidden":0,"findings":[{"check":"types","severity":"error","subject":"/scan","related":[],"writers":["010f0000000000000000000000000103"],"readers":["010f0000000000020000000000000104","010f0000000000040000000000000104"],"participants":[],"detail":"sensor_msgs/msg/LaserScan /robot/lidar -> /robot/slam; sensor_msgs/msg/PointCloud2 - -> /robot/old_slam"},{"check":"near-name","severity":"info","subject":"/joint_state","related":["/joint_states"],"writers":["010f0000000000050000000000000103"],"readers":["010f0000000000060000000000000104"],"participants":[],"detail":"no writer; written: /joint_states (one edit apart)"}]}'
 
 const SEVERITY: Record<string, Finding['severity']> = {
   reliability: 'error', durability: 'error', types: 'error', duplicate: 'warning', unclaimed: 'info', 'near-name': 'info',
@@ -74,15 +74,15 @@ test('W501 the store keeps the latest doctor message and tells its readers', () 
 
 test('W502 doctorFilters reads check, skip and ignore; an unknown check name stays and skip wins', () => {
   const ran = ['reliability', 'durability', 'types', 'duplicate', 'unclaimed', 'near-name', 'dead-end']
-  const defaults = ['reliability', 'durability', 'types', 'duplicate', 'unclaimed', 'near-name', 'silent']
+  const defaults = ['reliability', 'durability', 'types', 'duplicate', 'unclaimed', 'near-name', 'silent', 'slow']
   expect(doctorFilters('')).toEqual({ check: [], skip: [], ignore: [] })
   expect(checksOn(ran, doctorFilters(''))).toEqual(defaults)
-  expect(checksOn(ran, doctorFilters('?check=dead-end'))).toEqual([...defaults.slice(0, 6), 'dead-end', 'silent'])
+  expect(checksOn(ran, doctorFilters('?check=dead-end'))).toEqual([...defaults.slice(0, 6), 'dead-end', 'silent', 'slow'])
   expect(checksOn(ran, doctorFilters('?skip=unclaimed,nosuch'))).toEqual(defaults.filter((c) => c !== 'unclaimed'))
   expect(doctorFilters('?check=nosuch&skip=other').check).toEqual(['nosuch'])
   expect(doctorFilters('?check=nosuch&skip=other').skip).toEqual(['other'])
   expect(checksOn(ran, doctorFilters('?check=nosuch'))).toEqual([...defaults, 'nosuch'])
-  expect(checksOn(ran, doctorFilters('?check=dead-end&skip=dead-end,silent'))).toEqual(defaults.slice(0, 6))
+  expect(checksOn(ran, doctorFilters('?check=dead-end&skip=dead-end,silent'))).toEqual([...defaults.slice(0, 6), 'slow'])
   expect(doctorFilters('?ignore=/joint_states,,joint').ignore).toEqual(['/joint_states', 'joint']) // an empty item is dropped
   expect(doctorFilters('?ignore=/a&ignore=/b').ignore).toEqual(['/a', '/b'])
 })
@@ -346,6 +346,7 @@ test('W603 subjectKind reads duplicate as a node and the other checks the page k
   expect(subjectKind(finding('duplicate', '/joint_states'), s)).toBe('node') // a known check keeps its kind
   expect(subjectKind(finding('near-name', '/viz'), s)).toBe('topic')
   expect(subjectKind(finding('silent', '/nowhere'), null)).toBe('topic')
+  expect(subjectKind(finding('slow', '/move_action'), s)).toBeNull() // its subject is an action
   expect(subjectKind(novel('/joint_states'), s)).toBe('topic')
   expect(subjectKind(novel('/viz'), s)).toBe('node')
   expect(subjectKind(novel('/nowhere'), s)).toBeNull()
@@ -359,6 +360,7 @@ test('W603 subjectKind reads duplicate as a node and the other checks the page k
   expect(findingTarget(finding('types', '/scan'), 'topic')).toBe('link:topic:/scan')
   expect(findingTarget(novel('/viz'), 'node')).toBe('node:/viz')
   expect(findingTarget(novel('/nowhere'), null)).toBeNull()
+  expect(findingTarget(finding('slow', '/move_action'), null)).toBe('link:action:/move_action')
 })
 
 test('W604 markedIds marks the endpoint rows of a new check and the rows or the card title its subject names', () => {
@@ -404,4 +406,26 @@ test('W1059 topicSeverities maps each topic a shown finding names to its severit
   store.setInput({ view: build(), snapshot: cardSnapshot(), filters: doctorFilters(''), settings: settingsWith({ doctorMarks: false }) })
   expect(store.view()!.topics.get('/scan')).toEqual(['error']) // the map holds while the marks are off
   store.stop()
+})
+
+test('W1151 a no-server finding marks the card of each client and selects the first; its subject is no topic and no node', () => {
+  const snapshot = cardSnapshot()
+  const view = buildCards(snapshot, DEFAULTS, new Set(), new OrderRegistry(), new ColourRegistry())
+  const unserved: Finding = {
+    check: 'no-server', severity: 'warning', subject: '/markers/get', related: ['/ctrl/broadcaster', '/viz'],
+    writers: [], readers: [], participants: [], detail: 'service with no server; clients: /ctrl/broadcaster, /viz',
+  }
+  // A service may share its name with a topic; the check still names no topic row.
+  expect(subjectKind({ ...unserved, subject: '/joint_states' }, snapshot)).toBeNull()
+  expect(subjectKind(unserved, snapshot)).toBeNull()
+  expect(findingTarget(unserved, null)).toBe('node:/ctrl/broadcaster')
+  expect(Object.fromEntries(markedIds(view, snapshot, [unserved]))).toEqual({
+    'node:/ctrl/broadcaster': 'warning', 'node:/viz': 'warning',
+  })
+  const shown = shownFindings(
+    { ...message([unserved]), checks: [...CHECKS] }, [], doctorFilters(''), settingsWith(), new Set(), snapshot)
+  expect(shown).toEqual([unserved])
+  expect(shownFindings(
+    { ...message([unserved]), checks: [...CHECKS] }, [], doctorFilters('?ignore=/viz'), settingsWith(), new Set(), snapshot,
+  )).toEqual([])
 })

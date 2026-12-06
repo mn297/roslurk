@@ -4,10 +4,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from roslurk.calls import Reply
 from roslurk.model import RawGraph, Source
 
-__all__ = ["LARGE_DEPTH", "LARGE_TYPES", "Observer", "Source", "TAP_DEPTH", "TAP_SECONDS", "TapReport", "TapSpec",
-           "TapState", "TopicTaps"]
+__all__ = ["LARGE_DEPTH", "LARGE_TYPES", "Observer", "ServiceCalls", "Source", "TAP_DEPTH", "TAP_SECONDS", "TapReport",
+           "TapSpec", "TapState", "TopicTaps"]
 
 # Types whose samples run to megabytes: a camera frame of 640 x 480 rgb8 is 921 652 bytes.
 LARGE_TYPES = frozenset({
@@ -39,13 +40,14 @@ class Observer(Protocol):
 
 @dataclass(frozen=True)
 class TapSpec:
-    """What a caller asks one tap to read: the topic's ROS type, and whether a page selected the topic.
+    """What a caller asks one tap to read: the topic's ROS type, whether a page selected it, and whether it is latched.
 
-    The DDS observer reopens a tap when `ros_type` changes, and keeps it when only `selected` does.
+    An observer reopens a tap when `ros_type` or `latched` changes, and keeps it when only `selected` does.
     """
 
     ros_type: str
     selected: bool = False  # True for a page's selected topic, False for a topic only in a canvas window
+    latched: bool = False  # True for an action's status topic: the tap is reliable and gets the writer's stored array
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,9 @@ class TapReport:
 
     at: float  # monotonic seconds
     taps: Mapping[str, TapState] = field(default_factory=dict)  # by ROS topic name
-    newest: Mapping[str, tuple[int, bytes]] = field(default_factory=dict)  # topic -> (received count, bytes)
+    # topic -> (received count, bytes, sent, seen): `sent` is the writer's clock when it wrote the sample, s since
+    # 1970, or None when the transport gives none; `seen` is roslurk's clock when the tap took it
+    newest: Mapping[str, tuple[int, bytes, float | None, float]] = field(default_factory=dict)
     # ROS type -> the `.msg` texts of the type its writer announces, the type and each nested type, sorted by name
     definitions: Mapping[str, tuple[tuple[str, str], ...]] = field(default_factory=dict)
 
@@ -78,3 +82,13 @@ class TopicTaps(Protocol):
     def set_taps(self, wanted: Mapping[str, TapSpec]) -> None: ...  # ROS topic -> its spec, the whole set each time
 
     def tap_report(self) -> TapReport: ...
+
+
+class ServiceCalls(Protocol):
+    """An observer that also sends one request to a service when a user asks, and waits for its reply.
+
+    `request` is CDR with its 4-byte encapsulation header and `form` what `calls.call_form` picked. `call` blocks its
+    caller for up to `seconds` and raises `calls.CallFailed` with a text for the user when no reply comes.
+    """
+
+    def call(self, service: str, ros_type: str, request: bytes, form: str, seconds: float) -> Reply: ...

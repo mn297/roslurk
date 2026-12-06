@@ -250,7 +250,7 @@ LABEL_NAMES = 5  # link names that one arrow of `mermaid_text` lists before it c
 
 
 def _link_name(link: Link) -> str:
-    return f"action {link.name}" if link.kind == "action" else link.name
+    return link.name if link.kind == "topic" else f"{link.kind} {link.name}"
 
 
 def _hops(hops: int | None) -> str:
@@ -284,13 +284,19 @@ def graph_text(walk: Walk, label: str, pattern: str | None) -> str:
     return lines_text(lines)
 
 
+_ARROWS = {"topic": "-->", "action": "-.->", "service": "--o"}  # the Mermaid arrow of each kind of link
+
+
 def mermaid_label(text: str) -> str:
     """Write a name for a quoted Mermaid label: `#` as `#35;`, then `"` as `#quot;`, Mermaid's entity codes."""
     return text.replace("#", "#35;").replace('"', "#quot;")
 
 
 def mermaid_text(walk: Walk) -> str:
-    """Write the walk as a Mermaid flowchart, one arrow per pair of nodes and kind of link, dotted for actions."""
+    """Write the walk as a Mermaid flowchart, one arrow per pair of nodes and kind of link.
+
+    An action's arrow is dotted, and a service's line ends in a circle.
+    """
     ids = {node.id: f"n{i}" for i, node in enumerate(walk.nodes)}
     names: dict[tuple[str, str, str], list[str]] = {}
     for step in walk.steps:
@@ -300,7 +306,7 @@ def mermaid_text(walk: Walk) -> str:
         label = "<br/>".join(map(mermaid_label, sorted(found)[:LABEL_NAMES]))
         if len(found) > LABEL_NAMES:
             label += f"<br/>+{len(found) - LABEL_NAMES} more"
-        arrow = "-.->" if kind == "action" else "-->"
+        arrow = _ARROWS[kind]
         lines.append(f'  {ids[source]} {arrow}|"{label}"| {ids[target]}')
     return lines_text(lines)
 

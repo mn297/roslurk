@@ -10,7 +10,8 @@ topics on its socket: its selected topic (`inspect`) and the topics in its canva
 (`watch`). The server taps those topics inside the rate budget, sends
 each naming page its rates once per second, the definitions of its selected topic's type once,
 and at most 10 samples per second of that topic. It answers a `define` of a service or action type
-of the graph with the definitions of its parts. Every other inbound frame is dropped.
+of the graph with the definitions of its parts, and a `call` with the reply of the service it names, which it
+calls once. Every other inbound frame is dropped.
 """
 
 import asyncio
@@ -18,6 +19,7 @@ import dataclasses
 import errno
 import ipaddress
 import json
+import logging
 import os
 import socket
 import sys
@@ -30,7 +32,8 @@ from aiohttp import WSCloseCode, WSMsgType, hdrs, web
 
 from roslurk.address import Address, format_address, parse_address
 from roslurk.assemble import announced_hashes
-from roslurk.budget import Held, Request, admit
+from roslurk.budget import Held, Request, admit, tap_topics
+from roslurk.calls import CALL_SECONDS, CallFailed, call_form, check_request
 from roslurk.definitions import find_definitions, part_types
 from roslurk.doctor import CHECKS, diagnose
 from roslurk.feed import HISTORY_COUNT, History, SnapshotFeed
@@ -39,6 +42,7 @@ from roslurk.messages import (
     PAGE_TEXT_MAX,
     REFUSED_TEXT_MAX,
     Budget,
+    Call,
     Define,
     Definitions,
     Inspect,
@@ -47,6 +51,7 @@ from roslurk.messages import (
     Rates,
     Refused,
     RefusedReason,
+    ReplyHeader,
     SampleHeader,
     Start,
     Use,
@@ -60,17 +65,20 @@ from roslurk.messages import (
     read_page_message,
     recording_json,
     refused_json,
+    reply_frame,
     sample_frame,
     scan_failed_json,
     stale_json,
     start_json,
 )
 from roslurk.model import RawGraph, Snapshot, Source, from_wire, to_wire
-from roslurk.observer import Observer, TapReport, TapSpec, TopicTaps
+from roslurk.observer import Observer, ServiceCalls, TapReport, TapSpec, TopicTaps
 from roslurk.query import index
 from roslurk.sources import exclusive_key
 from roslurk.stale import Processes, StaleLook
 from roslurk.text import printable
+
+log = logging.getLogger(__name__)
 
 THROTTLE_SECONDS = 0.25
 RATES_SECONDS = 1.0  # s between two rounds of `admit` and two `rates` messages; the counters span 5 s
@@ -360,6 +368,8 @@ class _TapDesk:
                  environ: Mapping[str, str], *, rates_every: float, samples_every: float):
         can_tap = hasattr(observer, "set_taps") and hasattr(observer, "tap_report")
         self.taps: TopicTaps | None = cast(TopicTaps, observer) if subscribe and can_tap else None
+        self._calls: ServiceCalls | None = cast(ServiceCalls, observer) if hasattr(observer, "call") else None
+        self._calling = False  # whether a call of this hub waits for its reply
         self.pages: dict[web.WebSocketResponse, _Page] = {}  # in connection order
         self._snapshot = snapshot  # the hub's newest snapshot
         self._raw = raw  # the hub's newest raw graph, which holds the hashes the endpoints announce
@@ -387,10 +397,16 @@ class _TapDesk:
         self._ledger.close(self)
 
     def on_page_message(self, ws: web.WebSocketResponse, text: str) -> None:
-        """Keep a valid `inspect` or `watch` as the socket's request, admit again and answer it; answer a `define`."""
+        """Keep a valid `inspect` or `watch` as the socket's request, admit again and answer it; answer a `define`.
+
+        A `call` starts its service call, whose reply the page gets when it comes.
+        """
         message = read_page_message(text)
         page = self.pages.get(ws)
         if message is None or page is None:
+            return
+        if isinstance(message, Call):
+            self._spawn(self._call(page, message))
             return
         if isinstance(message, Define):
             self._send_parts(page, message.ros_type)
@@ -412,7 +428,7 @@ class _TapDesk:
         requests = [page.request for page in self.pages.values()]
         # What the other hubs took in their last round is not this hub's to take.
         left = self._ledger.left(self)
-        admission = admit(requests, self._snapshot().topics, report, self._held, left, report.at,
+        admission = admit(requests, tap_topics(self._snapshot()), report, self._held, left, report.at,
                           subscribe=self.tapping)
         self._report, self._held = report, admission.held
         self._states, self._used = admission.states, admission.used
@@ -447,7 +463,7 @@ class _TapDesk:
         The writer's own type wins over every folder: it is the layout of the bytes, while a folder's
         `.msg` file may be an older version of the type.
         """
-        topic = next((t for t in self._snapshot().topics if t.name == page.request.selected), None)
+        topic = next((t for t in tap_topics(self._snapshot()) if t.name == page.request.selected), None)
         if topic is None or not topic.types:
             return
         ros_type = topic.types[0]
@@ -472,6 +488,40 @@ class _TapDesk:
             definitions = self._find(part, hashes.get(announced, ()))
             page.outbox.put(f"definitions {part}", definitions_json(definitions))
 
+    async def _call(self, page: _Page, call: Call) -> None:
+        """Send one request to a service of the newest snapshot and queue the `reply` frame for the page that asked.
+
+        The observer's `call` blocks until the reply, so it runs in a worker thread and the loop serves every page
+        meanwhile. One call runs per hub at a time: a second one is refused, never queued, so no request goes out
+        later than its user pressed for it.
+        """
+        response = call.ros_type + "_Response"
+        hashes = announced_hashes(self._raw()).get(response, ())
+        started = time.monotonic()
+        data, matched, error = b"", False, None
+        try:
+            if self._calls is None:
+                raise CallFailed("this source takes no call")
+            form = call_form(self._snapshot(), call.service, call.ros_type)
+            check_request(call.request)
+            if self._calling:
+                raise CallFailed("another call runs on this system")
+            self._calling = True
+            try:
+                reply = await asyncio.get_running_loop().run_in_executor(
+                    None, self._calls.call, call.service, call.ros_type, call.request, form, CALL_SECONDS)
+            finally:
+                self._calling = False
+            data, matched = reply.data, reply.matched
+        except CallFailed as failed:
+            error = str(failed)
+        except Exception as failed:
+            log.exception("the call of %s failed", call.service)
+            error = f"the call failed: {failed}"
+        header = ReplyHeader(call.id, call.service, response, hashes[0] if hashes else None, error, matched,
+                             time.monotonic() - started, len(data))
+        page.outbox.put(f"reply {call.id}", reply_frame(header, data))
+
     def _find(self, ros_type: str, hashes: tuple[str, ...]) -> Definitions:
         key = ros_type, hashes
         if key not in self._definitions:
@@ -490,7 +540,7 @@ class _TapDesk:
             if page.sending is not None and not page.sending.done():
                 continue
             state = report.taps.get(topic)
-            received, data = report.newest[topic]
+            received, data, sent, seen = report.newest[topic]
             key = (topic, state.opened_at if state else 0.0, received)
             last = page.sent_sample
             if last is not None and last[:2] == key[:2] and last[2] >= received:
@@ -498,7 +548,7 @@ class _TapDesk:
             page.sent_sample = key
             hashes = state.type_hashes if state else ()
             header = SampleHeader(topic, self._wanted[topic].ros_type, hashes[0] if hashes else None, received,
-                                  len(data))
+                                  len(data), sent, seen)
             page.sending = self._spawn(_send(ws, sample_frame(header, data)))
 
     async def tick(self) -> None:
@@ -1243,5 +1293,5 @@ def run(observer: Observer | None, host: str, port: int, web_dir: Path = DEFAULT
     print(printable(f"roslurk: {label}, http://{host}:{port}", keep_newline=False), flush=True)
     if not is_loopback(host):
         print(printable(f"roslurk: serve listens on {host} with no login; anyone who can reach port {port} can read "
-                        "the graph and subscribe to its topics", keep_newline=False), file=sys.stderr, flush=True)
+                        "the graph, subscribe to its topics and call its services", keep_newline=False), file=sys.stderr, flush=True)
     web.run_app(make_app(observer, web_dir, host=host, port=port, **options), sock=sockets, print=None)

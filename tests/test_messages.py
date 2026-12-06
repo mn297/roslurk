@@ -1,13 +1,17 @@
+import base64
 import json
 import struct
 
 from roslurk.messages import (
+    CALL_MAX,
     Budget,
+    Call,
     Define,
     Definitions,
     Inspect,
     RateEntry,
     Rates,
+    ReplyHeader,
     SampleHeader,
     Texts,
     Use,
@@ -15,6 +19,7 @@ from roslurk.messages import (
     definitions_json,
     rates_json,
     read_page_message,
+    reply_frame,
     sample_frame,
 )
 
@@ -100,8 +105,8 @@ def test_f305_server_messages(fixtures_dir):
     frame = sample_frame(header, data)
     (length,) = struct.unpack(">I", frame[:4])
     parsed = json.loads(frame[4:4 + length].decode("utf-8"))
-    assert list(parsed) == ["type", "schema", "topic", "ros_type", "type_hash", "received", "size"]
-    assert (parsed["type"], parsed["schema"]) == ("sample", 1)
+    assert list(parsed) == ["type", "schema", "topic", "ros_type", "type_hash", "received", "size", "sent", "seen"]
+    assert (parsed["type"], parsed["schema"]) == ("sample", 2)
     assert SampleHeader(**{k: v for k, v in parsed.items() if k not in ("type", "schema")}) == header
     assert frame[4 + length:] == data
     assert b" " not in frame[4:4 + length]
@@ -131,8 +136,8 @@ def test_f409_start_and_refused_messages():
 # Every message type roslurk writes: the snapshot, the server's messages to the page, the commands' documents, and
 # the lines of a recording.
 WRITTEN = {
-    "snapshot", "rates", "definitions", "sample", "start", "refused", "summary", "selection", "scan", "graph", "paths",
-    "changes", "doctor", "history", "stale", "recording", "frame", "scan_failed",
+    "snapshot", "rates", "definitions", "sample", "reply", "start", "refused", "summary", "selection", "scan", "graph",
+    "paths", "changes", "doctor", "history", "stale", "recording", "frame", "scan_failed",
 }
 
 
@@ -143,8 +148,8 @@ def test_f801_one_version_per_message_type(small):
     from roslurk.model import from_wire, to_wire
 
     assert set(SCHEMAS) == WRITTEN and {kind: n for kind, n in SCHEMAS.items() if n != 1} == {
-        "snapshot": 2, "definitions": 2, "scan": 2}
-    assert set(READS) == {"snapshot", "inspect", "watch", "define", "frame", "recording"}
+        "snapshot": 2, "definitions": 2, "scan": 2, "sample": 2}
+    assert set(READS) == {"snapshot", "inspect", "watch", "define", "call", "frame", "recording"}
     assert {kind: versions for kind, versions in READS.items() if versions != frozenset({1})} == {
         "snapshot": frozenset({1, 2})}
     assert json.loads(message("doctor"))["schema"] == SCHEMAS["doctor"]
@@ -168,3 +173,47 @@ def test_f958_an_address_error_echoes_200_characters_and_a_refusal_text_holds_40
         assert text[:200] in message and text[:201] not in message and len(message) < 500, message[:80]
     body = json.loads(refused_json(Refused("x" * 5000, "bad_address", None, "y" * 5000)))
     assert (len(body["address"]), body["text"]) == (200, "y" * 400)
+
+
+def test_f1144_read_a_call():
+    request = b"\x00\x01\x00\x00" + bytes(16)
+    text = {"type": "call", "schema": 1, "id": 7, "service": "/add", "ros_type": "a/srv/B",
+            "request": base64.b64encode(request).decode()}
+    assert read_page_message(json.dumps(text)) == Call(7, "/add", "a/srv/B", request)
+    assert read_page_message(json.dumps({**text, "id": 0, "later": 1})) == Call(0, "/add", "a/srv/B", request)
+    assert read_page_message(json.dumps({**text, "id": 2**31 - 1})).id == 2**31 - 1
+    full = base64.b64encode(bytes(CALL_MAX)).decode()
+    assert len(read_page_message(json.dumps({**text, "request": full})).request) == CALL_MAX
+    bad = [{**text, "schema": 2}, {**text, "id": True}, {**text, "id": -1}, {**text, "id": 2**31}, {**text, "id": 1.0},
+           {**text, "id": "7"}, {**text, "service": "add"}, {**text, "service": None}, {**text, "ros_type": ""},
+           {**text, "ros_type": "a" * 1025}, {**text, "request": "not base64!"}, {**text, "request": 5},
+           {**text, "request": text["request"] + "\n"}, {**text, "request": base64.b64encode(bytes(CALL_MAX + 1)).decode()},
+           {k: v for k, v in text.items() if k != "request"}, {k: v for k, v in text.items() if k != "id"}]
+    for message in bad:
+        assert read_page_message(json.dumps(message)) is None, str(message)[:80]
+
+
+def test_f1144_a_reply_frame_is_laid_out_as_a_sample_frame():
+    data = b"\x00\x01\x00\x00" + struct.pack("<q", 42)
+    header = ReplyHeader(7, "/add_two_ints", "example_interfaces/srv/AddTwoInts_Response", None, None, True, 0.0214, 12)
+    frame = reply_frame(header, data)
+    (length,) = struct.unpack(">I", frame[:4])
+    assert frame[4:4 + length].decode() == (
+        '{"type":"reply","schema":1,"id":7,"service":"/add_two_ints",'
+        '"ros_type":"example_interfaces/srv/AddTwoInts_Response","type_hash":null,"error":null,"matched":true,'
+        '"seconds":0.021,"size":12}')
+    assert frame[4 + length:] == data
+    failed = reply_frame(ReplyHeader(8, "/add", "a/srv/B_Response", None, "/add has no server", False, 0.0, 0), b"")
+    assert json.loads(failed[4:])["error"] == "/add has no server"
+
+
+def test_f1204_a_sample_header_carries_the_send_time_and_the_take_time_to_the_microsecond():
+    from roslurk.messages import SampleHeader, sample_frame
+
+    header = SampleHeader("/s", "action_msgs/msg/GoalStatusArray", None, 1, 8, 1796502842.2582041234, 1796502850.5)
+    frame = sample_frame(header, bytes(8))
+    (length,) = struct.unpack(">I", frame[:4])
+    parsed = json.loads(frame[4:4 + length])
+    assert (parsed["schema"], parsed["sent"], parsed["seen"]) == (2, 1796502842.258204, 1796502850.5)
+    unknown = json.loads(sample_frame(SampleHeader("/s", "t/msg/T", None, 1, 0, None, 3.0), b"")[4:])
+    assert (unknown["sent"], unknown["seen"]) == (None, 3.0)

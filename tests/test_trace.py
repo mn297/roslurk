@@ -391,8 +391,8 @@ OUTPUTS = {
         "51ba7daccb49b6ca0d417c40502ba1a394afeb5ac9ffedffac5f5850dcc46a92",
     ),
     ("small", DOCTOR): (
-        "6bd66c71464559e0ee8a2705822b32b6e1f5a7e50d0d81b24d8a311b5115ec37",
-        "0efe70f413c05f83ee6ac8ce1b785ee122180a8a4e3307cb0f37e35bc480e226",
+        "b85ad1faa0a7781875097ba123a4156289fdcc19dcb55471fffc69a5d7df2abc",
+        "fafafd03d952c0029d52ba3b77a641d960a19e91c7bce49cbbe26321549b6ad3",
     ),
     ("300", ("ls",)): (
         "1902605eb8eb4a09fffffc790616072558a08d7db2a6fb5195fd74ea56f7e4d0",
@@ -407,8 +407,8 @@ OUTPUTS = {
         "78328193266a70c9f328f92ce4777b9e0dff65f328a158af008a1a2490dfcbfe",
     ),
     ("300", DOCTOR): (
-        "6617aeb9bc404c50d5356546addc61d8e6d8858c1668694a27046ab06dc38e1c",
-        "17a6dc4517bfa74919fed2aaf171b8a73c89e65f26a2ebcf4d11f459491eac0a",
+        "8741f08d07594ac9f4e38646470281083b9ea63d3d6cafe388afda6f19a62ed6",
+        "b209b348808eaf3bed3b027fbaef9cc281b2d123fd91979929b2bc55db8b498a",
     ),
     ("doctor", ("ls",)): (
         "2ab9d42697385525a95b162bbc64d28fe6891c2d9c016850b92135128d963101",
@@ -423,8 +423,8 @@ OUTPUTS = {
         "82c870522a480e7eadf2901874997e25888d275a75d006d7a35bce099f20c30a",
     ),
     ("doctor", DOCTOR): (
-        "c8e81004ba91aa88ddbd7f725ca87524f92cc06d2cd606726dab3a0636465d50",
-        "d25c2e9f4128f4a685f1ae6a750b3be9b7f8a95db73e388a2098a72930a38f11",
+        "082c204a1c0b74a24aa4ee1a0acbbb257a0d504d3094ee165c8f4fa68e4c0c2f",
+        "74559bb27b7ad2eee1c2609004f72fece80207215a6a3e4e97996a834e6e8e72",
     ),
 }
 
@@ -456,3 +456,47 @@ def test_f726_no_reader_builds_a_table_of_its_own(module):
             if read & {"participants", "publishers", "subscribers"}:
                 built.append(ast.unparse(found))
     assert not built, built
+
+
+def served_snapshot() -> Snapshot:
+    """A graph where `/b` and `/c` call services of `/a`, and no topic or action joins `/c` to `/a`."""
+    return Snapshot(
+        1, Source("fake", None), (Participant("p", "Fast DDS", "fake-host", 1, "p"),),
+        tuple(Node(n, "/", n[1:], ("p",)) for n in ("/a", "/b", "/c")),
+        (Topic("/t", ("T",), (Endpoint("0", "p", "/a", "T", "reliable", "volatile"),),
+               (Endpoint("1", "p", "/b", "T", "reliable", "volatile"),)),),
+        (Service("/a/get_parameters", ("P",), ("/a",), ("/b",)), Service("/s", ("S",), ("/a",), ("/b", "/c", "/a"))),
+        (Action("/act", ("A",), ("/a",), ("/b",)),),
+    )
+
+
+def test_f1150_a_service_gives_a_link_from_each_client_to_each_server_only_when_asked():
+    graph = index(served_snapshot())
+    topic, action = topic_link("/a", "/b", "/t"), Link("action", "/act", ("A",), "/b", "/a")
+    service = Link("service", "/s", ("S",), "/b", "/a")
+    assert links(graph) == (topic, action)
+    # A node that calls its own service gives no link, and a parameter service is infrastructure.
+    assert links(graph, services=True) == (topic, action, service, Link("service", "/s", ("S",), "/c", "/a"))
+    hidden = Link("service", "/a/get_parameters", ("P",), "/b", "/a")
+    assert links(graph, show_hidden=True, services=True)[2:4] == (hidden, service)
+
+
+def test_f1150_graph_and_path_follow_service_links_with_the_option(capsys, no_network, tmp_path):
+    path = tmp_path / "served.json"
+    path.write_text(to_wire(served_snapshot()))
+    code, out, err = run_main(["graph", "/c", "--from", str(path)], capsys)
+    assert (code, out, err) == (0, "fake  1 node  0 links  (/c, up 1, down 1)\n", "")
+    code, out, err = run_main(["graph", "/c", "--services", "--from", str(path)], capsys)
+    assert (code, err) == (0, "") and out.splitlines() == [
+        "fake  2 nodes  1 link  (/c, up 1, down 1)", "DOWN 1  1 link", "  /c  ->  /a  service /s  S"]
+    code, out, err = run_main(["graph", "/c", "--services", "--json", "--from", str(path)], capsys)
+    assert code == 0 and [link["kind"] for link in json.loads(out)["links"]] == ["service"]
+    code, out, err = run_main(["graph", "--services", "--mermaid", "--from", str(path)], capsys)
+    assert (code, err) == (0, "") and out.splitlines()[4:] == [
+        '  n0 -->|"/t"| n1', '  n1 -.->|"/act"| n0', '  n1 --o|"/s"| n0', '  n2 --o|"/s"| n0']
+
+    code, out, err = run_main(["path", "/c", "/b", "--from", str(path)], capsys)
+    assert (code, out, err) == (1, "", "roslurk: no path from /c to /b.\n")
+    code, out, err = run_main(["path", "/c", "/b", "--services", "--from", str(path)], capsys)
+    assert (code, err) == (0, "") and out.splitlines() == [
+        "fake  /c -> /b  2 hops  1 path", "PATH 1", "  /c  service /s  S", "  /a  /t          T", "  /b"]

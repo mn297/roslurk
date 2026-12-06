@@ -58,3 +58,15 @@ test('W304 guards, the sample frame and the two page texts', () => {
   expect(inspectText(null)).toBe('{"type":"inspect","schema":1,"topic":null}')
   expect(watchText(['/joint_states', '/chatter'])).toBe('{"type":"watch","schema":1,"topics":["/joint_states","/chatter"]}')
 })
+
+test('W1207 parseSampleFrame reads a schema 1 sample with no times and a schema 2 sample with its send and take times', () => {
+  const bytes = chatterBytes()
+  const old = { type: 'sample', schema: 1, topic: '/chatter', ros_type: 'std_msgs/msg/String', type_hash: null, received: 1, size: bytes.length }
+  expect(parseSampleFrame(sampleFrame(old, bytes))?.header).toEqual(old)
+  const timed = { ...old, schema: 2, sent: 1796502842.258204, seen: 1796502850.5 }
+  expect(parseSampleFrame(sampleFrame(timed, bytes))?.header).toEqual(timed)
+  expect(parseSampleFrame(sampleFrame({ ...timed, sent: null }, bytes))?.header.sent).toBeNull()
+  expect(parseSampleFrame(sampleFrame({ ...timed, sent: '5' }, bytes))).toBeNull()
+  expect(parseSampleFrame(sampleFrame({ ...timed, seen: null }, bytes))).toBeNull()
+  expect(parseSampleFrame(sampleFrame({ ...timed, schema: 3 }, bytes))).toBeNull()
+})

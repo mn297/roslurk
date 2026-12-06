@@ -1,8 +1,8 @@
 /** Keep one WebSocket to the roslurk server open, reconnecting 2 s after each close until the server refuses it. */
 import {
-  isChangesMessage, isDefinitions, isDoctor, isHistory, isRates, isRecording, isRefused, isSnapshot, isStale, parseSampleFrame,
-  type ChangesMessage, type DefinitionsMessage, type DoctorMessage, type HistoryMessage, type Rates, type RecordingMessage,
-  type Refused, type Sample,
+  isChangesMessage, isDefinitions, isDoctor, isHistory, isRates, isRecording, isRefused, isSnapshot, isStale, parseReplyFrame,
+  parseSampleFrame, type ChangesMessage, type DefinitionsMessage, type DoctorMessage, type HistoryMessage, type Rates,
+  type RecordingMessage, type Refused, type Reply, type Sample,
   type Snapshot, type StaleMessage,
 } from './wire'
 
@@ -27,6 +27,7 @@ export type MoreHandlers = {
   onRates?: (rates: Rates) => void
   onDefinitions?: (definitions: DefinitionsMessage) => void
   onSample?: (sample: Sample) => void
+  onReply?: (reply: Reply) => void
   onDoctor?: (doctor: DoctorMessage) => void
   onHistory?: (history: HistoryMessage) => void
   onChanges?: (changes: ChangesMessage) => void
@@ -46,7 +47,7 @@ export const RECONNECT_MS = 2000
  * Report `live` on each open and `disconnected` on each close; pass each valid message on. Returns a stop function.
  *
  * A text frame goes to the snapshot, rates, definitions, doctor, history, changes, stale or refused guard; a binary frame
- * is one sample.
+ * is one sample or the reply to one call.
  */
 export function connect(
   url: string,
@@ -73,6 +74,10 @@ export function connect(
       if (event.data instanceof ArrayBuffer) {
         const sample = parseSampleFrame(event.data)
         if (sample !== null) more.onSample?.(sample)
+        else {
+          const reply = parseReplyFrame(event.data)
+          if (reply !== null) more.onReply?.(reply)
+        }
         return
       }
       let value: unknown

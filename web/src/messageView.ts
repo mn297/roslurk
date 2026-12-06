@@ -10,6 +10,20 @@ type Cap = Pick<Settings, 'arrayCap'>
 
 /** Byte arrays longer than this show as a count and their first bytes in hex. */
 const BYTES_INLINE = 16
+export const CLOCK_SKEW_S = 5 // s; a message older than this more likely means two clocks apart than a stale message
+
+/**
+ * Tell how old a message was when roslurk's tap took it, from its writer's send time and the take time, both in s.
+ *
+ * The take time is the tap's 20 ms poll, so an age reads up to 20 ms large. A send time after the take time, or more
+ * than `CLOCK_SKEW_S` before it, says the two hosts' clocks differ; no send time gives nothing.
+ */
+export function ageText(sent: number | null | undefined, seen: number | undefined): string {
+  if (sent == null || seen === undefined) return ''
+  if (sent > seen) return `source clock ahead by ${Math.round((sent - seen) * 1000)} ms`
+  if (seen - sent > CLOCK_SKEW_S) return `clocks differ by ${Math.round(seen - sent)} s`
+  return `age ${Math.round((seen - sent) * 1000)} ms`
+}
 /** The bytes the raw view shows: 16 lines of 16. */
 const HEX_BYTES = 256
 const BIGINT_MARK = '__roslurk_bigint__'

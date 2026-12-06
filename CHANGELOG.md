@@ -2,6 +2,28 @@
 
 Each release of roslurk, the newest first.
 
+## 0.4.0 (2026-12-05)
+
+- **One command, the whole network.** The README and the package page now open with `uvx roslurk serve`: one line,
+  and your whole ROS 2 network shows as a live graph in your browser.
+- **See an action's goals.** A click on an action shows who calls it, then each goal its server knows, newest first:
+  the id, the status in colour, the start and the duration in tenths, with a bar of the last 60 s. A goal flashes
+  when its status changes, and the goals the server forgot are folded. A line under them counts the goals by outcome
+  and gives the avg, p95 and max of the finished ones. A running goal past `slowAfter` (a setting, 5 s by default)
+  turns the warning colour and adds a `slow` entry to the doctor list. The page gets the server's stored status at
+  the click, on Fast DDS, Cyclone DDS and rmw_zenoh.
+- **Call a service by hand.** Open a service a node serves, edit the request and press `Call`: `serve` sends it once
+  and the page decodes the response. `Reset` puts the default request back. It calls servers on Fast DDS, Cyclone DDS
+  and rmw_zenoh, Humble to Rolling. A call acts on the robot: the page sends nothing until you press, and never
+  repeats a call.
+- A message's head shows its age: how old the sample was when roslurk took it.
+- `roslurk doctor` warns of a service or an action with a client and no server (`no-server`); the page marks each
+  client's card.
+- `roslurk graph` and `roslurk path` take `--services` to follow services from client to server; `--mermaid` draws
+  them `--o`.
+- The page shows the systems list by default on a `serve` that scans; `systems=0` hides it. `Count of the services a
+  node serves` adds `2 srv` to a card's header.
+
 ## 0.3.0 (2026-12-02)
 
 - **Zenoh systems.** roslurk reads an `rmw_zenoh` system through its Zenoh router, from a client session that

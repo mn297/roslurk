@@ -245,10 +245,15 @@ class StubSession:
         self.info = types.SimpleNamespace(routers_zid=lambda: [self.router])
         self.refuse = False  # whether `get` raises `ZError`
         self.gets: list[str] = []  # the key of each `get`
+        self.queries: list[dict] = []  # each `get` that carries a payload: its key, timeout and options
+        self.answer = lambda query: []  # the replies such a `get` gives
         self.tried: list[str] = []  # the key of each `declare_subscriber`, also of one that raised
         self.refuse_liveliness = False  # whether the liveliness `declare_subscriber` raises `ZError`
 
-    def get(self, key, timeout=None):
+    def get(self, key, timeout=None, **options):
+        if options:  # only a service call sends a payload
+            self.queries.append(query := {"key": key, "timeout": timeout, **options})
+            return self.answer(query)
         self.gets.append(key)
         if self.refuse:
             raise zenoh.ZError("query failed")
@@ -520,12 +525,12 @@ def test_f1113_a_tap_reads_its_topic_through_one_plain_subscriber_while_named(st
         (tap,) = _taps(session)
         assert tap.key == "71/chatter/std_msgs::msg::dds_::String_/*"
         payloads = [b"\x00\x01\x00\x00" + bytes([n]) * 14 for n in (1, 2, 3)]  # 18 bytes each, CDR header first
-        tap.samples.extend(types.SimpleNamespace(payload=zenoh.ZBytes(p)) for p in payloads)
+        tap.samples.extend(types.SimpleNamespace(payload=zenoh.ZBytes(p), attachment=None) for p in payloads)
         _wait(lambda: observer.tap_report().taps["/chatter"].received == 3)
         report = observer.tap_report()
         state = report.taps["/chatter"]
         assert (state.matched, state.type_hashes, state.mean_size) == (1, (STRING_HASH,), 18)
-        assert report.newest["/chatter"] == (3, payloads[2])
+        assert report.newest["/chatter"][:3] == (3, payloads[2], None)
 
         observer.set_taps({"/add_two_ints": TapSpec("example_interfaces/srv/AddTwoInts_Request")})
         _wait(lambda: tap.undeclared)
@@ -562,7 +567,7 @@ def test_f1113_a_topic_whose_tap_cannot_be_declared_stops_no_other_tap(stub_zeno
             time.sleep(0.1)  # ten more polls
         (tap,) = _taps(session)
         assert tap.key == "71/zzz/std_msgs::msg::dds_::String_/*"
-        tap.samples.append(types.SimpleNamespace(payload=zenoh.ZBytes(b"\x00\x01\x00\x00")))
+        tap.samples.append(types.SimpleNamespace(payload=zenoh.ZBytes(b"\x00\x01\x00\x00"), attachment=None))
         _wait(lambda: observer.tap_report().taps["/zzz"].received == 1)
     finally:
         observer.stop()
@@ -763,3 +768,93 @@ def test_f1112_router_graphs_reads_every_domain_behind_the_router_in_one_query(s
     stub_zenoh.failures = 1
     assert zenoh_observer.router_graphs(("127.0.0.1", 17447), 1.0) == {}
     assert len(stub_zenoh.sessions) == 1
+
+
+ADD, ADD_HASH = "example_interfaces/srv/AddTwoInts", (
+    "RIHS01_e118de6bf5eeb66a2491b5bda11202e7b68f198d6f67922cf30364858239c81a")
+ADD_KEY = f"71/add_two_ints/example_interfaces::srv::dds_::AddTwoInts_/{ADD_HASH}"
+
+
+def _answer(payload: bytes, attachment: bytes | None):
+    return types.SimpleNamespace(ok=types.SimpleNamespace(
+        key_expr=ADD_KEY, payload=zenoh.ZBytes(payload),
+        attachment=None if attachment is None else zenoh.ZBytes(attachment)))
+
+
+def test_f1141_a_call_is_one_query_on_the_servers_key_and_its_reply_names_it(stub_zenoh, monkeypatch):
+    from roslurk.calls import CallFailed, Reply
+
+    stub_zenoh.QueryTarget, stub_zenoh.ConsolidationMode = zenoh.QueryTarget, zenoh.ConsolidationMode
+    observer, session = _tapped(stub_zenoh, monkeypatch)
+    request, response = b"\x00\x01\x00\x00" + bytes(16), b"\x00\x01\x00\x00" + bytes([42]) + bytes(7)
+    try:
+        # A reply to another caller's query, then the one that repeats this query's attachment.
+        session.answer = lambda query: [_answer(b"\x00\x01\x00\x00", bytes(33)),
+                                        _answer(response, query["attachment"])]
+        assert observer.call("/add_two_ints", ADD, request, "query", 3.0) == Reply(response, True)
+        (query,) = session.queries
+        assert (query["key"], query["payload"], query["timeout"]) == (ADD_KEY, request, 3.0)
+        assert (query["target"], query["consolidation"]) == (
+            zenoh.QueryTarget.ALL_COMPLETE, zenoh.ConsolidationMode.NONE)
+        attachment = query["attachment"]
+        # rmw_zenoh reads a sequence number, a time in ns, then a 16-byte gid behind its length.
+        assert len(attachment) == 33 and attachment[:8] == (1).to_bytes(8, "little") and attachment[16] == 16
+        assert abs(int.from_bytes(attachment[8:16], "little") - time.time_ns()) < 5e9
+
+        session.answer = lambda query: [_answer(response, None), types.SimpleNamespace(ok=None)]
+        with pytest.raises(CallFailed, match=r"^no reply from /add_two_ints in 3 s$"):
+            observer.call("/add_two_ints", ADD, request, "query", 3.0)
+        with pytest.raises(CallFailed, match=r"^/nosuch has no server token$"):
+            observer.call("/nosuch", ADD, request, "query", 3.0)
+        assert len(session.queries) == 2  # a service with no token gets no query
+    finally:
+        observer.stop()
+    assert [kind for kind, _ in session.declared] == ["liveliness subscriber"]
+    with pytest.raises(CallFailed, match=r"^no Zenoh router answers$"):
+        observer.call("/add_two_ints", ADD, request, "query", 3.0)
+
+
+class StubReplies:
+    """The replies of one stub `get`, handed out oldest first; once empty the channel reads closed, as a FIFO's does."""
+
+    def __init__(self, *replies):
+        self.replies = deque(replies)
+
+    def try_recv(self):
+        if not self.replies:
+            raise zenoh.ZError("channel is empty and closed")
+        return self.replies.popleft()
+
+
+def test_f1203_a_latched_tap_declares_its_subscriber_then_queries_the_stored_sample_once(stub_zenoh, monkeypatch):
+    from roslurk.zenoh_observer import attachment_time
+
+    stub_zenoh.ReplyKeyExpr, stub_zenoh.ConsolidationMode = zenoh.ReplyKeyExpr, zenoh.ConsolidationMode
+    status, kind = "/fibonacci/_action/status", "action_msgs/msg/GoalStatusArray"
+    key = "71/fibonacci/_action/status/action_msgs::msg::dds_::GoalStatusArray_/*"
+    stored, live = b"\x00\x01\x00\x00" + bytes(4), b"\x00\x01\x00\x00" + bytes([1]) * 4
+    # rmw_zenoh's attachment: a sequence number and the write's time in ns, as little-endian int64, then the gid.
+    attachment = (7).to_bytes(8, "little") + (1796502842_258204060).to_bytes(8, "little") + bytes([16]) + bytes(16)
+    declared_first = []
+    observer, session = _tapped(stub_zenoh, monkeypatch)
+    session.answer = lambda query: declared_first.append(key in [s.key for s in _taps(session)]) or StubReplies(
+        _answer(stored, attachment))
+    try:
+        observer.set_taps({status: TapSpec(kind, selected=True, latched=True), "/chatter": TapSpec("std_msgs/msg/String")})
+        _wait(lambda: status in observer.tap_report().newest)
+        before = time.time()
+        report = observer.tap_report()
+        assert report.newest[status][:3] == (1, stored, 1796502842_258204060 / 1e9)
+        assert report.newest[status][3] <= before
+        (subscriber,) = [s for s in _taps(session) if s.key == key]
+        subscriber.samples.append(types.SimpleNamespace(payload=zenoh.ZBytes(live), attachment=None))
+        _wait(lambda: observer.tap_report().taps[status].received == 2)
+        assert observer.tap_report().newest[status][:3] == (2, live, None)
+    finally:
+        observer.stop()
+    assert declared_first == [True]
+    assert session.queries == [{"key": key + "/@adv/**", "timeout": None, "handler": ("FifoChannel", 1000),
+                                "accept_replies": zenoh.ReplyKeyExpr.ANY,
+                                "consolidation": zenoh.ConsolidationMode.NONE}]
+    assert attachment_time(zenoh.ZBytes(attachment)) == 1796502842_258204060 / 1e9
+    assert attachment_time(zenoh.ZBytes(bytes(15))) is None and attachment_time(None) is None

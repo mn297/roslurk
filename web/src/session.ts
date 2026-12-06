@@ -2,12 +2,13 @@
  * One graph page's live session with the roslurk server: the socket, the stores it feeds, and what the page asks for.
  *
  * `GraphSession` opens the socket on `start`, keeps the connection state, the newest snapshot and the server's refusal
- * as one value, and passes each rates, doctor, definitions, sample, history, changes and stale message to its store. It
- * sends the asked topic at once and the topics in the canvas window 500 ms after the window settles, and both again
- * after each reopen. It imports no React and touches no DOM: the page passes the WebSocket class and the test hook's
- * writer.
+ * as one value, and passes each rates, doctor, definitions, sample, reply, history, changes and stale message to its
+ * store. It sends the asked topic at once and the topics in the canvas window 500 ms after the window settles, and both
+ * again after each reopen. It sends a `call` only when a call block's button asks, never again on a reopen. It imports
+ * no React and touches no DOM: the page passes the WebSocket class and the test hook's writer.
  */
 import type { CardLayout, Rect } from './cardLayout'
+import { CallStore } from './calls'
 import type { CardView } from './cards'
 import { connect, type Connection, type ConnectionState, type SocketLike } from './connection'
 import { DefinitionStore } from './definitionStore'
@@ -21,7 +22,7 @@ import type { RoslurkHook } from './testHook'
 import { lostText } from './timeline'
 import { TimelineStore } from './timelineStore'
 import { visibleTopics } from './watch'
-import { isDoctor, isSnapshot, type DoctorMessage, type Refused, type Snapshot } from './wire'
+import { callText, isDoctor, isSnapshot, type DoctorMessage, type Refused, type Snapshot } from './wire'
 
 /** What the page draws its body from: the connection state, the newest snapshot, and the refusal while one holds. */
 export type SessionView = { state: ConnectionState; snapshot: Snapshot | null; refused: Refused | null }
@@ -45,6 +46,7 @@ export class GraphSession extends Emitter {
   readonly samples = new SampleStore(this.definitions)
   readonly doctor = new DoctorStore(this.rates)
   readonly timeline = new TimelineStore()
+  readonly calls = new CallStore()
   private current: SessionView = { state: 'connecting', snapshot: null, refused: null }
   private connection: Connection | null = null
   private readonly requests: PageRequests
@@ -83,6 +85,7 @@ export class GraphSession extends Emitter {
     if (this.connection !== null) return
     const onState = (state: ConnectionState) => {
       this.update({ state })
+      this.calls.setLive(state === 'live')
       const past = this.timeline.past()
       if (state !== 'live' && past !== null) this.lose(past.time) // the history ends with its socket's hub
     }
@@ -99,6 +102,7 @@ export class GraphSession extends Emitter {
           if (this.timeline.past() === null) this.doctor.set(message)
         },
         onDefinitions: (message) => this.definitions.add(message),
+        onReply: (reply) => this.calls.reply(reply),
         onSample: (sample) => {
           if (this.timeline.past() !== null) return // a past view shows no live message
           this.samples.addSample(sample)
@@ -185,6 +189,12 @@ export class GraphSession extends Emitter {
 
   /** Ask the server for the definitions of the parts of a service or action type. */
   define = (rosType: string) => this.requests.define(rosType)
+
+  /** Send one `call` of `service` with the next id; its reply goes to the call store. */
+  call = (service: string, rosType: string, bytes: Uint8Array) => {
+    const id = this.calls.start(service)
+    this.connection?.send(callText(id, service, rosType, bytes))
+  }
 
   /** Name the topics in the canvas window from now on, after each drawing, pan and zoom. */
   setWindow(window: Rect, view: CardView, layout: CardLayout) {

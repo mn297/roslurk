@@ -42,7 +42,7 @@ def test_f990_each_scene_has_a_gif_in_the_readme_and_the_hero_stands_before_inst
     assert sorted(path.stem for path in (ROOT / "docs" / "media").glob("*.gif")) == sorted(SCENES)
     intro = text.split("\n## ", 1)[0]
     assert [target for _, target in images(intro)] == [f"{MEDIA}graph.gif"]
-    assert intro.index("![") > intro.index("roslurk shows the graph"), "the hero follows the opening paragraph"
+    assert intro.index("![") > intro.index("you see your whole ROS 2 network"), "the hero follows the opening paragraph"
 
 
 def test_f990_each_scene_names_known_systems_and_has_a_playwright_scene():

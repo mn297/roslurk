@@ -8,7 +8,7 @@ from roslurk.assemble import participant
 from roslurk.dds_observer import (
     Gid, NodeEntitiesInfo, ParticipantEntitiesInfo, _properties, _qos, announced_types, claims_of,
 )
-from roslurk.dds_taps import plan_taps
+from roslurk.dds_taps import plan_taps, tap_qos
 from roslurk.model import RawNodeClaim, RawParticipant
 from roslurk.observer import TapSpec
 
@@ -77,6 +77,20 @@ def test_f609_plan_taps_opens_drops_and_follows_the_announced_type_id():
     assert plan_taps({"/a": string}, {"/a": (string, "id-1")}, {"rt/a": "id-1"}) == ([], {})
     assert plan_taps({"/a": string}, {"/a": (string, "id-1")}, {"rt/a": "id-2"}) == (["/a"], {"/a": string})
     assert plan_taps({"/a": string}, {"/a": (string, "id-1")}, {}) == (["/a"], {"/a": string})
+
+
+def test_f1202_a_latched_tap_is_reliable_and_transient_local_and_reopens_when_latched_changes():
+    status = "action_msgs/msg/GoalStatusArray"
+    latched = tap_qos(TapSpec(status, selected=True, latched=True), 1000)
+    assert latched[Policy.Reliability] == Policy.Reliability.Reliable(1_000_000_000)
+    assert latched[Policy.Durability] == Policy.Durability.TransientLocal
+    assert latched[Policy.History] == Policy.History.KeepLast(1000)
+    plain = tap_qos(TapSpec(STRING, selected=True), 4)
+    assert (plain[Policy.Reliability], plain[Policy.Durability], plain[Policy.History]) == (
+        Policy.Reliability.BestEffort, Policy.Durability.Volatile, Policy.History.KeepLast(4))
+    opened = {"/s": (TapSpec(status, latched=True), None)}
+    assert plan_taps({"/s": TapSpec(status, selected=True, latched=True)}, opened, {}) == ([], {})
+    assert plan_taps({"/s": TapSpec(status)}, opened, {}) == (["/s"], {"/s": TapSpec(status)})
 
 
 def test_f610_the_writer_with_the_smallest_guid_names_a_topics_type():
@@ -191,3 +205,59 @@ def test_f1027_a_second_observer_of_a_domain_names_it_as_the_external_domain_id(
     assert (first.instance, first._config) == (None, config)
     with pytest.raises(ValueError, match="names an interface"):
         open_observer(parse_address("dds:71"), {}, 233)
+
+
+def test_f1140_a_request_type_writes_the_bytes_it_was_given_and_declares_no_field():
+    from roslurk.dds_calls import _request_type
+
+    name = "example_interfaces::srv::dds_::AddTwoInts_Request_"
+    kind = _request_type(name)
+    structs = [pair.type_object.complete.struct_type
+               for pair in kind.__idl__.get_type_mapping().identifier_object_pair_complete]
+    assert [(s.header.detail.type_name, list(s.member_seq)) for s in structs] == [(name, [])]
+    payload = b"\x00\x01\x00\x00" + struct.pack("<qq", 20, 22)
+    sample = kind()
+    sample.payload = payload
+    assert sample.serialize(use_version_2=False) == payload
+    assert _request_type(name) is kind
+
+
+def test_f1140_a_reply_is_picked_by_its_id_or_as_the_first_to_come():
+    from roslurk.calls import Reply, with_id
+    from roslurk.dds_calls import pick_reply
+
+    response = b"\x00\x01\x00\x00" + struct.pack("<q", 42)
+    other = b"\x00\x01\x00\x00" + struct.pack("<q", 7)
+    assert pick_reply("plain", [response, other], 5, 1) == Reply(response, False)
+    assert pick_reply("plain", [], 5, 1) is None
+    theirs, ours = with_id(other, 6, 1), with_id(response, 5, 1)
+    assert pick_reply("id", [theirs, ours], 5, 1) == Reply(response, True)
+    assert pick_reply("id", [theirs, with_id(response, 5, 2), b"\x00\x01\x00\x00"], 5, 1) is None
+
+
+def test_f1140_a_failed_call_leaves_no_reference_to_the_participant(monkeypatch):
+    import gc
+    import weakref
+
+    from roslurk import dds_calls
+    from roslurk.calls import CallFailed
+
+    class Part:
+        pass
+
+    monkeypatch.setattr(dds_calls, "Topic", lambda *args: None)
+    monkeypatch.setattr(dds_calls, "name_matched", lambda *args: None)
+    monkeypatch.setattr(dds_calls, "_exchange", lambda *args: CallFailed("no reply from /s in 1 s"))
+    part = Part()
+    gone = weakref.ref(part)
+    # With the collector off, only a reference cycle through the raised error could keep the participant alive.
+    gc.disable()
+    try:
+        try:
+            dds_calls.call(part, "/s", "a/srv/B", b"\x00\x01\x00\x00", "plain", 1.0)
+        except CallFailed:
+            pass
+        del part
+        assert gone() is None
+    finally:
+        gc.enable()

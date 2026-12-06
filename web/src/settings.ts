@@ -23,10 +23,12 @@ export const CHOICES = {
   font: ['mono', 'inter', 'plex', 'system'], // the UI text and the table's rows; the cards always keep the mono font
   focus: ['highlight', 'fade'],
   actions: [true, false],
+  services: [false, true], // each service as a dotted line from its client to its server
   infra: [false, true],
   legend: [true, false],
   showProcess: [true, false],
   showCounts: [true, false],
+  showServices: [false, true], // on each card, how many services its node serves
   showType: [true, false],
   showQos: [true, false],
   showRate: [true, false], // a rate on each row of a topic roslurk counts
@@ -56,9 +58,11 @@ export const CHOICES = {
   panelRate: [true, false],
   panelMessage: [true, false],
   panelType: [true, false], // the type trees of a topic, an action and a service, down to primitives
+  panelCall: [true, false], // under a service's type trees: its request as JSON, a Call button and the reply
   msgView: ['tree', 'json'],
   arrayCap: [20, 100, 0], // items shown per array; 0 shows all
   panelLit: [true, false],
+  slowAfter: [5, 10, 30, 60, 0], // s a goal runs before it reads slow (R1204); 0 is never
   doctorMarks: [true, false],
   doctorList: [true, false],
   doctorBar: [true, false],
@@ -81,14 +85,14 @@ export type Settings = { -readonly [K in keyof Choices]: Choices[K][number] }
  */
 export const GROUPS: readonly (readonly [string, readonly (keyof Settings)[]])[] = [
   ['View', ['view', 'frameBy', 'colourBy', 'density', 'layout', 'theme', 'font']],
-  ['Lines', ['linked', 'lineName', 'lineShape', 'actions', 'infra']],
+  ['Lines', ['linked', 'lineName', 'lineShape', 'actions', 'services', 'infra']],
   ['Rows', ['loose', 'quiet', 'clip', 'showType', 'showQos', 'showRate', 'relNames']],
-  ['Cards', ['showProcess', 'showCounts', 'shortIds', 'listNodes']],
+  ['Cards', ['showProcess', 'showCounts', 'showServices', 'shortIds', 'listNodes']],
   ['Finding', ['focus', 'hover', 'selectColour', 'search']],
   ['Panels', ['legend', 'table', 'minimap']],
   ['Topic table', ['tableState', 'tableType', 'tableWriters', 'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir']],
   ['Mini-map', ['minimapCorner', 'minimapSize']],
-  ['Inspect', ['panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'msgView', 'arrayCap', 'panelLit']],
+  ['Inspect', ['panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'panelCall', 'msgView', 'arrayCap', 'panelLit', 'slowAfter']],
   ['Doctor', ['doctorMarks', 'doctorList', 'doctorBar', 'doctorMin']],
   ['Timeline', ['timeline', 'timelineSide', 'pastTint', 'pastNext', 'staleMarks']],
 ]

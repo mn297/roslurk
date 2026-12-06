@@ -6,10 +6,10 @@
  * a click on it selects. Nothing here imports React, React Flow, elkjs or a decoder.
  */
 import { cardTitle, processLine, processName, type CardView, type TopicEntry } from './cards'
-import { linkId, nodeCardId, parseId } from './ids'
+import { linkId, nodeCardId, parseId, type LinkKind } from './ids'
 import type { Settings } from './settings'
 import { hasHiddenSegment, isInfraTopic } from './names'
-import type { Endpoint, Node as RosNode, Snapshot } from './wire'
+import type { Endpoint, Node as RosNode, Service, Snapshot } from './wire'
 import { compare } from './text'
 
 /** The reliability and durability of an endpoint in words, such as `best effort` and `transient local`. */
@@ -28,10 +28,11 @@ export type ProcessFacts = {
 export type ProcessBlock = { processes: ProcessFacts[]; duplicate: number | null }
 /** One topic a node or process card writes or reads: its type, its QoS and the link id a click selects. */
 export type TopicItem = { name: string; type: string; qos: Qos | null; link: string }
-export type NamedType = { name: string; type: string }
+/** One service a node serves or calls, with the node ids of all its servers and clients. */
+export type ServiceItem = { name: string; type: string; servers: string[]; clients: string[] }
 /** One action a node serves or calls, with the link id a click selects. */
 export type ActionItem = { name: string; type: string; link: string }
-export type Services = { serves: NamedType[]; calls: NamedType[]; actionsServed: ActionItem[]; actionsCalled: ActionItem[] }
+export type Services = { serves: ServiceItem[]; calls: ServiceItem[]; actionsServed: ActionItem[]; actionsCalled: ActionItem[] }
 /** One card named in a panel, with the card or folded box a click selects; null when the canvas draws neither. */
 export type CardRef = { title: string; target: string | null }
 /** One writer or reader of a topic: the card it sits on, its process line, its QoS and what a click selects. */
@@ -65,9 +66,11 @@ export type TopicFacts = {
   readers: EndFacts[]
 }
 export type ActionFacts = { kind: 'action'; name: string; types: string[]; servers: CardRef[]; clients: CardRef[] }
-export type PairFacts = { kind: 'pair'; source: string; target: string; links: { id: string; kind: 'topic' | 'action'; name: string }[] }
+/** One service drawn as a link: its cards, and the node ids of its clients, which a call block names. */
+export type ServiceFacts = { kind: 'service'; name: string; types: string[]; servers: CardRef[]; clients: CardRef[]; clientIds: string[] }
+export type PairFacts = { kind: 'pair'; source: string; target: string; links: { id: string; kind: LinkKind; name: string }[] }
 export type PanelFacts =
-  | NodeFacts | ProcessCardFacts | ProcessBoxFacts | NamespaceFacts | TopicFacts | ActionFacts | PairFacts
+  | NodeFacts | ProcessCardFacts | ProcessBoxFacts | NamespaceFacts | TopicFacts | ActionFacts | ServiceFacts | PairFacts
 
 const RELIABILITY: Record<Endpoint['reliability'], string> = { reliable: 'reliable', best_effort: 'best effort' }
 const DURABILITY: Record<Endpoint['durability'], string> = {
@@ -151,10 +154,12 @@ export function nodeFacts(snapshot: Snapshot, nodeId: string, settings: Settings
     const named = (list: { name: string; types: string[] }[]) => byName(list.map((item) => ({ name: item.name, type: item.types.join(', ') })))
     const linked = (list: { name: string; types: string[] }[]) => named(list).map((item) => ({ ...item, link: linkId('action', item.name) }))
     const servicesOf = shown(snapshot.services)
+    const serviceItems = (list: Service[]) =>
+      byName(list.map((s) => ({ name: s.name, type: s.types.join(', '), servers: s.servers, clients: s.clients })))
     const actionsOf = settings.actions ? shown(snapshot.actions) : []
     services = {
-      serves: named(servicesOf.filter((s) => s.servers.includes(nodeId))),
-      calls: named(servicesOf.filter((s) => s.clients.includes(nodeId))),
+      serves: serviceItems(servicesOf.filter((s) => s.servers.includes(nodeId))),
+      calls: serviceItems(servicesOf.filter((s) => s.clients.includes(nodeId))),
       actionsServed: linked(actionsOf.filter((a) => a.servers.includes(nodeId))),
       actionsCalled: linked(actionsOf.filter((a) => a.clients.includes(nodeId))),
     }
@@ -199,16 +204,17 @@ export function topicFacts(snapshot: Snapshot, name: string, settings: Settings,
   }
 }
 
-function actionFacts(snapshot: Snapshot, name: string, settings: Settings, view: CardView): ActionFacts | null {
-  const action = snapshot.actions.find((a) => a.name === name)
-  if (action === undefined) return null
+function actionFacts(snapshot: Snapshot, kind: 'action' | 'service', name: string, settings: Settings, view: CardView): ActionFacts | ServiceFacts | null {
+  const found = (kind === 'action' ? snapshot.actions : snapshot.services).find((a) => a.name === name)
+  if (found === undefined) return null
   const refs = (ids: string[]) =>
     ids
       .map((id) => shownNode(snapshot, settings, id))
       .filter((n): n is RosNode => n !== null)
       .map((n): CardRef => ({ title: cardTitle(settings, n, undefined, ''), target: standIn(view, nodeCardId(n.id)) }))
       .sort((a, b) => compare(a.title, b.title))
-  return { kind: 'action', name: action.name, types: action.types, servers: refs(action.servers), clients: refs(action.clients) }
+  const facts = { name: found.name, types: found.types, servers: refs(found.servers), clients: refs(found.clients) }
+  return kind === 'action' ? { kind, ...facts } : { kind, ...facts, clientIds: found.clients }
 }
 
 /** Name the nodes the cards show that match, as the cards title them, in name order. */
@@ -220,14 +226,26 @@ function nodeTitles(snapshot: Snapshot, settings: Settings, keep: (node: RosNode
 }
 
 /**
- * Read a selected id and list what the inspect panel shows for it: a node, a process card or box, a namespace box, a
- * topic, an action, or the links of a pair line; null for an id the view does not hold.
+ * Name the topic the server taps for this page: the selected topic, or the status topic of a selected action.
  *
- * A row names a topic when the view's entry of that topic ends on the row's card; else the action of that name.
+ * A topic is asked while `panelRate` or `panelMessage` is on. An action's status topic is asked while `panelMessage`
+ * is on, as the goals block shows under it, and only when the action has a server to write the topic.
+ */
+export function askedTopic(facts: PanelFacts | null, settings: Settings): string | null {
+  if (facts?.kind === 'topic') return settings.panelMessage || settings.panelRate ? facts.name : null
+  if (facts?.kind === 'action') return settings.panelMessage && facts.servers.length > 0 ? `${facts.name}/_action/status` : null
+  return null
+}
+
+/**
+ * Read a selected id and list what the inspect panel shows for it: a node, a process card or box, a namespace box, a
+ * topic, an action, a service, or the links of a pair line; null for an id the view does not hold.
+ *
+ * A row names the topic, else the action, else the service of its name whose entry in the view ends on the row's card.
  */
 export function panelFacts(view: CardView, snapshot: Snapshot, selected: string, settings: Settings): PanelFacts | null {
-  const topicOrAction = (kind: 'topic' | 'action', name: string) =>
-    kind === 'topic' ? topicFacts(snapshot, name, settings, view) : actionFacts(snapshot, name, settings, view)
+  const topicOrAction = (kind: LinkKind, name: string) =>
+    kind === 'topic' ? topicFacts(snapshot, name, settings, view) : actionFacts(snapshot, kind, name, settings, view)
   const parts = parseId(selected)
   if (parts.kind === 'link') {
     const entry = view.topics.find((t) => t.id === selected)
@@ -237,8 +255,8 @@ export function panelFacts(view: CardView, snapshot: Snapshot, selected: string,
     const { card: cardId, side, topic: name } = parts
     const card = view.cards.find((c) => c.id === cardId)
     if (!card?.rows.some((row) => row.state !== 'more' && row.side === side && row.topic === name)) return null
-    const isTopic = view.topics.some((t) => t.id === linkId('topic', name) && t.ends.includes(cardId))
-    return topicOrAction(isTopic ? 'topic' : 'action', name)
+    const ends = (kind: LinkKind) => view.topics.some((t) => t.id === linkId(kind, name) && t.ends.includes(cardId))
+    return topicOrAction(ends('topic') ? 'topic' : ends('service') && !ends('action') ? 'service' : 'action', name)
   }
   if (parts.kind === 'line') {
     const line = view.lines.find((l) => l.id === selected)

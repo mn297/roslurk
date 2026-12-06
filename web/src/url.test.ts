@@ -9,8 +9,10 @@ test('W405 links keep the look settings, and a settings change keeps on and syst
   expect(withAddress('?layout=tiles&table=true&systems=1', 'dds:0:lo')).toBe('?layout=tiles&table=true&systems=1&on=dds%3A0%3Alo')
   expect(withAddress('?on=dds:0:lo&layout=tiles', null)).toBe('?layout=tiles')
   expect(withPanel('?on=dds:0:lo&layout=tiles', true)).toBe('?on=dds%3A0%3Alo&layout=tiles&systems=1')
-  expect(withPanel('?systems=1&layout=tiles', false)).toBe('?layout=tiles')
-  expect(withPanel('?systems=1', false)).toBe('')
+  expect(withPanel('?systems=1&layout=tiles', false)).toBe('?layout=tiles&systems=0')
+  expect(withPanel('?on=dds:0:lo', false)).toBe('?on=dds%3A0%3Alo&systems=0')
+  // No key leaves the choice to the server: the panel shows on one that scans.
+  expect([readPage('?systems=1').systems, readPage('?systems=0').systems, readPage('?on=dds:0:lo').systems]).toEqual([true, false, null])
   const query = '?on=dds:77:lo&layout=tiles'
   const settings = { ...parseSettings(query), table: false }
   const rewritten = new URLSearchParams(withSettings(query, settings))

@@ -26,7 +26,7 @@ export type Picked = { definitions: Definitions; check: 'checked' | 'unchecked' 
 
 const SEPARATOR = '\n' + '='.repeat(80) + '\n'
 /** `pkg/msg/Name` to the `pkg/Name` the parser and the bundle use. */
-const short = (rosType: string) => rosType.replace('/msg/', '/')
+export const short = (rosType: string) => rosType.replace('/msg/', '/')
 /** `pkg/Name` to the `pkg/msg/Name` of ROS 2. */
 export const long = (name: string) => (name.split('/').length === 2 ? name.replace('/', '/msg/') : name)
 

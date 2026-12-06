@@ -7,13 +7,20 @@
   <a href="https://github.com/mn297/roslurk/blob/main/.github/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mn297/roslurk/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
 </p>
 
-roslurk shows the graph of a running ROS 2 system in your browser: its nodes, topics, services and actions, and who
-talks to whom. It only listens: it adds no node and no topic, and it needs no ROS install.
+**One command, and you see your whole ROS 2 network as a live graph in your browser.**
+
+```sh
+uvx roslurk serve
+```
+
+Then open <http://127.0.0.1:8767> and click your system. Every node, topic, service and action is on the page, with
+who talks to whom and the live rate of each topic. You need no ROS install and no build. roslurk only listens: it
+adds no node and no topic to your system.
 
 ![The whole page of roslurk serve on a live Nav2 robot: the graph, the topic table and the Inspect panel; the view moves in on the graph, where a row lights its topic, on the table, filtered by type:sensor_msgs, and on the live message and its definition, then out to the whole page again](docs/media/graph.gif)
 
-- **See it live in a browser.** `roslurk serve` draws each node as a card, in the order data flows, with the live
-  rate of each topic in view and the live message of the topic you click.
+- **Click anything.** A topic shows its live message, an action its running goals with their status and duration, and
+  a service a form to call it by hand.
 - **Find every system.** `roslurk scan` lists the DDS systems this machine can reach, on all 233 domains and every
   network interface, and the Zenoh systems of its local router, each with an address to copy.
 - **Read a graph in the terminal.** `ls`, `show`, `graph`, `path`, `diff`, `watch` and `wait` answer one question
@@ -29,7 +36,8 @@ roslurk joins a DDS domain as a read-only DDS participant. A DDS participant is 
 ROS 2 tool such as `ros2 node list` makes a node; roslurk does not. On a Zenoh system (`rmw_zenoh`), roslurk opens a
 client session to the router and declares no liveliness token, so it adds nothing to the graph. Only `roslurk serve`
 subscribes: to the topics an open page shows or selects, best effort, while the page shows them. `serve --no-subscribe`
-turns that off.
+turns that off. Only `roslurk serve` calls a service, and only when you press `Call` in its page
+([Call a service by hand](#call-a-service-by-hand)). Nothing else in roslurk sends a command to the system.
 
 **On this page:** [Install](#install) · [Open it in a browser](#open-it-in-a-browser) ·
 [What it shows](#what-it-shows) · [Find a system](#find-a-system-then-look-at-it) · [Addresses](#addresses) ·
@@ -362,7 +370,8 @@ user name. Read the file before you share it.
 ### See who feeds what
 
 `roslurk graph` prints the links around some nodes. A link is two nodes joined by one topic, from publisher to
-subscriber, or by one action, from client to server. Services give no link.
+subscriber, or by one action, from client to server. With `--services`, a service joins each client to each server
+too, and its row reads `service NAME`.
 
 ```text
 $ pixi run roslurk graph /perception/detector --from tests/fixtures/snapshot_small.json
@@ -376,7 +385,10 @@ DOWN 1  1 link
 - The pattern picks the nodes to start from, as for `ls`. With no pattern, every node is one.
 - `--up N` follows the links to the publishers, and `--down N` the links to the subscribers. Both default to 1. `all`
   follows every link: `roslurk graph /camera/driver --up 0 --down all` lists what stops when the driver dies.
-- `--mermaid` prints a flowchart that GitHub and many editors draw:
+- `--services` also follows services: who calls whom. `roslurk path` takes it too. The parameter services of every
+  node stay out unless you add `--all`.
+- `--mermaid` prints a flowchart that GitHub and many editors draw. An action's arrow is dotted, and a service's line
+  ends in a circle:
 
 ```text
 $ pixi run roslurk graph /perception --mermaid --from tests/fixtures/snapshot_small.json
@@ -491,6 +503,7 @@ roslurk: ZENOH_CONFIG_OVERRIDE was checked on rmw_zenoh_cpp 0.2.11; older releas
 | `durability` | error | a writer's durability is below a reader's, as volatile to transient_local: the reader gets nothing |
 | `types` | error | one topic carries two types: a reader of the other type gets nothing, and no log says why |
 | `duplicate` | warning | two processes announce one node name |
+| `no-server` | warning | a service or an action has a client and no server; the parameter services are left out |
 | `unclaimed` | info | no node claims an endpoint, as with a plain DDS program |
 | `near-name` | info | a topic nobody writes sits next to a topic nobody reads, of the same type, one edit apart or with the same last part: a likely typo or remap mistake |
 | `dead-end` | info, off by default | a topic has writers and no reader, or readers and no writer |
@@ -521,7 +534,8 @@ the list.
 `roslurk serve` opens a page with the systems list: every system that `roslurk scan` finds. Beside it the page shows
 the live graph of the shell's own address (`dds:0` when `ROS_DOMAIN_ID` is unset). When that view stays empty for 2 s,
 the page moves to the system of the list with the most processes; a click or a key press stops that. A click on a row
-draws the live graph of that address. The page updates by itself when a node starts or stops. In a checkout, build the page once,
+draws the live graph of that address. The list shows on every launch, also with `--on ADDR` or a link that names an
+address; `Systems` in the status bar hides it, and the URL keeps that choice as `systems=0`. The page updates by itself when a node starts or stops. In a checkout, build the page once,
 then serve. An installed roslurk carries the page: there `roslurk serve --port 8767` is the only line you need.
 
 ```sh
@@ -602,6 +616,39 @@ Some writers announce their whole message type, as the Unitree SDK's do. These a
 nodes. roslurk then reads the topic with that type and decodes it with that type, before any `--msgs` folder. The
 panel says `exact: the type the writer announces`.
 
+### Call a service by hand
+
+Click a node. In the `Inspect` panel, open one of the services it `serves`. Under the request and response
+definitions the page shows the request as JSON, with every field at its default, and a `Call` button:
+
+```text
+{
+  "a": 20,
+  "b": 22
+}
+```
+
+Edit the values and press `Call`. `Reset` puts the default request back. The page writes the request in CDR (the byte encoding DDS uses), `serve` sends it
+to the server once, and the page decodes the response under the button, as it decodes a topic's message. `/add_two_ints`
+of `demo_nodes_cpp` answers `sum: 42`.
+
+- **A call acts on the robot.** `set_parameters`, a motor service or an emergency stop runs on one press, with no
+  second question. The page sends nothing until you press, and it never repeats a call.
+- A key the request does not have, a missing field or a number outside its type's range is an error under the
+  button, and nothing is sent. Write a 64-bit integer too large for JSON as text: `"9007199254740993"`.
+- `serve` waits 10 s for the reply, and runs one call per system at a time.
+- For a call, `serve` makes one request writer and one reply reader on its own participant, and deletes both when the
+  reply has come. On a `zenoh:` address the call is one query, and declares nothing. Between calls no `ros2` tool
+  lists roslurk as a client.
+- It calls servers on Fast DDS, Cyclone DDS and rmw_zenoh, from Humble to Rolling. A Fast DDS reply does not say
+  which client it answers in a place roslurk can read, so on a Fast DDS server roslurk takes the first reply after
+  its request. If another node calls the same service at that moment, the response may be that node's. The page then
+  says `first reply after the request` and names the other clients.
+- `serve` must find the definition of the request: in `--msgs`, the ROS install of its shell or its built-in set, as
+  for a topic. A `wstring` field cannot be written.
+- Not built: sending an action goal, and a call from the command line. `--no-subscribe` does not turn calls off.
+- With a `--host` that is not loopback, anyone who can reach the port can call the services. `serve` has no login.
+
 ### What the page does
 
 The page draws the graph as cards. A *card* is one ROS node, such as `robot/lidar`, or one process with endpoints
@@ -610,7 +657,10 @@ the topic name, the short message type, the rate and the tags `BE` (best effort)
 (an action). Cards stand left to right in the order data flows: a writer before its readers. By default the page
 opens with every card, at any size; a graph too large to read whole opens at its top left corner.
 
-- A *line* joins a writer's row to each reader's row and carries the topic name. An action's line is dashed. A
+- A *line* joins a writer's row to each reader's row and carries the topic name. An action's line is dashed. Tick
+  `Services, as dotted lines from client to server` in `settings` to draw the services too, each with the tag `SRV`;
+  a click on a service's line or row opens its call block. The parameter services stay off with the infrastructure.
+  `Count of the services a node serves, on each card` adds `2 srv` to a card's header, and the sum to a folded box. A
   *loose* topic has only writers or only readers, and a *bus* topic has more than 12 writer-reader pairs: their rows
   have no line. `/rosout`, `/parameter_events`, `/clock`, `/tf`, `/tf_static` and hidden names (a part that starts
   with `_`) stay off the page until you tick `Infrastructure topics, as rows with no line` in `settings`.
@@ -626,7 +676,7 @@ opens with every card, at any size; a graph too large to read whole opens at its
   host, DDS vendor and participant id), the topics it publishes and subscribes, and the services and actions it
   serves and calls. For a topic it lists the types, the writers and readers with their QoS, the rate, the live
   message (`pause` holds it) and the type's definition down to primitives. For an action it lists the servers, the
-  clients and the goal, result and feedback definitions; a service of a node opens to its request and response. A
+  clients, the live goals with their status, start and duration, and the goal, result and feedback definitions; a service of a node opens to its request and response. A
   click on any other entry selects that element, and `close` clears the selection.
 - A node whose process runs on the machine of `serve` also shows its executable in the panel, and for a Python node
   the script. The page never shows a process's other arguments: they may hold a secret.
@@ -665,7 +715,8 @@ The page follows the browser's light or dark scheme. The `◐` button in the bar
 `dark`, `sepia` (warm light) or `sequoia` (warm dark). The setting `font` picks the text's font: `mono` (the
 default: your mono font, with the table's rows in Inter), `inter`, `plex` (IBM Plex Sans) or `system`; the cards keep
 the mono font. The strip under the graph is the timeline, described in
-[Scrub back in time](#scrub-back-in-time). The page does not show service requests or replies, or parameters.
+[Scrub back in time](#scrub-back-in-time). The page shows the request and the response of a call you make yourself. It
+does not show the calls of other nodes, and it shows no parameters.
 
 ### Scrub back in time
 
@@ -887,7 +938,7 @@ roslurk has five modules. An observer reads one DDS domain, or one Zenoh domain 
 graph to `snapshot`, which assembles the snapshot that every reader gets. `cli` prints it, `web` draws it in a browser,
 and `scan` finds the systems in reach. The module table and the data flow are in
 [spec/capability-map.md](https://github.com/mn297/roslurk/blob/main/spec/capability-map.md). The reasons behind each
-choice are in [docs/decisions/](https://github.com/mn297/roslurk/blob/main/docs/decisions/README.md).
+choice are in [DECISIONS.md](https://github.com/mn297/roslurk/blob/main/DECISIONS.md).
 
 ## Contributing
 
@@ -896,10 +947,9 @@ The docs follow a spec-driven layout:
 | Path | What it holds |
 |---|---|
 | [spec/](https://github.com/mn297/roslurk/blob/main/spec/capability-map.md) | One spec per module: design, requirements, tests and what is deferred |
-| [tasks/plan.md](https://github.com/mn297/roslurk/blob/main/tasks/plan.md) | The slices in build order, with checkpoints, risks and open questions |
-| [tasks/todo.md](https://github.com/mn297/roslurk/blob/main/tasks/todo.md) | The next tasks, each with acceptance criteria |
-| [docs/decisions/](https://github.com/mn297/roslurk/blob/main/docs/decisions/README.md) | One ADR (architecture decision record) per decision |
-| [docs/research/](https://github.com/mn297/roslurk/tree/main/docs/research) | Spike results, discovery facts and the CLI use-case study |
+| [tasks/plan.md](https://github.com/mn297/roslurk/blob/main/tasks/plan.md) | The slices in build order, what is parked, and how to build |
+| [tasks/todo.md](https://github.com/mn297/roslurk/blob/main/tasks/todo.md) | The open tasks, each with how to verify it |
+| [DECISIONS.md](https://github.com/mn297/roslurk/blob/main/DECISIONS.md) | Each decision in force, with its reason |
 | [CONSTRAINTS.md](https://github.com/mn297/roslurk/blob/main/CONSTRAINTS.md) | The quality bar that every change must pass |
 
 Read `CONSTRAINTS.md` before you write code. Update the spec before you change behaviour.

@@ -12,10 +12,13 @@ names, which declares no token either. Only the calls that open a session import
 
 import hashlib
 import ipaddress
+import itertools
 import json
 import logging
+import os
 import re
 import socket
+import struct
 import threading
 import time
 from collections import defaultdict
@@ -25,6 +28,7 @@ from typing import TYPE_CHECKING
 
 from roslurk import host
 from roslurk.address import MAX_DOMAIN, ZENOH_ROUTER
+from roslurk.calls import CallFailed, Reply
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
 from roslurk.names import dds_type
 from roslurk.observer import LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, TapReport, TapSpec, TapState
@@ -151,11 +155,15 @@ def token_graph(tokens: Iterable[Token], facts: Mapping[str, Mapping[str, str]])
     return raw_graph(participants.values(), endpoints, claims)
 
 
-def publisher_hashes(tokens: Iterable[Token]) -> dict[tuple[str, str], tuple[str | None, ...]]:
-    """Index the publisher tokens by topic name and DDS type, one type hash per publisher, for the taps' `matched`."""
+def publisher_hashes(tokens: Iterable[Token], kind: str = "MP") -> dict[tuple[str, str], tuple[str | None, ...]]:
+    """Index the tokens of one kind by name and DDS type, one type hash per token.
+
+    The publishers give the taps their `matched` count. With `kind` `SS` the index holds the service servers, whose
+    hash is the last part of the key a call queries.
+    """
     found: dict[tuple[str, str], list[str | None]] = defaultdict(list)
     for token in tokens:
-        if token.kind == "MP":
+        if token.kind == kind:
             assert token.name is not None and token.dds_type is not None  # parse_token sets both for an endpoint
             found[token.name, token.dds_type].append(token.type_hash)
     return {key: tuple(hashes) for key, hashes in found.items()}
@@ -294,6 +302,16 @@ def session_config(host: str, port: int) -> "zenoh.Config":
     return config
 
 
+def attachment_time(attachment) -> float | None:
+    """Read the time an rmw_zenoh writer stamped on a sample, in s since 1970, from bytes 8 to 16 of its attachment.
+
+    rmw_zenoh's attachment holds a sequence number and the write's time in ns, both little-endian int64, then the
+    writer's gid. A missing attachment, or one too short to hold the time, gives None.
+    """
+    data = b"" if attachment is None else attachment.to_bytes()
+    return struct.unpack_from("<q", data, 8)[0] / 1e9 if len(data) >= 16 else None
+
+
 def _undeclare(taps: Iterable["_Tap"]) -> None:
     """Undeclare each tap's subscriber; one that fails stays declared until the session closes, and the rest go."""
     for tap in taps:
@@ -306,13 +324,14 @@ def _undeclare(taps: Iterable["_Tap"]) -> None:
 class _Tap:
     """One plain subscriber on one ROS topic, with what it has read so far."""
 
-    def __init__(self, subscriber, opened_at: float, spec: TapSpec):
+    def __init__(self, subscriber, opened_at: float, spec: TapSpec, replies=None):
         self.subscriber = subscriber
+        self.replies = replies  # a latched tap's query, until its channel reads closed
         self.opened_at = opened_at
         self.spec = spec  # what the subscriber was declared for
         self.counter = RateCounter()
         self.received = 0
-        self.newest: tuple[int, bytes] | None = None
+        self.newest: tuple[int, bytes, float | None, float] | None = None  # as `TapReport.newest` holds it
         self.matched = 0
         self.hashes: tuple[str, ...] = ()
 
@@ -341,6 +360,7 @@ class ZenohObserver:
         self._thread: threading.Thread | None = None
         # The observer thread swaps in a new index each time the token set changes; the taps thread only reads it.
         self._publishers: Mapping[tuple[str, str], tuple[str | None, ...]] = {}
+        self._servers: Mapping[tuple[str, str], tuple[str | None, ...]] = {}  # the same, of the service servers
         # Guards the wanted set, the open taps, the taps' session and thread. The taps poll holds it to drain.
         self._taps_lock = threading.Lock()
         self._wanted: dict[str, TapSpec] = {}
@@ -384,6 +404,39 @@ class ZenohObserver:
                     newest[topic] = tap.newest
             return TapReport(now, taps, newest)
 
+    def call(self, service: str, ros_type: str, request: bytes, form: str, seconds: float) -> Reply:
+        """Send one request to a service as one query on the open session and wait for the reply that names it.
+
+        The query declares nothing. Its attachment is the one rmw_zenoh reads off a client's query: a sequence number
+        and a time in ns as little-endian int64, then a 16-byte gid behind its length byte. A server answers no query
+        without it, and repeats it on its reply.
+        """
+        import zenoh
+
+        with self._taps_lock:
+            session = self._session
+        if session is None:
+            raise CallFailed("no Zenoh router answers")
+        type_name = dds_type(ros_type)
+        hashes = [found for found in self._servers.get((service, type_name), ()) if found]
+        if not hashes:
+            raise CallFailed(f"{service} has no server token")
+        gid = os.urandom(16)
+        sequence = struct.pack("<q", 1)
+        attachment = sequence + struct.pack("<q", time.time_ns()) + bytes([len(gid)]) + gid
+        # A complete queryable answers a query only on its own whole key, so the key ends in the server's hash.
+        replies = session.get(f"{self.source.domain}/{service[1:]}/{type_name}/{hashes[0]}", payload=request,
+                              attachment=attachment, timeout=seconds, target=zenoh.QueryTarget.ALL_COMPLETE,
+                              consolidation=zenoh.ConsolidationMode.NONE)
+        for reply in replies:
+            answer = reply.ok
+            if answer is None or answer.attachment is None:
+                continue
+            repeated = answer.attachment.to_bytes()
+            if repeated[:8] == sequence and repeated[-16:] == gid:
+                return Reply(answer.payload.to_bytes(), True)
+        raise CallFailed(f"no reply from {service} in {seconds:g} s")
+
     def _start_taps(self) -> None:
         with self._taps_lock:
             session, stop, thread = self._session, self._stop, self._taps_thread
@@ -424,9 +477,10 @@ class ZenohObserver:
     def _poll_taps(self, session, ring, failed: dict[str, str]) -> None:
         with self._taps_lock:
             wanted = dict(self._wanted)
-            # A changed ROS type is another key: its subscriber goes and a new one comes.
+            # A changed ROS type is another key: its subscriber goes and a new one comes. So does a changed `latched`.
             dropped = [self._taps.pop(topic) for topic, tap in list(self._taps.items())
-                       if topic not in wanted or wanted[topic].ros_type != tap.spec.ros_type]
+                       if topic not in wanted or (wanted[topic].ros_type, wanted[topic].latched)
+                       != (tap.spec.ros_type, tap.spec.latched)]
             # A declaration that failed fails again with the same key: it is tried again only for another ROS type or
             # once the topic has left the wanted set.
             for topic in [t for t, ros_type in failed.items() if t not in wanted or wanted[t].ros_type != ros_type]:
@@ -437,34 +491,67 @@ class ZenohObserver:
             # A ring drops its oldest sample when full, so Zenoh never waits for this thread; no Python runs on
             # Zenoh's receive thread, as a `Callback` handler would.
             depth = LARGE_DEPTH if spec.ros_type in LARGE_TYPES else TAP_DEPTH
+            key = f"{self.source.domain}/{topic[1:]}/{dds_type(spec.ros_type)}/*"
             try:
-                subscriber = session.declare_subscriber(
-                    f"{self.source.domain}/{topic[1:]}/{dds_type(spec.ros_type)}/*", ring(depth))
+                subscriber = session.declare_subscriber(key, ring(depth))
             except Exception as error:  # one topic's key, such as one Zenoh refuses, stops no other tap
                 log.warning("roslurk: no tap on %s: %s", topic, error)
                 failed[topic] = spec.ros_type
                 continue
+            replies = self._stored(session, key, topic) if spec.latched else None
             with self._taps_lock:
-                self._taps[topic] = _Tap(subscriber, time.monotonic(), spec)
+                self._taps[topic] = _Tap(subscriber, time.monotonic(), spec, replies)
         publishers = self._publishers
         with self._taps_lock:
             taps = list(self._taps.items())
         for topic, tap in taps:
-            sizes, last = [], None
-            for _ in range(TAP_DEPTH):
-                if (sample := tap.subscriber.try_recv()) is None:
-                    break
-                sizes.append(len(sample.payload))  # no copy: only the newest sample's bytes are kept
-                last = sample
+            # The stored samples go first, so a live sample of the same poll stays the newest.
+            samples = self._drain_replies(tap) + list(itertools.islice(iter(tap.subscriber.try_recv, None), TAP_DEPTH))
             hashes = publishers.get((topic, dds_type(tap.spec.ros_type)), ())
-            at = time.monotonic()
+            at, seen = time.monotonic(), time.time()
             with self._taps_lock:
-                for size in sizes:
+                for sample in samples:
                     tap.received += 1
-                    tap.counter.add(at, size)
-                if last is not None:
-                    tap.newest = (tap.received, last.payload.to_bytes())
+                    tap.counter.add(at, len(sample.payload))  # no copy: only the newest sample's bytes are kept
+                if samples:
+                    last = samples[-1]
+                    tap.newest = (tap.received, last.payload.to_bytes(), attachment_time(last.attachment), seen)
                 tap.matched, tap.hashes = len(hashes), tuple(sorted({h for h in hashes if h}))
+
+    @staticmethod
+    def _stored(session, key: str, topic: str):
+        """Ask the topic's transient-local publishers for the samples they keep, and return the query's replies.
+
+        rmw_zenoh keeps them in a zenoh-ext cache, a queryable under `<key>/@adv/...`, which replies under the topic's
+        own key, so the query accepts any reply key. The replies wait in a FIFO, since a ring is deleted with its
+        query, replies unread. A query that raises leaves the tap to its live samples.
+        """
+        import zenoh
+
+        try:
+            return session.get(f"{key}/@adv/**", handler=zenoh.handlers.FifoChannel(TAP_DEPTH),
+                               accept_replies=zenoh.ReplyKeyExpr.ANY, consolidation=zenoh.ConsolidationMode.NONE)
+        except Exception as error:
+            log.warning("roslurk: no stored sample of %s: %s", topic, error)
+            return None
+
+    @staticmethod
+    def _drain_replies(tap: "_Tap") -> list:
+        """Take the samples a latched tap's query has received; drop the query once its channel reads closed."""
+        import zenoh
+
+        samples = []
+        while tap.replies is not None:
+            try:
+                reply = tap.replies.try_recv()
+            except zenoh.ZError:  # every reply is in and read
+                tap.replies = None
+                break
+            if reply is None:
+                break
+            if reply.ok is not None:
+                samples.append(reply.ok)
+        return samples
 
     def _run(self, on_change: Callable[[RawGraph], None], stop: threading.Event) -> None:
         import zenoh
@@ -480,7 +567,7 @@ class ZenohObserver:
                 continue
             self.answered = True
             # A new session hands over every token that exists now, so none of an earlier session's may stay.
-            self._tokens, self._publishers, self._facts, self._asked = {}, {}, {}, set()
+            self._tokens, self._publishers, self._servers, self._facts, self._asked = {}, {}, {}, {}, set()
             try:
                 # History hands over the tokens that exist now; a FIFO that holds TOKENS_MAX samples takes such a burst
                 # in one tick. A FIFO of 4 handed over 5 of 36 tokens per drain and held a Zenoh thread in between.
@@ -516,6 +603,7 @@ class ZenohObserver:
                 if dirty:
                     self._learn(session)
                     self._publishers = publisher_hashes(self._tokens.values())
+                    self._servers = publisher_hashes(self._tokens.values(), "SS")
                     graph = token_graph(self._tokens.values(), self._facts)
                     if graph != last:
                         last = graph

@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
+from roslurk.calls import Reply
 from roslurk.model import RawGraph
 from roslurk.observer import TapReport, TapSpec, TapState
 from roslurk.names import dds_topic
@@ -22,6 +23,8 @@ from roslurk.stale import ProcFacts, Processes
 
 POLL_SECONDS = 0.05
 _SILENT = TapScript(0.0, (b"",), None, 1)  # an unscripted topic: one matched writer that never sends
+# The CDR header, then enough zero bytes for the fixed fields of any response of the built-in set.
+_ZERO_RESPONSE = b"\x00\x01\x00\x00" + bytes(64)
 
 
 class FakeObserver:
@@ -111,8 +114,12 @@ class FakeObserver:
             states[topic] = TapState(hz, (hz or 0.0) * len(sample), float(len(sample)), received,
                                      script.matched, (script.type_hash,) if script.type_hash else (), opened_at)
             if received:
-                newest[topic] = (received, sample)
+                newest[topic] = (received, sample, None, time.time())  # a scenario's sample has no send time
         return TapReport(now, states, newest)
+
+    def call(self, service: str, ros_type: str, request: bytes, form: str, seconds: float) -> Reply:
+        """Answer any call at once with a response whose every field reads zero, false or empty."""
+        return Reply(_ZERO_RESPONSE, True)
 
     def _run(self) -> None:
         while True:

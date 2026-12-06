@@ -16,13 +16,16 @@ def _names(value: str) -> list[str]:
 COPIES = {
     "CHECKS": ("doctor.CHECKS", tuple(doctor.CHECKS), lambda value: tuple(_names(value))),
     "INFRA_TOPICS": ("query.INFRA_TOPICS", frozenset(query.INFRA_TOPICS), lambda value: frozenset(_names(value))),
+    "PARAMETER_SERVICES": (
+        "query.PARAMETER_SERVICES", frozenset(query.PARAMETER_SERVICES), lambda value: frozenset(_names(value))),
     "QUIET_SECONDS": ("budget.QUIET_SECONDS", budget.QUIET_SECONDS, float),
     "WATCH_MAX": ("messages.WATCH_MAX", messages.WATCH_MAX, int),
+    "CALL_MAX": ("messages.CALL_MAX", messages.CALL_MAX, int),
     "DOMAIN_COUNT": ("address.MAX_DOMAIN + 1", address.MAX_DOMAIN + 1, int),
 }
 
 
-def test_f603_wire_ts_copies_five_python_facts_exactly():
+def test_f603_wire_ts_copies_its_python_facts_exactly():
     text = WIRE.read_text()
     wrong = []
     for name, (source, value, read) in COPIES.items():

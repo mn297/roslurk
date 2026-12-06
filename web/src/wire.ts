@@ -1,25 +1,29 @@
 /**
  * The page's half of the wire: every message between the roslurk server and the page as TypeScript types, one guard
- * per message the server sends, the two texts the page sends, and the facts the page copies from Python.
+ * per message the server sends, the texts the page sends, and the facts the page copies from Python.
  *
  * The server writes its messages in `src/roslurk/messages.py`. A JSON message arrives as WebSocket text, or from
- * `GET /api/start` and `GET /api/scan`, which answers one scan message per line; a sample arrives as one binary frame. Each copied fact sits in the block below
+ * `GET /api/start` and `GET /api/scan`, which answers one scan message per line; a sample or the reply to a call arrives as one binary frame. Each copied fact sits in the block below
  * beside the Python constant it copies, and `tests/test_wire_parity.py` fails when a copy differs from its constant.
  */
 
 // The facts the page copies from Python. Each line names the constant it copies, which the parity test reads.
 /** List the checks of `roslurk doctor` in the order its report sorts them. */
-export const CHECKS = ['reliability', 'durability', 'types', 'duplicate', 'unclaimed', 'near-name', 'dead-end'] as const // copies doctor.CHECKS
+export const CHECKS = ['reliability', 'durability', 'types', 'duplicate', 'no-server', 'unclaimed', 'near-name', 'dead-end'] as const // copies doctor.CHECKS
+/** Name the last part of each service every node serves, which the infrastructure rule hides. */
+export const PARAMETER_SERVICES: ReadonlySet<string> = new Set(['describe_parameters', 'get_parameter_types', 'get_parameters', 'list_parameters', 'set_parameters', 'set_parameters_atomically', 'get_type_description']) // copies query.PARAMETER_SERVICES
 /** Name the five ROS plumbing topics that the infrastructure rule hides. */
 export const INFRA_TOPICS: ReadonlySet<string> = new Set(['/rosout', '/parameter_events', '/clock', '/tf', '/tf_static']) // copies query.INFRA_TOPICS
 /** s with no message after which serve reports a tapped topic `silent`. */
 export const QUIET_SECONDS = 5 // s; copies budget.QUIET_SECONDS
 /** The topics one `watch` may name: the scale target's topic count. */
 export const WATCH_MAX = 1000 // topics; copies messages.WATCH_MAX
+/** The largest request one `call` may carry; the server ignores a larger one and sends no reply. */
+export const CALL_MAX = 65536 // bytes; copies messages.CALL_MAX
 /** The DDS domains a scan listens on: 0 to the highest domain whose ports fit below 65536. */
 export const DOMAIN_COUNT = 233 // domains; copies address.MAX_DOMAIN + 1
 /** List the versions the page reads of each message type the server sends; each list holds the one Python writes. */
-export const READS = { snapshot: [1, 2], rates: [1], definitions: [1, 2], sample: [1], doctor: [1], start: [1], scan: [1, 2], scan_failed: [1], refused: [1], history: [1], changes: [1], stale: [1], recording: [1] } as const // copies messages.SCHEMAS
+export const READS = { snapshot: [1, 2], rates: [1], definitions: [1, 2], sample: [1, 2], reply: [1], doctor: [1], start: [1], scan: [1, 2], scan_failed: [1], refused: [1], history: [1], changes: [1], stale: [1], recording: [1] } as const // copies messages.SCHEMAS
 
 /** Tell whether the page reads this version of a message type. */
 export const reads = (type: keyof typeof READS, schema: unknown) => (READS[type] as readonly unknown[]).includes(schema)
@@ -116,15 +120,31 @@ export type DefinitionsMessage = {
 export type DefinitionTexts = { source: string; texts: Record<string, string> }
 export type SampleHeader = {
   type: 'sample'
-  schema: 1
+  schema: 1 | 2
   topic: string
   ros_type: string
   type_hash: string | null
   received: number
   size: number
+  sent?: number | null // from schema 2: s since 1970 on the writer's clock when it wrote the sample; null when unknown
+  seen?: number // from schema 2: s since 1970 on roslurk's clock when its tap took the sample
 }
 /** One message of the selected topic: its header and its CDR bytes, a view on the received frame. */
 export type Sample = { header: SampleHeader; bytes: Uint8Array }
+export type ReplyHeader = {
+  type: 'reply'
+  schema: 1
+  id: number // the id of the `call` it answers
+  service: string
+  ros_type: string // the type of the bytes, `pkg/srv/Name_Response`
+  type_hash: string | null
+  error: string | null // what went wrong; then no bytes follow
+  matched: boolean // false when the server could not tie the reply to this request
+  seconds: number // s from the request to the reply
+  size: number
+}
+/** The answer to one service call: its header and the response as CDR bytes, a view on the received frame. */
+export type Reply = { header: ReplyHeader; bytes: Uint8Array }
 
 /** Write the `inspect` message, keys in the wire schema's order. */
 export const inspectText = (topic: string | null) => JSON.stringify({ type: 'inspect', schema: 1, topic })
@@ -134,6 +154,13 @@ export const defineText = (rosType: string) => JSON.stringify({ type: 'define', 
 
 /** Write the `watch` message, keys in the wire schema's order. */
 export const watchText = (topics: readonly string[]) => JSON.stringify({ type: 'watch', schema: 1, topics })
+
+/** Write the `call` message of one press: the service type and the request's CDR bytes in standard base64. */
+export function callText(id: number, service: string, rosType: string, bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return JSON.stringify({ type: 'call', schema: 1, id, service, ros_type: rosType, request: btoa(binary) })
+}
 
 /** Tell a `rates` message by its envelope and the shape of its top-level fields. */
 export function isRates(value: unknown): value is Rates {
@@ -150,11 +177,12 @@ export function isDefinitions(value: unknown): value is DefinitionsMessage {
 }
 
 /**
- * Split one binary frame into its header and its bytes, or return null when the lengths or the header are wrong.
+ * Split one binary frame into its JSON header and its bytes, or return null when the lengths or the header are wrong.
  *
- * A frame holds the header's length as big-endian uint32, the JSON header, then the message's CDR bytes.
+ * A frame holds the header's length as big-endian uint32, the JSON header, then the message's CDR bytes, as many as
+ * the header's `size`.
  */
-export function parseSampleFrame(buffer: ArrayBuffer): Sample | null {
+function splitFrame(buffer: ArrayBuffer): { header: Record<string, unknown>; bytes: Uint8Array } | null {
   if (buffer.byteLength < 4) return null
   const length = new DataView(buffer).getUint32(0, false)
   if (4 + length > buffer.byteLength) return null
@@ -164,10 +192,32 @@ export function parseSampleFrame(buffer: ArrayBuffer): Sample | null {
   } catch {
     return null
   }
-  if (!isObject(header) || header.type !== 'sample' || !reads('sample', header.schema) || typeof header.topic !== 'string' ||
-    typeof header.ros_type !== 'string' || !(header.type_hash === null || typeof header.type_hash === 'string') ||
-    !isCount(header.received) || header.size !== buffer.byteLength - 4 - length) return null
-  return { header: header as SampleHeader, bytes: new Uint8Array(buffer, 4 + length) }
+  if (!isObject(header) || header.size !== buffer.byteLength - 4 - length) return null
+  return { header, bytes: new Uint8Array(buffer, 4 + length) }
+}
+
+const isHash = (value: unknown) => value === null || typeof value === 'string'
+
+/** Read one binary frame as a sample, or return null when it holds no valid sample. */
+export function parseSampleFrame(buffer: ArrayBuffer): Sample | null {
+  const frame = splitFrame(buffer)
+  if (frame === null) return null
+  const { header, bytes } = frame
+  if (header.type !== 'sample' || !reads('sample', header.schema) || typeof header.topic !== 'string' ||
+    typeof header.ros_type !== 'string' || !isHash(header.type_hash) || !isCount(header.received)) return null
+  if (header.schema === 2 && !((header.sent === null || isCount(header.sent)) && isCount(header.seen))) return null
+  return { header: header as SampleHeader, bytes }
+}
+
+/** Read one binary frame as the reply to a call, or return null when it holds no valid reply. */
+export function parseReplyFrame(buffer: ArrayBuffer): Reply | null {
+  const frame = splitFrame(buffer)
+  if (frame === null) return null
+  const { header, bytes } = frame
+  if (header.type !== 'reply' || !reads('reply', header.schema) || !Number.isInteger(header.id) || !isText(header.service) ||
+    !isText(header.ros_type) || !isHash(header.type_hash) || !isHash(header.error) || typeof header.matched !== 'boolean' ||
+    !isCount(header.seconds)) return null
+  return { header: header as ReplyHeader, bytes }
 }
 
 export const SEVERITIES = ['error', 'warning', 'info'] as const // most severe first

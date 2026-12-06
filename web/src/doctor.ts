@@ -17,8 +17,10 @@ import { compare } from './text'
 
 /** The check that only the page runs, on the rates it already receives. */
 const SILENT = 'silent'
+const SLOW = 'slow' // the page's check of the selected action's running goals (R1204), whose subject is the action
 /** The checks whose subject kind the page knows: the CLI's and `silent`. */
 const KNOWN: ReadonlySet<string> = new Set([...CHECKS, SILENT])
+const NO_SERVER = 'no-server' // the check whose subject is a service or an action and whose `related` lists its client nodes
 /** The checks the page shows only when the URL's `check` names them, as `roslurk doctor` runs them only on `--check`. */
 const OFF_BY_DEFAULT: ReadonlySet<string> = new Set(['dead-end'])
 
@@ -47,34 +49,41 @@ export function doctorFilters(query: string): DoctorFilters {
 }
 
 /**
- * List the checks on, in the order findings sort by: the checks the message says ran, then `silent`, then the other
+ * List the checks on, in the order findings sort by: the checks the message says ran, then `silent` and `slow`, then the other
  * names of `check`; `dead-end` only when `check` names it, and none that `skip` names, since `skip` wins.
  */
 export function checksOn(ran: readonly string[], filters: DoctorFilters): string[] {
   const named = new Set(filters.check)
   const skipped = new Set(filters.skip)
-  return [...new Set([...ran, SILENT, ...filters.check])].filter(
+  return [...new Set([...ran, SILENT, SLOW, ...filters.check])].filter(
     (check) => (!OFF_BY_DEFAULT.has(check) || named.has(check)) && !skipped.has(check),
   )
 }
 
-/** What a finding's subject names on the page: a topic, a node, or nothing the snapshot holds. */
+/** What a finding's subject names on the page: a topic, a node, or nothing the page draws, such as a service. */
 export type SubjectKind = 'topic' | 'node' | null
 
 /**
- * Tell what a finding's subject names: a node for `duplicate`, a topic for every other check the page knows; for a
- * check it does not know, a topic of that name in the snapshot, else a node of that name, else nothing.
+ * Tell what a finding's subject names: a node for `duplicate`, nothing for `no-server` and `slow`, whose subject is a
+ * service or an action, and a topic for every other check the page knows; for a check it does not know, a topic of that name in
+ * the snapshot, else a node of that name, else nothing.
  */
 export function subjectKind(finding: Finding, snapshot: Snapshot | null): SubjectKind {
   if (finding.check === 'duplicate') return 'node'
+  if (finding.check === NO_SERVER || finding.check === SLOW) return null
   if (KNOWN.has(finding.check)) return 'topic'
   if (snapshot?.topics.some((topic) => topic.name === finding.subject)) return 'topic'
   if (snapshot?.nodes.some((node) => node.id === finding.subject)) return 'node'
   return null
 }
 
-/** Name what a click on a finding selects: its node's card, its topic's table row, or nothing for no kind. */
+/**
+ * Name what a click on a finding selects: its node's card, its topic's table row, the card of the first client of a
+ * `no-server`, the link of a `slow` finding's action, or nothing for no kind.
+ */
 export function findingTarget(finding: Finding, kind: SubjectKind): string | null {
+  if (finding.check === SLOW) return linkId('action', finding.subject)
+  if (finding.check === NO_SERVER && finding.related.length > 0) return nodeCardId(finding.related[0])
   if (kind === 'node') return nodeCardId(finding.subject)
   return kind === 'topic' ? linkId('topic', finding.subject) : null
 }
@@ -271,7 +280,8 @@ export function holdDuplicates(
  * Give each row and card title of the view that a finding names the worst severity of the findings that name it.
  *
  * A writer or reader marks its own row: an `out` row for a writer, an `in` row for a reader, on its node's card or, for
- * an endpoint with no node, on its process card. A `duplicate` marks its node's card title, keyed by the card id. A
+ * an endpoint with no node, on its process card. A `duplicate` marks its node's card title, keyed by the card id, and
+ * a `no-server` the card title of each client. A
  * `near-name` and a `dead-end` mark every row of the subject and of each related topic. A check the page does not
  * know marks by `subjectKind`: every row of a topic subject, or the card title of a node subject. An id the view does
  * not draw, such as a row inside a folded frame, gets no mark.
@@ -307,6 +317,7 @@ export function markedIds(view: CardView, snapshot: Snapshot, findings: readonly
     for (const end of [...finding.writers, ...finding.readers]) mark(rowOfEnd.get(end), finding.severity)
     const kind = subjectKind(finding, snapshot)
     if (kind === 'node') mark(nodeCardId(finding.subject), finding.severity)
+    if (finding.check === NO_SERVER) for (const client of finding.related) mark(nodeCardId(client), finding.severity)
     const topics = finding.check === 'near-name' || finding.check === 'dead-end'
       ? [finding.subject, ...finding.related]
       : !KNOWN.has(finding.check) && kind === 'topic' ? [finding.subject] : []
@@ -376,6 +387,7 @@ export class DoctorStore extends Emitter {
   private clock: HoldClock = new Map()
   private input: DoctorInput = { view: null, snapshot: null, filters: doctorFilters(''), settings: DEFAULTS }
   private rates: readonly RateEntry[] = []
+  private goals: readonly Finding[] = [] // the `slow` findings of the goals block
   private shown: DoctorView | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
 
@@ -393,6 +405,13 @@ export class DoctorStore extends Emitter {
 
   setInput(input: DoctorInput) {
     this.input = input
+    this.update(Date.now())
+  }
+
+  /** Take the `slow` findings of the selected action's goals; none once its goals block is gone. */
+  setGoals(findings: readonly Finding[]) {
+    if (JSON.stringify(findings) === JSON.stringify(this.goals)) return
+    this.goals = findings
     this.update(Date.now())
   }
 
@@ -420,7 +439,7 @@ export class DoctorStore extends Emitter {
     if (message === null) return
     const { held } = holdDuplicates(this.clock, message, now)
     const { view, snapshot, filters, settings } = this.input
-    const silent = snapshot === null ? [] : silentFindings(snapshot, this.rates)
+    const silent = [...(snapshot === null ? [] : silentFindings(snapshot, this.rates)), ...this.goals]
     const findings = shownFindings(message, silent, filters, settings, held, snapshot)
     const kinds = findings.map((finding) => subjectKind(finding, snapshot))
     const marks = settings.doctorMarks && view !== null && snapshot !== null ? markedIds(view, snapshot, findings) : NO_MARKS

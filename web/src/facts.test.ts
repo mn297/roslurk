@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { commandText, nodeFacts, panelFacts, topicFacts } from './facts'
+import { askedTopic, commandText, nodeFacts, panelFacts, topicFacts } from './facts'
 import { DEFAULTS, type Settings } from './settings'
 import { build, cardSnapshot, clone, loadSnapshot, settingsWith, withLateNode } from './testFixtures'
 
@@ -78,7 +78,9 @@ test('W301 topics and actions follow infra and actions as the cards do; services
     { name: '/move/_action/send_goal', types: ['nav2_msgs/action/NavigateToPose_SendGoal'], servers: ['/ctrl/manager'], clients: [] },
   )
   const manager = nodeFacts(snapshot, '/ctrl/manager', DEFAULTS)!
-  expect(manager.services!.serves).toEqual([{ name: '/ctrl/manager/get_parameters', type: 'rcl_interfaces/srv/GetParameters' }])
+  expect(manager.services!.serves).toEqual([
+    { name: '/ctrl/manager/get_parameters', type: 'rcl_interfaces/srv/GetParameters', servers: ['/ctrl/manager'], clients: ['/viz'] },
+  ])
   expect(nodeFacts(snapshot, '/viz', DEFAULTS)!.services!.calls.map((s) => s.name)).toEqual(['/ctrl/manager/get_parameters'])
   const infra = nodeFacts(snapshot, '/ctrl/manager', settingsWith({ infra: true }))!
   expect(infra.publishes.map((entry) => entry.name)).toContain('/parameter_events')
@@ -187,4 +189,21 @@ test('W314 each entry selects its link id, its card, or the box that stands for 
   expect(ends({}, '/lowstate')).toEqual(['proc:P3', 'node:/viz'])
   const action = panelFacts(build(), snapshot, 'link:action:/move', DEFAULTS)
   expect(action).toMatchObject({ servers: [{ title: 'ctrl/manager', target: 'node:/ctrl/manager' }] })
+})
+
+test('W1200 askedTopic names a selected topic while its rate or message shows, and the status topic of a selected action with a server while its message shows', () => {
+  const snapshot = cardSnapshot()
+  const view = build()
+  const action = panelFacts(view, snapshot, 'link:action:/move', DEFAULTS)
+  const topic = panelFacts(view, snapshot, 'link:topic:/joint_states', DEFAULTS)
+  const off = settingsWith({ panelMessage: false, panelRate: false })
+  expect(askedTopic(topic, settingsWith({ panelMessage: false, panelRate: true }))).toBe('/joint_states')
+  expect(askedTopic(topic, settingsWith({ panelMessage: true, panelRate: false }))).toBe('/joint_states')
+  expect(askedTopic(topic, off)).toBeNull()
+  expect(askedTopic(action, settingsWith({ panelMessage: true, panelRate: false }))).toBe('/move/_action/status')
+  expect(askedTopic(action, settingsWith({ panelMessage: false, panelRate: true }))).toBeNull()
+  const serverless = { kind: 'action' as const, name: '/move', types: [], servers: [], clients: [{ title: 'viz', target: 'node:/viz' }] }
+  expect(askedTopic(serverless, settingsWith({ panelMessage: true }))).toBeNull()
+  expect(askedTopic(panelFacts(view, snapshot, 'node:/viz', DEFAULTS), settingsWith({ panelMessage: true }))).toBeNull()
+  expect(askedTopic(null, settingsWith({ panelMessage: true }))).toBeNull()
 })

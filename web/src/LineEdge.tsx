@@ -9,7 +9,7 @@ import { Position, getBezierPath, type Edge, type EdgeProps } from '@xyflow/reac
 import { useContext, useSyncExternalStore } from 'react'
 import { nameLines, nameSize } from './cardGeometry'
 import { type Point, type Rect, type Route, fitPlace } from './cardLayout'
-import { PALETTE_SIZE, isDashed, type Line } from './cards'
+import { PALETTE_SIZE, isDashed, isDotted, type Line } from './cards'
 import { LookContext, withClass } from './canvasNodes'
 import { useStores } from './useSession'
 
@@ -61,7 +61,7 @@ export function LineEdge({ id, data }: EdgeProps<FlowEdge>) {
       <path d={path} className="roslurk-line-hit" fill="none" />
       <path
         d={path}
-        className={`roslurk-line${isDashed(line) ? ' roslurk-line-dashed' : ''}`}
+        className={`roslurk-line${isDashed(line) ? ' roslurk-line-dashed' : isDotted(line) ? ' roslurk-line-dotted' : ''}`}
         style={colour === null ? undefined : { stroke: `var(--k${colour})` }}
         markerEnd={`url(#roslurk-arrow${colour === null ? '' : `-k${colour}`})`}
         fill="none"

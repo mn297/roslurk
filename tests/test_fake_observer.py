@@ -41,7 +41,7 @@ def test_f303_fake_taps_follow_the_script_on_the_clock(fixtures_dir):
     assert (chatter.received, chatter.hz, chatter.matched) == (10, 10.0, 1)
     assert chatter.type_hashes == ("RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18",)
     assert chatter.mean_size == 24 and chatter.bytes_per_s == 240
-    assert report.newest["/chatter"] == (10, (fixtures_dir / "samples" / "chatter-0.cdr").read_bytes())
+    assert report.newest["/chatter"][:3] == (10, (fixtures_dir / "samples" / "chatter-0.cdr").read_bytes(), None)
     typed = report.taps["/typed"]
     assert (typed.matched, typed.received, typed.hz) == (0, 0, None)
     assert "/typed" not in report.newest
@@ -81,3 +81,12 @@ def test_f1071_an_ended_process_runs_again_each_loop_and_its_topic_sends_nothing
     assert report.taps["/diag"].hz == 10.0  # Its second writer still runs.
     report = at(11)
     assert observer.processes.alive(7) and report.taps["/scan"].hz == 10.0
+
+
+def test_f1143_a_fake_call_answers_a_response_of_zeros(fixtures_dir):
+    from roslurk.calls import Reply
+
+    observer = FakeObserver(fixtures_dir / "scenario_services.json")
+    reply = observer.call("/add_two_ints", "example_interfaces/srv/AddTwoInts", b"\x00\x01\x00\x00" + bytes(16),
+                          "plain", 1.0)
+    assert reply == Reply(b"\x00\x01\x00\x00" + bytes(64), True)

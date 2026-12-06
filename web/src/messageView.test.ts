@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { decodeSample, definitionsFromBundle } from './decode'
-import { hexLines, lineParts, messageJson, messageLines } from './messageView'
+import { ageText, hexLines, lineParts, messageJson, messageLines } from './messageView'
 import { sampleBytes } from './testFixtures'
 
 const cap = (arrayCap: 20 | 100 | 0) => ({ arrayCap })
@@ -70,4 +70,13 @@ test('W1091 a shown line parts into its name and its value, and the two parts jo
     ['', '{'], ['  "sec":', ' 0,'], ['  "name":', ' ['], ['', '    "hip"'], ['', '  ]'], ['', '}'],
   ])
   for (const line of [...tree, ...json]) expect(lineParts(line, false).join('')).toBe(line)
+})
+
+test('W1206 ageText gives nothing with no send time, then a clock ahead, clocks that differ, or the age in ms', () => {
+  expect(ageText(null, 100)).toBe('')
+  expect(ageText(undefined, undefined)).toBe('')
+  expect(ageText(100.25, 100)).toBe('source clock ahead by 250 ms')
+  expect(ageText(100, 105.5)).toBe('clocks differ by 6 s')
+  expect(ageText(100, 105)).toBe('age 5000 ms')
+  expect(ageText(100, 100.0174)).toBe('age 17 ms')
 })

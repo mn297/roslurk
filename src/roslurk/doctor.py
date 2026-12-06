@@ -1,4 +1,4 @@
-"""Wiring checks over one snapshot: QoS pairs that never match, two types on a topic, duplicates and likely typos.
+"""Wiring checks over one snapshot: QoS pairs that never match, two types on a topic, duplicates, calls with no server.
 
 Each check is one `Check` record in `ALL`: a pure function of a `Snapshot` that returns `Finding`s, one per
 subject, and a function that spells out a finding's facts in words. `CHECKS`, `SEVERITY` and `DEFAULT_CHECKS`
@@ -28,12 +28,12 @@ RANK = {"volatile": 0, "transient_local": 1, "transient": 2, "persistent": 3}
 
 @dataclass(frozen=True)
 class Finding:
-    """One fault one check found about one topic or node, with the endpoints and processes it involves."""
+    """One fault one check found about one topic, node, service or action, with the endpoints and processes involved."""
 
     check: CheckName
     severity: str  # SEVERITY[check]
-    subject: str  # a topic name, or a node id for duplicate
-    related: tuple[str, ...]  # near-name: the write-only topic names, sorted; else empty
+    subject: str  # a topic name; a node id for duplicate; a service or action name for no-server
+    related: tuple[str, ...]  # near-name: the write-only topic names; no-server: the client node ids; sorted; else empty
     writers: tuple[str, ...]  # endpoint ids of the writers involved, sorted
     readers: tuple[str, ...]  # endpoint ids of the readers involved, sorted
     participants: tuple[str, ...]  # duplicate and unclaimed: participant ids, sorted; else empty
@@ -56,7 +56,7 @@ class Check:
     name: CheckName
     severity: str  # one of SEVERITIES
     default: bool  # true when it runs without `--check`
-    subject_kind: Literal["topic", "node"]  # what a finding's `subject` names, for the infrastructure rule
+    subject_kind: Literal["topic", "node", "service"]  # what a finding's `subject` names, for the infrastructure rule
     run: Callable[[Snapshot], tuple[Finding, ...]]  # one finding per subject
     detail: Callable[[Finding, GraphIndex], str]  # the facts of one finding, after its subject
 
@@ -109,6 +109,18 @@ def check_duplicate(snapshot: Snapshot) -> tuple[Finding, ...]:
     """Flag each node name that two or more processes announce."""
     return tuple(_finding("duplicate", n.id, participants=n.participants)
                  for n in snapshot.nodes if len(n.participants) > 1)
+
+
+def check_no_server(snapshot: Snapshot) -> tuple[Finding, ...]:
+    """Flag each service and each action that has a client and no server, naming the client nodes.
+
+    A service or action with an infrastructure name gets no finding: every node holds clients of other nodes'
+    parameter services, and those nodes may be down by design.
+    """
+    return tuple(_finding("no-server", entry.name, related=entry.clients)
+                 for kind, entries in (("service", snapshot.services), ("action", snapshot.actions))
+                 for entry in entries
+                 if entry.clients and not entry.servers and not is_infrastructure(kind, entry.name))
 
 
 def check_unclaimed(snapshot: Snapshot) -> tuple[Finding, ...]:
@@ -217,6 +229,12 @@ def detail_duplicate(finding: Finding, graph: GraphIndex) -> str:
     return f"{plural(len(finding.participants), 'process', 'processes')}: {_labels(finding.participants, graph)}"
 
 
+def detail_no_server(finding: Finding, graph: GraphIndex) -> str:
+    """Say whether a service or an action lacks its server, and name the clients, as `clients: /rviz2`."""
+    kind = "action" if any(a.name == finding.subject and not a.servers for a in graph.snapshot.actions) else "service"
+    return f"{kind} with no server; clients: {node_list(finding.related)}"
+
+
 def detail_unclaimed(finding: Finding, graph: GraphIndex) -> str:
     """Count the endpoints with no node and name their processes, as `1 writer, 0 readers with no node, in p[7]`."""
     writers, readers = _ends(finding, graph)
@@ -241,6 +259,7 @@ ALL = (
     Check("durability", "error", True, "topic", check_durability, detail_durability),
     Check("types", "error", True, "topic", check_types, detail_types),
     Check("duplicate", "warning", True, "node", check_duplicate, detail_duplicate),
+    Check("no-server", "warning", True, "service", check_no_server, detail_no_server),
     Check("unclaimed", "info", True, "topic", check_unclaimed, detail_unclaimed),
     Check("near-name", "info", True, "topic", check_near_name, detail_near_name),
     # A dead end is often normal, so this check runs only when asked for.

@@ -12,6 +12,9 @@ import {
 import { Emitter } from './emitter'
 import type { DefinitionsMessage, Sample } from './wire'
 
+/** What the store decodes: a topic's sample, or a call's reply, which has the same type, hash and bytes. */
+export type Decodable = { header: Pick<Sample['header'], 'ros_type' | 'type_hash'>; bytes: Uint8Array }
+
 /**
  * The definition a block uses, whether it came from the server's texts, where they came from, and whether they spell the
  * type the writer announces.
@@ -28,8 +31,8 @@ export class DefinitionStore extends Emitter {
   private byType = new Map<string, DefinitionsMessage>()
   private picks = new Map<string, Promise<Choice>>()
   private chosen = new Map<string, Choice>()
-  private waiting = new Map<string, Sample>() // the newest sample prepared for a pick that runs, by key
-  private decodes = new WeakMap<Sample, { definitions: Definitions; decoded: Decoded }>()
+  private waiting = new Map<string, Decodable>() // the newest sample prepared for a pick that runs, by key
+  private decodes = new WeakMap<Decodable, { definitions: Definitions; decoded: Decoded }>()
 
   constructor(private readonly bundle: (rosType: string) => Promise<Definitions | null> = definitionsFromBundle) {
     super()
@@ -66,7 +69,7 @@ export class DefinitionStore extends Emitter {
   choice = (rosType: string, hash: string | null): Choice | null => this.chosen.get(this.keyOf(rosType, hash)) ?? null
 
   /** Start the pick a sample needs, and decode the sample with it now or once it settles. */
-  prepare(sample: Sample) {
+  prepare(sample: Decodable) {
     const { ros_type: rosType, type_hash: hash } = sample.header
     const choice = this.choice(rosType, hash)
     if (choice !== null) {
@@ -78,7 +81,7 @@ export class DefinitionStore extends Emitter {
   }
 
   /** Give a sample decoded with its type's settled pick, or null while that pick runs, found nothing, or was not prepared. */
-  decoded = (sample: Sample): Decoded | null => {
+  decoded = (sample: Decodable): Decoded | null => {
     const definitions = this.choice(sample.header.ros_type, sample.header.type_hash)?.pick.definitions
     const done = this.decodes.get(sample)
     return definitions && done?.definitions === definitions ? done.decoded : null
@@ -111,7 +114,7 @@ export class DefinitionStore extends Emitter {
     this.notify()
   }
 
-  private decode(sample: Sample, choice: Choice) {
+  private decode(sample: Decodable, choice: Choice) {
     const definitions = choice.pick.definitions
     if (definitions === null || this.decodes.get(sample)?.definitions === definitions) return
     this.decodes.set(sample, { definitions, decoded: decodeSample(definitions, sample.bytes) })

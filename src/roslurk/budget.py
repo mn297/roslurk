@@ -9,13 +9,34 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from roslurk.messages import Budget, RateState, Use
-from roslurk.model import Topic
+from roslurk.model import Endpoint, Snapshot, Topic
 from roslurk.observer import LARGE_TYPES, TapReport, TapSpec
 
 LARGE_MEAN_BYTES = 64 * 1024  # a window topic whose samples average more is counted only on a click
 NEW_TAPS_PER_ROUND = 50  # a jump to a window of 1000 topics opens them over 20 rounds, so the caps catch up
 LINGER_SECONDS = 5.0  # s a tap stays open after its last ask, so panning back and forth does not reopen it
 QUIET_SECONDS = 5.0  # s a tap with no rate waits before it reads silent or unmatched
+STATUS_TYPE = "action_msgs/msg/GoalStatusArray"  # what an action server writes on `A/_action/status`
+_STATUS = "/_action/status"
+
+
+def is_status_topic(name: str) -> bool:
+    """Tell whether a name in the `tap_topics` list is an action's status topic, which no snapshot topic can be."""
+    return name.endswith(_STATUS)
+
+
+def tap_topics(snapshot: Snapshot) -> tuple[Topic, ...]:
+    """List the topics a page may have tapped: the snapshot's, then the status topic of each action with a server.
+
+    Assembly keeps an action's own topics out of `snapshot.topics`, so each status topic here is made up: one
+    reliable, transient-local publisher per server node, with no endpoint id. Only `admit` and the definitions of a
+    selected topic read the list.
+    """
+    status = tuple(
+        Topic(action.name + _STATUS, (STATUS_TYPE,),
+              tuple(Endpoint("", "", node, STATUS_TYPE, "reliable", "transient_local") for node in action.servers), ())
+        for action in snapshot.actions if action.servers)
+    return snapshot.topics + status
 
 
 @dataclass(frozen=True)
@@ -99,7 +120,7 @@ def admit(
             continue
         ros_type = topic.types[0]
         if is_selected:
-            if not take(name, TapSpec(ros_type, selected=True)):
+            if not take(name, TapSpec(ros_type, selected=True, latched=is_status_topic(name))):
                 states[name] = marks[name] = "over_budget"
             continue
         measured = report.taps.get(name)

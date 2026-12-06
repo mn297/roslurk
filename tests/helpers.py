@@ -5,8 +5,10 @@ used at import time, such as in `parametrize`, and the helpers of the fast and t
 """
 
 import asyncio
+import base64
 import json
 import signal
+import struct
 import threading
 import time
 from pathlib import Path
@@ -123,6 +125,29 @@ async def next_text(ws, kind: str, timeout: float = 2.0, until=lambda m: True) -
             if data["type"] == kind and until(data):
                 return data
     raise AssertionError(f"no {kind} message in {timeout} s")
+
+
+ADD = "example_interfaces/srv/AddTwoInts"
+REQUEST = b"\x00\x01\x00\x00" + bytes(16)  # two int64 of zero behind the CDR header
+
+
+def call_text(number: int, service: str = "/add", ros_type: str = ADD, request: bytes = REQUEST) -> str:
+    """Write the `call` message a page sends for one press of Call."""
+    return json.dumps({"type": "call", "schema": 1, "id": number, "service": service, "ros_type": ros_type,
+                       "request": base64.b64encode(request).decode()})
+
+
+async def next_reply(ws, timeout: float = 2.0) -> tuple[dict, bytes]:
+    """Read frames until a binary `reply` frame; give its header and its bytes."""
+    deadline = asyncio.get_running_loop().time() + timeout
+    while (left := deadline - asyncio.get_running_loop().time()) > 0:
+        msg = await ws.receive(timeout=left)
+        if msg.type == aiohttp.WSMsgType.BINARY:
+            (length,) = struct.unpack(">I", msg.data[:4])
+            header = json.loads(msg.data[4:4 + length])
+            if header["type"] == "reply":
+                return header, msg.data[4 + length:]
+    raise AssertionError(f"no reply frame in {timeout} s")
 
 
 def _raw(prefix_hex: str, name: str) -> RawParticipant:

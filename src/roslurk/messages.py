@@ -1,9 +1,10 @@
 """Every JSON document beside the snapshot: what a page sends, what the server sends back, and what `--json` prints.
 
-A page sends `inspect` (its selected topic), `watch` (the topics in its canvas window) and
-`define` (a service or action type it shows) as JSON text. The server answers with `rates` and `definitions` as JSON text, and with each sample of
+A page sends `inspect` (its selected topic), `watch` (the topics in its canvas window),
+`define` (a service or action type it shows) and `call` (one service call its user asked for) as JSON text. The
+server answers with `rates` and `definitions` as JSON text, and with each sample of
 the selected topic as one binary frame: a 4-byte header length, a JSON header and the message's
-CDR bytes untouched. Before it opens, a page reads `start` from `GET /api/start`; a socket the
+CDR bytes untouched. The answer to a `call` is a `reply` frame of the same layout. Before it opens, a page reads `start` from `GET /api/start`; a socket the
 server will not serve gets one `refused` frame, then closes. The command line prints `summary`,
 `selection`, `graph`, `paths`, `changes`, `scan` and `doctor`; the server also sends `scan`,
 `doctor`, `history` and `changes` to the page, and `scan_failed` as the last line of a scan stream
@@ -12,6 +13,8 @@ that failed. Every message carries `type` and `schema`, written by
 `model.to_wire` writes the snapshot.
 """
 
+import base64
+import binascii
 import json
 import re
 import struct
@@ -34,26 +37,29 @@ if TYPE_CHECKING:
 
 # The version roslurk writes of each message type. A change to one type raises that type's number only.
 SCHEMAS: dict[str, int] = {
-    "snapshot": SCHEMA, "rates": 1, "definitions": 2, "sample": 1, "start": 1, "refused": 1, "summary": 1,
+    "snapshot": SCHEMA, "rates": 1, "definitions": 2, "sample": 2, "reply": 1, "start": 1, "refused": 1, "summary": 1,
     "selection": 1, "scan": 2, "graph": 1, "paths": 1, "changes": 1, "doctor": 1, "history": 1, "stale": 1,
     "recording": 1, "frame": 1, "scan_failed": 1,
 }
 # The versions roslurk takes of each message type it reads: a saved file or a page may be older than this roslurk.
 READS: dict[str, frozenset[int]] = {
-    "snapshot": SNAPSHOT_READS, "inspect": frozenset({1}), "watch": frozenset({1}), "define": frozenset({1}), "frame": frozenset({1}),
+    "snapshot": SNAPSHOT_READS, "inspect": frozenset({1}), "watch": frozenset({1}), "define": frozenset({1}), "call": frozenset({1}),
+    "frame": frozenset({1}),
     "recording": frozenset({1}),
 }
 
 WATCH_MAX = 1000  # names per `watch`: the scale target's topic count
 PAGE_TEXT_MAX = 256 * 1024  # bytes of one page message
 NAME_MAX = 1024  # characters of one topic name
+CALL_MAX = 64 * 1024  # bytes of one call's request
+CALL_ID_MAX = 2**31 - 1  # the largest number a page gives a call
 
 # What a page's row of one asked topic says about its tap.
 RateState = Literal["waiting", "counting", "silent", "unmatched", "over_budget", "large", "no_writer", "off"]
 # Why the server closes a page's `/ws` socket.
 RefusedReason = Literal["busy", "bad_address", "no_address", "one_address"]
 # The checks of `roslurk doctor`; the page adds `silent`, which needs rates.
-CheckName = Literal["reliability", "durability", "types", "duplicate", "unclaimed", "near-name", "dead-end"]
+CheckName = Literal["reliability", "durability", "types", "duplicate", "no-server", "unclaimed", "near-name", "dead-end"]
 
 
 @dataclass(frozen=True)
@@ -75,6 +81,30 @@ class Define:
     """A service or action type whose parts a page shows."""
 
     ros_type: str
+
+
+@dataclass(frozen=True)
+class Call:
+    """One service call a page's user asked for, with the request as the page wrote it."""
+
+    id: int  # the page's own number of the call, which the reply repeats
+    service: str
+    ros_type: str  # the service type, such as `example_interfaces/srv/AddTwoInts`
+    request: bytes  # CDR with its 4-byte encapsulation header
+
+
+@dataclass(frozen=True)
+class ReplyHeader:
+    """What a page learns about one call's outcome, ahead of the response bytes."""
+
+    id: int
+    service: str
+    ros_type: str  # the type of the bytes: the service type with `_Response`
+    type_hash: str | None  # the RIHS01 hash the service's endpoints announce for that type
+    error: str | None  # what went wrong; then no bytes follow
+    matched: bool  # False when the reply is only the first that came after the request
+    seconds: float  # from the request to the reply
+    size: int  # bytes of the response
 
 
 @dataclass(frozen=True)
@@ -147,6 +177,8 @@ class SampleHeader:
     type_hash: str | None
     received: int
     size: int
+    sent: float | None = None  # s since 1970 on the writer's clock when it wrote the sample; None when unknown
+    seen: float | None = None  # s since 1970 on roslurk's clock when its tap took the sample
 
 
 @dataclass(frozen=True)
@@ -188,8 +220,8 @@ def _name(value) -> bool:
     return isinstance(value, str) and value.startswith("/") and len(value) <= NAME_MAX
 
 
-def read_page_message(text: str) -> Inspect | Watch | Define | None:
-    """Read one text frame from a page as `Inspect`, `Watch` or `Define`, or return None for anything else, never raising.
+def read_page_message(text: str) -> Inspect | Watch | Define | Call | None:
+    """Read one text frame from a page as `Inspect`, `Watch`, `Define` or `Call`, or None for anything else, never raising.
 
     Strict on every field it reads, lax on unknown keys: a page message steers subscriptions.
     """
@@ -217,6 +249,17 @@ def read_page_message(text: str) -> Inspect | Watch | Define | None:
     if obj.get("type") == "define":
         ros_type = obj.get("ros_type")
         return Define(ros_type) if isinstance(ros_type, str) and 0 < len(ros_type) <= NAME_MAX else None
+    if obj.get("type") == "call":
+        number, ros_type, request = obj.get("id"), obj.get("ros_type"), obj.get("request")
+        if type(number) is not int or not 0 <= number <= CALL_ID_MAX or not _name(obj.get("service")):
+            return None
+        if not isinstance(ros_type, str) or not 0 < len(ros_type) <= NAME_MAX or not isinstance(request, str):
+            return None
+        try:
+            data = base64.b64decode(request, validate=True)
+        except (binascii.Error, ValueError):
+            return None
+        return Call(number, obj["service"], ros_type, data) if len(data) <= CALL_MAX else None
     return None
 
 
@@ -275,8 +318,19 @@ def definitions_json(definitions: Definitions) -> str:
 
 
 def sample_frame(header: SampleHeader, data: bytes) -> bytes:
-    """Build one binary frame: the header's length as big-endian uint32, the JSON header, then `data` untouched."""
-    head = message("sample", **asdict(header)).encode("utf-8")
+    """Build one binary frame: the header's length as big-endian uint32, the JSON header, then `data` untouched.
+
+    The two times are rounded to 1 us, the resolution a page's clock reads.
+    """
+    times = {key: None if value is None else round(value, 6) for key, value in (("sent", header.sent),
+                                                                                  ("seen", header.seen))}
+    head = message("sample", **{**asdict(header), **times}).encode("utf-8")
+    return struct.pack(">I", len(head)) + head + data
+
+
+def reply_frame(header: ReplyHeader, data: bytes) -> bytes:
+    """Build the binary frame that answers one call, laid out as `sample_frame`, with `seconds` rounded to 1 ms."""
+    head = message("reply", **{**asdict(header), "seconds": round(header.seconds, 3)}).encode("utf-8")
     return struct.pack(">I", len(head)) + head + data
 
 

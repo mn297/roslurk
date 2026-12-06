@@ -73,7 +73,7 @@ test('B404 a busy domain waits, a bad address stops', async ({ context }) => {
   const third = await context.newPage()
   let sockets = 0
   third.on('websocket', () => (sockets += 1))
-  await third.goto(SYSTEMS + '?on=abc')
+  await third.goto(SYSTEMS + '?on=abc&systems=0')
   await expect(third.getByTestId('refused')).toContainText("bad address 'abc'", { timeout: 5000 })
   await third.waitForTimeout(5000)
   expect(sockets).toBe(1)
@@ -117,7 +117,7 @@ test('B405 a fake source with no scan file still draws its graph, and its list h
   expect(query(page).get('systems')).toBe('1')
   await toggle.click()
   await expect(list).toHaveCount(0)
-  expect(query(page).has('systems')).toBe(false)
+  expect(query(page).get('systems')).toBe('0')
 })
 
 test('B406 three screenshots of the systems list and the refused notice', async ({ context }) => {
@@ -233,7 +233,7 @@ test('B409 a row click keeps the left panel on a page that had no address', asyn
 })
 
 test('B410 the header picker lists the scan rows first, switches the graph and takes a typed address', async ({ page }) => {
-  await page.goto(SYSTEMS + '?on=dds:71:eno1')
+  await page.goto(SYSTEMS + '?on=dds:71:eno1&systems=0')
   await cardOrBoxDrawn(page)
   await expect(page.getByTestId('systems')).toHaveCount(0)
   await picker(page).click()
@@ -244,7 +244,7 @@ test('B410 the header picker lists the scan rows first, switches the graph and t
   await expect.poll(() => query(page).get('on')).toBe('dds:0:eno1')
   await expect(picker(page)).toHaveText('dds:0:eno1')
   await expect(card(page, 'node:/demo/talker')).toBeVisible({ timeout: 5000 })
-  expect(query(page).has('systems')).toBe(false)
+  expect(query(page).get('systems')).toBe('0') // a pick keeps the panel as it was
   await expect(page.getByTestId('systems')).toHaveCount(0)
   await picker(page).click()
   await field(page).fill('abc')
@@ -268,7 +268,7 @@ test('B411 the picker starts the first scan when it opens and switches while the
     await held
     await route.continue()
   })
-  await page.goto(SYSTEMS + '?on=dds:71:eno1')
+  await page.goto(SYSTEMS + '?on=dds:71:eno1&systems=0')
   await cardOrBoxDrawn(page)
   await page.waitForTimeout(1000)
   expect(scans).toBe(0)
@@ -362,7 +362,7 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   }
   await page.setViewportSize({ width: 1100, height: 700 })
   const state = bar.getByTestId('state')
-  await page.goto(SYSTEMS + '?on=demo')
+  await page.goto(SYSTEMS + '?on=demo&systems=0')
   await expect(card(page, 'node:/turtlesim')).toBeVisible({ timeout: 5000 })
   await expect(state).toHaveText('not a live system')
   await expect(bar.getByTestId('doctor-bar')).toHaveText('doctor: clean', { timeout: 5000 })
@@ -372,7 +372,7 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   const x = async () => (await message.locator('.roslurk-message-body').innerText()).split('\n')[0]
   const first = await x()
   await expect.poll(x, { timeout: 5000 }).not.toBe(first) // the turtle drives in a circle
-  await page.goto(SYSTEMS + '?on=demo-amr')
+  await page.goto(SYSTEMS + '?on=demo-amr&systems=0')
   await expect(card(page, 'node:/sick_scan')).toBeVisible({ timeout: 5000 })
   await expect(state).toHaveText('not a live system')
   const [dot, connecting] = await state.evaluate((el) => {
@@ -424,4 +424,25 @@ test('B1124 a typed Zenoh address opens, and one with a bad router host shows th
   await field(page).press('Enter')
   await expect(page.getByTestId('refused')).toContainText(
     "bad address 'zenoh:80:ro_bot': router host may hold letters, digits, '.' and '-' only", { timeout: 5000 })
+})
+
+test('B1154 a page of a scanning serve opens with the systems list; the toggle hides it and a reload keeps it hidden', async ({ page }) => {
+  await page.goto(SYSTEMS + '?on=dds:71:eno1')
+  await cardOrBoxDrawn(page)
+  await expect(page.getByTestId('systems')).toBeVisible()
+  await expect(page.getByTestId('systems-table').locator('tbody tr').first()).toBeVisible({ timeout: 5000 }) // the scan ran
+  await page.getByTestId('toggle-systems').click()
+  await expect(page.getByTestId('systems')).toHaveCount(0)
+  expect(query(page).get('systems')).toBe('0')
+  await page.reload()
+  await cardOrBoxDrawn(page)
+  await expect(page.getByTestId('systems')).toHaveCount(0)
+  await page.getByTestId('toggle-systems').click()
+  await expect(page.getByTestId('systems')).toBeVisible()
+  expect(query(page).get('systems')).toBe('1')
+
+  // A server that cannot scan, such as a replay, has no list to show unless the URL asks.
+  await page.goto(SMALL)
+  await cardOrBoxDrawn(page)
+  await expect(page.getByTestId('systems')).toHaveCount(0)
 })

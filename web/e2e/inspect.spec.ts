@@ -316,7 +316,7 @@ test('B1040 an action shows its goal, result and feedback, a service its request
   await expect(panel).toHaveAttribute('data-panel', 'node')
   await expect(trees).toHaveCount(0)
   // The serves block is as wide as the panel before a service opens, so opening one does not change its shape (R1091).
-  const serves = panel.locator('.roslurk-fact', { has: page.locator('[data-service="/get_ik"]') })
+  const serves = panel.locator('.roslurk-fact', { has: page.locator('details[data-service="/get_ik"]') }) // not its call block
   const shape = async () => ({ display: await serves.evaluate((el) => getComputedStyle(el).display), box: await panel.locator('[data-service="/get_ik"] > summary').boundingBox() })
   const closed = await shape()
   expect(closed.display).toBe('block')
@@ -339,6 +339,57 @@ test('B1040 an action shows its goal, result and feedback, a service its request
   await clickCard(page, 'node:/arm/move_group')
   await expect(panel).toContainText('/get_ik')
   await expect(panel.locator('[data-service]')).toHaveCount(0)
+})
+
+test('B1148 a served service holds a call block: one press sends one call and shows the decoded reply; panelCall=false hides it', async ({ page }) => {
+  const sent: string[] = []
+  page.on('websocket', (ws) => ws.on('framesent', (frame) => {
+    if (typeof frame.payload === 'string') sent.push(frame.payload)
+  }))
+  const calls = () => sent.filter((text) => JSON.parse(text).type === 'call')
+  await page.goto(SERVICES)
+  await cardDrawn(page)
+  await clickCard(page, 'node:/arm/move_group')
+  const panel = page.getByTestId('inspect')
+  await expect(panel).toHaveAttribute('data-panel', 'node')
+  await panel.locator('[data-service="/stop"] > summary').click()
+  const block = panel.locator('[data-testid="call"][data-service="/stop"]')
+  const request = block.getByTestId('call-request')
+  const send = block.getByTestId('call-send')
+  const result = block.getByTestId('call-result')
+  await expect(request).toHaveValue('{}') // std_srvs/srv/Trigger_Request has no field
+  await expect(send).toHaveText('Call')
+  await expect(send).toBeEnabled()
+  expect(calls()).toEqual([]) // nothing calls before a press
+
+  await send.click()
+  await expect(result).toContainText('reply in')
+  await expect(result).toContainText('success: false') // the fake server answers with zero bytes
+  await page.screenshot({ path: shot('inspect', 'service-call-light') })
+  await expect(send).toBeEnabled()
+  const [call] = calls()
+  expect(JSON.parse(call)).toEqual({ type: 'call', schema: 1, id: 1, service: '/stop', ros_type: 'std_srvs/srv/Trigger', request: 'AAEAAAA=' })
+
+  await request.fill('{')
+  await expect(send).toBeDisabled()
+  await expect(block.getByTestId('call-off')).toContainText('not JSON')
+  await request.fill('{"stop": true}')
+  await send.click()
+  await expect(result).toContainText('stop: no such field')
+  expect(calls()).toHaveLength(1) // a request that does not encode sends nothing
+
+  const reset = block.getByTestId('call-reset')
+  await reset.click()
+  await expect(request).toHaveValue('{}')
+  await expect(reset).toBeDisabled() // nothing to put back
+  expect(calls()).toHaveLength(1) // a reset sends nothing
+
+  await page.goto(SERVICES + '?panelCall=false')
+  await cardDrawn(page)
+  await clickCard(page, 'node:/arm/move_group')
+  await panel.locator('[data-service="/stop"] > summary').click()
+  await expect(panel.getByTestId('type-tree')).toHaveCount(2)
+  await expect(panel.getByTestId('call')).toHaveCount(0)
 })
 
 test('B991 the status bar stays one line in a narrow window, with a topic selected and without', async ({ page }) => {
@@ -368,4 +419,20 @@ test('B991 the status bar stays one line in a narrow window, with a topic select
   await page.setViewportSize({ width: 960, height: 700 })
   await oneLine(960)
   expect(await counts.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true) // too narrow: the counts are cut short
+})
+
+test('B1152 with services on, a served service is a row with the tag SRV, and a click on it opens the service with its call block', async ({ page }) => {
+  await page.goto(SERVICES)
+  await cardDrawn(page)
+  await expect(row(page, 'node:/arm/move_group', '/stop')).toHaveCount(0) // off by default
+
+  await page.goto(SERVICES + '?services=true')
+  await cardDrawn(page)
+  const stop = row(page, 'node:/arm/move_group', '/stop')
+  await expect(stop.locator('.roslurk-tag')).toHaveText('SRV')
+  await stop.click()
+  const panel = page.getByTestId('inspect')
+  await expect(panel).toHaveAttribute('data-panel', 'service')
+  await expect(panel.locator('[data-testid="call"][data-service="/stop"]').getByTestId('call-send')).toBeEnabled()
+  await expect(page.getByTestId('legend')).toContainText('a service')
 })

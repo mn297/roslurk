@@ -9,18 +9,18 @@
  * sort and name it. Nothing here imports React, React Flow or elkjs, so it runs in Node tests.
  */
 import { boxSize, cardSize, quietSize } from './cardGeometry'
-import { lineId, linkId, namespaceFrameId, nodeCardId, pairLineId, processCardId, processFrameId, quietListId, rowId } from './ids'
+import { lineId, linkId, type LinkKind, namespaceFrameId, nodeCardId, pairLineId, processCardId, processFrameId, quietListId, rowId } from './ids'
 import { CHOICES, type Settings } from './settings'
-import { hasHiddenSegment, isInfraTopic, prefixes } from './names'
+import { hasHiddenSegment, isInfraService, isInfraTopic, prefixes } from './names'
 import type { OrderRegistry } from './order'
 import type { Endpoint, Node as RosNode, Participant, Snapshot } from './wire'
 import { compare, lastSegment, plural } from './text'
 
-export type Tag = 'ACT' | 'BE' | 'TL'
+export type Tag = 'ACT' | 'BE' | 'SRV' | 'TL'
 
 export type Row = {
   topic: string // full topic or action name; '' on a "more" row
-  kind: 'topic' | 'action' // 'topic' on a "more" row, which may stand for loose rows of both kinds
+  kind: LinkKind // 'topic' on a "more" row, which may stand for loose rows of both kinds
   side: 'in' | 'out'
   state: 'linked' | 'bus' | 'loose' | 'more'
   label: string // the shown name
@@ -37,7 +37,7 @@ export type Card = {
   frame: string | null // id of the innermost frame around it
   title: string
   sub: string | null // the process line, or null
-  counts: string // "3 in · 5 out", or ''
+  counts: string // "3 in · 5 out", "3 in · 5 out · 2 srv" with the service count, or ''
   colour: number | null
   rows: Row[]
   width: number // px
@@ -74,11 +74,11 @@ export type QuietList = {
   height: number
 }
 
-export type LinkText = { topic: string; kind: 'topic' | 'action'; label: string; type: string; tags: Tag[] }
+export type LinkText = { topic: string; kind: LinkKind; label: string; type: string; tags: Tag[] }
 
 export type Line = {
   id: string // "line:<topic|action>:<name>:<writer>><reader>" or "line:pair:<writer rep>><reader rep>"
-  kind: 'topic' | 'action' | 'pair'
+  kind: LinkKind | 'pair'
   source: string // the writer's card, or the box that stands for it
   target: string // the reader's card or box
   sourcePort: string | null // the writer's row on a port line; null on a pair line
@@ -93,7 +93,7 @@ export type Swatch = { colour: number; key: string } // a palette index in use a
 /** One visible topic or action as the topic table lists it, with its full name, types and the cards at its ends. */
 export type TopicEntry = {
   id: string // "link:topic:/chatter" or "link:action:/move": the link id that a table row selects
-  kind: 'topic' | 'action'
+  kind: LinkKind
   name: string // the full name, never cut
   types: string[] // every type, in full
   state: 'linked' | 'bus' | 'loose'
@@ -117,8 +117,8 @@ export type CardView = {
 
 /** The settings that `buildCards`, `allFrameIds` and `legendEntries` read; a change of any other field leaves the view equal. */
 export const VIEW_FIELDS = [
-  'view', 'frameBy', 'colourBy', 'lineName', 'loose', 'quiet', 'clip', 'density', 'actions', 'infra', 'showProcess',
-  'showCounts', 'showType', 'showQos', 'showRate', 'relNames', 'shortIds', 'listNodes',
+  'view', 'frameBy', 'colourBy', 'lineName', 'loose', 'quiet', 'clip', 'density', 'actions', 'services', 'infra', 'showProcess',
+  'showCounts', 'showServices', 'showType', 'showQos', 'showRate', 'relNames', 'shortIds', 'listNodes',
 ] as const satisfies readonly (keyof Settings)[]
 
 /** The settings a change of which keeps the card view, so the page runs no layout for them. */
@@ -133,7 +133,7 @@ const BOX_LIST_MAX = 12 // card titles a box lists before "+<n> more"
 const STATE_ORDER = { linked: 0, bus: 1, loose: 2, more: 3 }
 
 type Link = {
-  kind: 'topic' | 'action'
+  kind: LinkKind
   name: string
   type: string // the first type, or ''
   types: string[]
@@ -195,6 +195,10 @@ export function clipText(text: string, max: number): string {
 export const isDashed = (line: Line) =>
   line.kind === 'action' || (line.kind === 'pair' && line.links.every((link) => link.kind === 'action'))
 
+/** Tell whether a line is drawn dotted: a service line, or a pair line that carries services only. */
+export const isDotted = (line: Line) =>
+  line.kind === 'service' || (line.kind === 'pair' && line.links.every((link) => link.kind === 'service'))
+
 /**
  * Name a process by its process name, else by its host beside a known PID, else by the first 8 hex digits of its id.
  *
@@ -247,7 +251,7 @@ function scan(snapshot: Snapshot, settings: Settings) {
   const addLink = (kind: Link['kind'], name: string, types: string[], writers: Set<string>, readers: Set<string>, tags: Tag[]) => {
     const pairs: [string, string][] = []
     for (const w of writers) for (const r of readers) if (w !== r) pairs.push([w, r])
-    const infra = kind === 'topic' ? isInfraTopic(name) : hasHiddenSegment(name)
+    const infra = kind === 'topic' ? isInfraTopic(name) : kind === 'service' ? isInfraService(name) : hasHiddenSegment(name)
     const state = pairs.length === 0 ? 'loose' : infra || pairs.length > BUS_PAIRS ? 'bus' : 'linked'
     const link: Link = { kind, name, type: types[0] ?? '', types, writers, readers, pairs, state, tags }
     links.push(link)
@@ -273,6 +277,11 @@ function scan(snapshot: Snapshot, settings: Settings) {
     if (!settings.infra && hasHiddenSegment(action.name)) continue
     const cards = (ids: string[]) => new Set(ids.map(cardOfNode).filter((id): id is string => id !== null))
     addLink('action', action.name, action.types, cards(action.clients), cards(action.servers), ['ACT'])
+  }
+  for (const service of settings.services ? snapshot.services : []) {
+    if (!settings.infra && isInfraService(service.name)) continue
+    const cards = (ids: string[]) => new Set(ids.map(cardOfNode).filter((id): id is string => id !== null))
+    addLink('service', service.name, service.types, cards(service.clients), cards(service.servers), ['SRV'])
   }
 
   const quiet = (m: Member) => m.reads.length === 0 && m.writes.length === 0
@@ -476,6 +485,11 @@ export function buildCards(
     return kept
   }
   const cards: Card[] = []
+  const served = new Map<string, number>() // node id -> the services it serves that the infrastructure rule shows
+  for (const service of settings.showServices ? snapshot.services : []) {
+    if (!settings.infra && isInfraService(service.name)) continue
+    for (const node of service.servers) served.set(node, (served.get(node) ?? 0) + 1)
+  }
   for (const m of open) {
     if (settings.quiet === 'merge' && quiet(m)) continue
     const frame = frameOfCard(m)
@@ -485,7 +499,11 @@ export function buildCards(
     const inFrame = frame !== null && frames.get(frame)!.kind === 'process'
     const p = m.participant === null ? undefined : participants.get(m.participant)
     const sub = settings.showProcess && !inFrame && m.participant !== null ? processLine(p, m.participant) : null
-    const counts = settings.showCounts ? `${m.reads.length} in · ${m.writes.length} out` : ''
+    const srv = m.nodeId === null ? 0 : served.get(m.nodeId) ?? 0
+    const counts = [
+      ...(settings.showCounts ? [`${m.reads.length} in · ${m.writes.length} out`] : []),
+      ...(srv > 0 ? [`${srv} srv`] : []),
+    ].join(' · ')
     cards.push({
       id: m.id, kind: 'card', frame, title: m.title, sub, counts, colour: colourOf(keyOfMember(m)), rows,
       ...cardSize({ title: m.title, counts, sub, rows }, settings.density),
@@ -511,6 +529,8 @@ export function buildCards(
     if (settings.loose !== 'hide') foot.push(`${looseNames((m) => m.writes)} loose out · ${looseNames((m) => m.reads)} loose in`)
     const c = inside.get(f.id)?.size ?? 0
     if (c >= 1) foot.push(`${plural(c, 'topic')} inside`)
+    const srv = f.members.reduce((sum, m) => sum + (m.nodeId === null ? 0 : served.get(m.nodeId) ?? 0), 0)
+    if (srv >= 1) foot.push(plural(srv, 'service'))
     const boxLines = settings.listNodes ? listed : [plural(nodeCount, 'ROS node')]
     boxes.push({
       id: f.id, kind: 'box', frame: parentOf(f), title: f.label, lines: boxLines, foot, colour,

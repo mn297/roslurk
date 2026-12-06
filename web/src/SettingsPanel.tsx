@@ -40,6 +40,7 @@ const LABELS: Record<Field, Label> = {
     },
   },
   actions: { text: 'Actions, as dashed lines' },
+  services: { text: 'Services, as dotted lines from client to server' },
   infra: { text: 'Infrastructure topics, as rows with no line' },
   loose: {
     text: 'A loose topic',
@@ -56,6 +57,7 @@ const LABELS: Record<Field, Label> = {
   relNames: { text: "Short ~/ name for a node's own topics" },
   showProcess: { text: 'Process name and PID' },
   showCounts: { text: 'In / out counts on each card' },
+  showServices: { text: 'Count of the services a node serves, on each card' },
   shortIds: { text: 'Shorten long number suffixes in node names' },
   listNodes: { text: 'Condensed view lists the ROS nodes of each process' },
   focus: {
@@ -98,9 +100,11 @@ const LABELS: Record<Field, Label> = {
   panelRate: { text: "A topic's rate, bytes per second and matched writers" },
   panelMessage: { text: "A topic's live message" },
   panelType: { text: "The type of a topic, action or service as a tree, down to primitives" },
+  panelCall: { text: 'Call a service by hand' },
   msgView: { text: 'Show a message as', values: { tree: 'Indented fields', json: 'JSON text' } },
   arrayCap: { text: 'Items shown per array', values: { 20: '20', 100: '100', 0: 'All' } },
   panelLit: { text: 'Light a panel entry while the element under the pointer lights it' },
+  slowAfter: { text: 'A running goal reads slow after', values: { 5: '5 s', 10: '10 s', 30: '30 s', 60: '60 s', 0: 'Never' } },
   doctorMarks: { text: 'A bar in its colour on each row and card title a finding names' },
   doctorList: { text: 'The findings list in the side column' },
   doctorBar: { text: 'The finding counts in the status bar' },

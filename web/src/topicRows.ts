@@ -57,7 +57,7 @@ type Field = 'topic' | 'type' | 'node' | 'writers' | 'readers' | 'state' | 'qos'
 /** The values a field takes from a closed list, as the rows hold them. */
 const LISTS: Partial<Record<Field, readonly string[]>> = {
   state: ['linked', 'bus', 'loose'],
-  qos: ['ACT', 'BE', 'TL'],
+  qos: ['ACT', 'BE', 'SRV', 'TL'],
   doctor: ['error', 'warning', 'info'],
 }
 const FIELDS: readonly Field[] = ['topic', 'type', 'node', 'writers', 'readers', 'state', 'qos', 'rate', 'doctor']

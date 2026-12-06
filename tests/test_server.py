@@ -1,6 +1,7 @@
 import asyncio
 import dataclasses
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from yarl import URL
 from aiohttp.test_utils import TestClient, TestServer
 
 from roslurk.assemble import assemble
+from roslurk.calls import CallFailed, Reply
 from roslurk.cli import build_parser, env_text
 from roslurk.address import format_address, parse_address
 from roslurk.messages import Budget, Interface, Start
@@ -17,7 +19,9 @@ from roslurk.model import RawGraph, RawNodeClaim, RawParticipant
 from roslurk.observer import TapReport, TapSpec, TapState
 from roslurk.scenario import FAKE_SOURCE, frames, load_scenario
 from roslurk.server import BUILD_HINT, make_app
-from tests.helpers import FIXTURES, ManualObserver, TapObserver, inspect, next_text, watch
+from tests.helpers import (
+    ADD, FIXTURES, REQUEST, ManualObserver, TapObserver, call_text, inspect, next_reply, next_text, watch,
+)
 
 SMALL = load_scenario(FIXTURES / "scenario_small.json")
 # The server intervals of these tests, in s: a fifth to a twentieth of the defaults, so that a wait of a few rounds
@@ -293,8 +297,9 @@ def test_f312_one_sample_of_the_newest_and_only_to_the_page_that_selected_it():
         await next_text(first, "rates")
         await next_text(second, "rates")
         state = TapState(1.0, 24.0, 24.0, 3, 1, ("RIHS01_" + "ab" * 32,), 0.0)
-        observer.taps = TapReport(1.0, {"/a": state}, {"/a": (3, b"old")})
-        observer.taps = TapReport(1.0, {"/a": state}, {"/a": (7, data)})  # no await between: 3 is never read
+        observer.taps = TapReport(1.0, {"/a": state}, {"/a": (3, b"old", None, 0.0)})
+        # No await between the two reports: 3 is never read.
+        observer.taps = TapReport(1.0, {"/a": state}, {"/a": (7, data, 1796502842.2582041, 1796502842.25947)})
         frames_in = {first: [], second: []}
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 5 * SAMPLE  # five rounds of samples
@@ -310,11 +315,41 @@ def test_f312_one_sample_of_the_newest_and_only_to_the_page_that_selected_it():
         frame = frames_in[first][0]
         length = int.from_bytes(frame[:4], "big")
         header = json.loads(frame[4:4 + length])
-        assert header == {"type": "sample", "schema": 1, "topic": "/a", "ros_type": STRING,
-                          "type_hash": "RIHS01_" + "ab" * 32, "received": 7, "size": 24}
+        assert header == {"type": "sample", "schema": 2, "topic": "/a", "ros_type": STRING,
+                          "type_hash": "RIHS01_" + "ab" * 32, "received": 7, "size": 24,
+                          "sent": 1796502842.258204, "seen": 1796502842.25947}
         assert frame[4 + length:] == data
         await first.close()
         await second.close()
+
+    run(scenario, observer=TapObserver())
+
+
+def test_f1201_a_selected_status_topic_gets_a_latched_tap_its_definitions_and_samples():
+    status, kind = "/fibonacci/_action/status", "action_msgs/msg/GoalStatusArray"
+    feedback = "action_tutorials_interfaces/action/Fibonacci_FeedbackMessage"
+    graph = frames({"frames": [{"at": 0, "nodes": [
+        {"name": "/server", "pubs": {"/fibonacci/_action/feedback": feedback}, "subs": {}},
+        {"name": "/client", "pubs": {}, "subs": {"/fibonacci/_action/feedback": feedback}}]}]})[0][1]
+    data = bytes.fromhex("00010000") + bytes(4)  # an array with no goal
+
+    async def scenario(client, observer):
+        observer.report(graph)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        await ws.send_str(inspect(status))
+        definitions = await next_text(ws, "definitions")
+        assert definitions["ros_type"] == kind and kind in definitions["texts"]
+        assert observer.calls[-1] == {status: TapSpec(kind, selected=True, latched=True)}
+        observer.taps = TapReport(1.0, {status: TapState(None, 0.0, 8.0, 1, 1, (), 0.0)}, {status: (1, data, 5.0, 9.5)})
+        msg = await ws.receive(timeout=10 * SAMPLE)
+        while msg.type != aiohttp.WSMsgType.BINARY:
+            msg = await ws.receive(timeout=10 * SAMPLE)
+        length = int.from_bytes(msg.data[:4], "big")
+        header = json.loads(msg.data[4:4 + length])
+        assert (header["topic"], header["ros_type"], header["sent"], header["seen"]) == (status, kind, 5.0, 9.5)
+        assert msg.data[4 + length:] == data
+        await ws.close()
 
     run(scenario, observer=TapObserver())
 
@@ -1299,7 +1334,7 @@ def test_f953_a_network_bind_warns_on_standard_error(monkeypatch, capsys):
         server.run(None, host, 8767, label="systems list")
         err = capsys.readouterr().err
         assert err == (f"roslurk: serve listens on {host} with no login; anyone who can reach port 8767 can read the "
-                       "graph and subscribe to its topics\n"), host
+                       "graph, subscribe to its topics and call its services\n"), host
         assert err.isascii()
 
 
@@ -1799,3 +1834,115 @@ def test_f1035_a_page_that_leaves_its_stream_does_not_end_the_scan(caplog):
     with caplog.at_level("WARNING"):
         serve(scenario, start=START, scanner=scanner, clock=lambda: 7.0)
     assert not caplog.records, [record.getMessage() for record in caplog.records]
+
+
+SERVED = frames({"frames": [{"at": 0, "nodes": [
+    {"name": "/server", "pubs": {}, "subs": {}, "services": {"/add": ADD}}]}]})[0][1]
+RESPONSE = b"\x00\x01\x00\x00" + bytes([42]) + bytes(7)
+
+
+class CallObserver(ManualObserver):
+    """Answer each call with `outcome`, or raise it, once `release` is set, and keep what each call asked."""
+
+    def __init__(self):
+        super().__init__()
+        self.asked: list[tuple] = []
+        self.release = threading.Event()
+        self.release.set()
+        self.outcome: Reply | Exception = Reply(RESPONSE, True)
+
+    def call(self, service, ros_type, request, form, seconds):
+        self.asked.append((service, ros_type, request, form, seconds))
+        assert self.release.wait(5)
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+def test_f1145_a_call_gets_one_reply_frame_with_the_observers_bytes():
+    announced = "RIHS01_" + "ab" * 32
+    server = SERVED.endpoints[0]
+    writer = dataclasses.replace(server, guid=server.guid[:15] + b"\x03", direction="pub", dds_topic="rr/addReply",
+                                 dds_type="example_interfaces::srv::dds_::AddTwoInts_Response_", type_hash=announced)
+
+    async def scenario(client, observer):
+        observer.report(SERVED)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        await ws.send_str(call_text(7))
+        header, data = await next_reply(ws)
+        seconds = header.pop("seconds")
+        assert header == {"type": "reply", "schema": 1, "id": 7, "service": "/add", "ros_type": ADD + "_Response",
+                          "type_hash": None, "error": None, "matched": True, "size": len(RESPONSE)}
+        assert data == RESPONSE and 0 <= seconds < 1
+        # The scenario's GUIDs carry the Fast DDS vendor id, so the request goes out as it came.
+        assert observer.asked == [("/add", ADD, REQUEST, "plain", 10.0)]
+
+        observer.report(dataclasses.replace(SERVED, endpoints=(*SERVED.endpoints, writer)))
+        observer.outcome = Reply(RESPONSE, False)
+        await asyncio.sleep(3 * THROTTLE)
+        await ws.send_str(call_text(8))
+        header, data = await next_reply(ws)
+        assert (header["id"], header["type_hash"], header["matched"], data) == (8, announced, False, RESPONSE)
+        await ws.close()
+
+    run(scenario, observer=CallObserver())
+
+
+def test_f1145_a_call_that_cannot_run_is_refused_with_its_reason_and_reaches_no_server():
+    async def scenario(client, observer):
+        observer.report(SERVED)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        refusals = [
+            (call_text(1, service="/nosuch"), "no service named /nosuch"),
+            (call_text(2, ros_type="std_srvs/srv/Trigger"), f"/add has the type {ADD}, not std_srvs/srv/Trigger"),
+            (call_text(3, request=b"\x00\x00\x00\x00"), "the request is not little-endian CDR"),
+        ]
+        for text, reason in refusals:
+            await ws.send_str(text)
+            header, data = await next_reply(ws)
+            assert (header["error"], header["size"], data) == (reason, 0, b""), text
+        assert observer.asked == []
+
+        observer.outcome = CallFailed("no reply from /add in 10 s")
+        await ws.send_str(call_text(4))
+        assert (await next_reply(ws))[0]["error"] == "no reply from /add in 10 s"
+        observer.outcome = RuntimeError("boom")
+        await ws.send_str(call_text(5))
+        assert (await next_reply(ws))[0]["error"] == "the call failed: boom"
+        await ws.close()
+
+    run(scenario, observer=CallObserver())
+
+    async def no_calls(client, observer):
+        observer.report(SERVED)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        await ws.send_str(call_text(1))
+        assert (await next_reply(ws))[0]["error"] == "this source takes no call"
+        await ws.close()
+
+    run(no_calls)
+
+
+def test_f1145_one_call_runs_at_a_time_and_the_loop_serves_meanwhile():
+    async def scenario(client, observer):
+        observer.report(SERVED)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        observer.release.clear()
+        await ws.send_str(call_text(1))
+        await ws.send_str(call_text(2))
+        header, _ = await next_reply(ws)
+        assert (header["id"], header["error"]) == (2, "another call runs on this system")
+        assert (await (await client.get("/api/snapshot")).json())["seq"] == 1  # served while the call waits
+        assert len(observer.asked) == 1
+        observer.release.set()
+        header, data = await next_reply(ws)
+        assert (header["id"], header["error"], data) == (1, None, RESPONSE)
+        await ws.send_str(call_text(3))
+        assert (await next_reply(ws))[0]["id"] == 3
+        await ws.close()
+
+    run(scenario, observer=CallObserver())

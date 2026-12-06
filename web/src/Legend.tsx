@@ -22,14 +22,16 @@ function Mark({ entry }: { entry: LegendEntry }) {
     case 'BE':
     case 'TL':
     case 'ACT':
+    case 'SRV':
       return <span className="roslurk-tag">{entry.mark}</span>
     case 'Hz':
       return <span className="roslurk-row-rate">Hz</span>
     case 'solid':
     case 'dashed':
+    case 'dotted':
       return (
         <svg className="roslurk-legend-line" width="30" height="10" aria-hidden="true">
-          <path d="M1,5 H22" className={`roslurk-line${entry.mark === 'dashed' ? ' roslurk-line-dashed' : ''}`} fill="none" />
+          <path d="M1,5 H22" className={`roslurk-line${entry.mark === 'solid' ? '' : ` roslurk-line-${entry.mark}`}`} fill="none" />
           <path d="M22,1 L30,5 L22,9 z" className="roslurk-legend-arrow" />
         </svg>
       )

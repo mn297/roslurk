@@ -26,4 +26,4 @@ def test_s501_doctor_flags_the_bench_mismatches():
         print(f"S501: exit {code}; findings on /doctor_*: {ours(message)}")
         assert code == 1 and ours(message) == EXPECTED
         code, message = doctor(bench.domain, "--skip", "reliability", "--skip", "durability", "--skip", "types")
-        assert code == 0 and message["checks"] == ["duplicate", "unclaimed", "near-name"]
+        assert code == 0 and message["checks"] == ["duplicate", "no-server", "unclaimed", "near-name"]

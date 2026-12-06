@@ -56,23 +56,23 @@ one process. `roslurk --on dds:42:lo` still reads the pendant and the cell, 13 n
 `docs/media/NAME.gif`. `pixi run -e demo promo graph cli` records some of them, and `--list` names them. It needs
 Chrome and the built page (`pixi run web-install`, `pixi run web-build`), and takes about a minute per GIF. These
 are light. `pixi run -e demo promo --theme dark` records the same scenes in the dark theme into `docs/media/dark/`,
-which the README does not show ([ADR-141](docs/decisions/ADR-141-light-readme-gifs-and-a-dark-set.md)).
+which the README does not show (ADR-141).
 
 Each GIF is one scene of `web/promo/scenes.spec.ts`: Playwright drives the real page, with a caption per step. The
 recorder replaces this machine's host name, user name, paths, network interfaces and addresses in everything the
 page receives, and drops the systems of other domains from the scan
-([ADR-126](docs/decisions/ADR-126-readme-gifs-recorded-by-a-script-from-mock-systems.md)). Look at the contact sheet
+(ADR-126). Look at the contact sheet
 of each GIF in `build/promo/sheets/` before you commit it.
 
 The README names each GIF by its path, `docs/media/NAME.gif`, so GitHub draws it in a private repository too. The
 build replaces each path by a full URL in the package's description, since PyPI loads no path
-([ADR-127](docs/decisions/ADR-127-readme-images-by-path-full-urls-in-the-package.md)).
+(ADR-127).
 
 ## How a change is made
 
 1. Update the spec in [spec/](spec/capability-map.md) before you change behaviour.
 2. Write the test first. A test's name cites its spec id, for example `test_f150_readme_names_every_command`.
-3. Record a new decision as an ADR in [docs/decisions/](docs/decisions/README.md).
+3. Record a new decision as one line in [DECISIONS.md](DECISIONS.md).
 4. After `npm install` changes `web/package-lock.json`, run `pixi run notices` and commit
    `THIRD_PARTY_NOTICES.md`.
 

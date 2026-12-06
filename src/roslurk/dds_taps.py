@@ -1,4 +1,7 @@
-"""Read the messages of the topics a caller names, one best-effort reader each, on the observer's own participant.
+"""Read the messages of the topics a caller names, one reader each, on the observer's own participant.
+
+A reader is best effort and volatile, except a latched one, which is reliable and transient local so that it gets the
+sample its writer keeps.
 
 A tap keeps each message's received bytes, so it needs no message definition. Its reader type declares no field, so
 Cyclone's layout check passes a message of any type, and its reader announces no type, so it matches a writer by
@@ -91,19 +94,32 @@ def plan_taps(
     """Return the open taps to drop and the wanted taps to open, so each reader fits its spec and its writer's type.
 
     `opened` holds each open tap's spec and the XTypes type id its reader was made for, `announced` the type id each
-    DDS topic's writer announces. A tap is dropped when its topic is no longer wanted, when the wanted ROS type is
-    not the one it was opened for, or when its type id is not the announced one; a dropped tap still wanted opens
-    again. A change of `selected` alone keeps the tap and its counts.
+    DDS topic's writer announces. A tap is dropped when its topic is no longer wanted, when the wanted ROS type or
+    `latched` is not the one it was opened for, or when its type id is not the announced one; a dropped tap still
+    wanted opens again. A change of `selected` alone keeps the tap and its counts.
     """
+    def kind(spec: TapSpec) -> tuple[str, bool]:
+        return spec.ros_type, spec.latched
+
     drop = [topic for topic, (spec, type_id) in opened.items()
-            if topic not in wanted or wanted[topic].ros_type != spec.ros_type
-            or type_id != announced.get(dds_topic(topic))]
+            if topic not in wanted or kind(wanted[topic]) != kind(spec) or type_id != announced.get(dds_topic(topic))]
     opening = {topic: spec for topic, spec in wanted.items() if topic not in opened or topic in drop}
     return drop, opening
 
 
+def tap_qos(spec: TapSpec, depth: int) -> Qos:
+    """Give a tap's reader QoS: reliable and transient local for a latched tap, which then gets the stored sample.
+
+    Every other tap is best effort and volatile, so it never asks a writer to keep or resend a sample for it.
+    """
+    if spec.latched:
+        return Qos(Policy.Reliability.Reliable(1_000_000_000), Policy.Durability.TransientLocal,
+                   Policy.History.KeepLast(depth))
+    return Qos(Policy.Reliability.BestEffort, Policy.Durability.Volatile, Policy.History.KeepLast(depth))
+
+
 class _Tap:
-    """One open best-effort reader on one ROS topic, with what it has read so far."""
+    """One open reader on one ROS topic, with what it has read so far."""
 
     def __init__(self, reader, opened_at: float, spec: TapSpec, type_id=None):
         self.reader = reader
@@ -112,14 +128,14 @@ class _Tap:
         self.type_id = type_id  # the XTypes type id the reader was made for; None for the type with no field
         self.counter = RateCounter()
         self.received = 0
-        self.newest: tuple[int, bytes] | None = None
+        self.newest: tuple[int, bytes, float | None, float] | None = None  # as `TapReport.newest` holds it
         self.matched = 0
         self.hashes: tuple[str, ...] = ()
         self.matched_at = float("-inf")
 
 
 class _DdsTaps:
-    """Hold one observer's taps: a best-effort reader per wanted topic, which a thread of its own polls every 20 ms.
+    """Hold one observer's taps: a reader per wanted topic, which a thread of its own polls every 20 ms.
 
     The lock guards the wanted set, the open taps, the announced type ids and the `.msg` texts: the caller's
     `set_taps` and `tap_report`, the observer's graph thread and the taps thread all reach them. The fetched reader
@@ -203,8 +219,7 @@ class _DdsTaps:
             for topic in dropped:
                 del self._taps[topic]
         for topic, spec in opening.items():
-            depth = LARGE_DEPTH if spec.ros_type in LARGE_TYPES else TAP_DEPTH
-            qos = Qos(Policy.Reliability.BestEffort, Policy.Durability.Volatile, Policy.History.KeepLast(depth))
+            qos = tap_qos(spec, LARGE_DEPTH if spec.ros_type in LARGE_TYPES else TAP_DEPTH)
             type_id = announced.get(dds_topic(topic))
             reader_type = self._reader_type(spec.ros_type, type_id)
             reader_topic = Topic(self._participant, dds_topic(topic), reader_type)
@@ -221,7 +236,7 @@ class _DdsTaps:
             taps = list(self._taps.items())
         for topic, tap in taps:
             samples = [s for s in tap.reader.take(N=TAP_DEPTH) if isinstance(s, _RawBytes)]
-            at = time.monotonic()
+            at, seen = time.monotonic(), time.time()
             matched = None
             if at - tap.matched_at >= MATCH_SECONDS:
                 matched = _matched_writers(tap.reader)
@@ -230,7 +245,9 @@ class _DdsTaps:
                     tap.received += 1
                     tap.counter.add(at, len(sample))
                 if samples:
-                    tap.newest = (tap.received, bytes(samples[-1]))
+                    # ns on the writer's clock at the write; a stored sample keeps the time of its first write.
+                    sent = samples[-1].sample_info.source_timestamp / 1e9
+                    tap.newest = (tap.received, bytes(samples[-1]), sent, seen)
                 if matched is not None:
                     tap.matched, tap.hashes = matched
                     tap.matched_at = at

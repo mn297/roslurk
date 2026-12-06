@@ -25,6 +25,8 @@ from cyclonedds.internal import InvalidSample
 from cyclonedds.topic import Topic
 
 from roslurk.address import Address
+from roslurk import dds_calls
+from roslurk.calls import CallFailed, Reply
 from roslurk.dds_readers import name_matched_reader
 from roslurk.dds_taps import _DdsTaps, takes_announced_type, type_hash
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
@@ -162,6 +164,13 @@ class DdsObserver:
     def set_taps(self, wanted: Mapping[str, TapSpec]) -> None:
         """Ask for exactly these taps, ROS topic to spec; the taps thread opens and drops readers within 20 ms."""
         self._dds_taps.set_taps(wanted)
+
+    def call(self, service: str, ros_type: str, request: bytes, form: str, seconds: float) -> Reply:
+        """Send one request to a service from this observer's participant, and wait for the reply on the caller's thread."""
+        participant = self._participant
+        if participant is None:
+            raise CallFailed("the observer is stopped")
+        return dds_calls.call(participant, service, ros_type, request, form, seconds)
 
     def tap_report(self) -> TapReport:
         """Copy what every open tap has read, with each rate taken over the last 5 s."""

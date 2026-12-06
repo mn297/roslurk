@@ -16,7 +16,7 @@ const SETTING_KEYS: ReadonlySet<string> = new Set(Object.keys(CHOICES))
 /** The page's state as its query holds it: the address, the systems flag, the settings, the doctor's lists and more. */
 export type Page = {
   on: string | null // the address the page shows; null names none
-  systems: boolean // the systems list shows in the left panel
+  systems: boolean | null // the systems list shows in the left panel; null leaves it to the server: shown when it scans
   settings: Settings
   doctor: DoctorFilters
   at: number | null // s since 1970: the time of the history entry a past view shows; null in the live view
@@ -45,7 +45,7 @@ export function readPage(query: string): Page {
   const params = new URLSearchParams(query)
   return {
     on: params.get('on'),
-    systems: params.get('systems') === '1',
+    systems: params.get('systems') === '1' ? true : params.get('systems') === '0' ? false : null,
     settings: parseSettings(query),
     doctor: doctorFilters(query),
     at: readAt(params),
@@ -94,11 +94,11 @@ export function withAddress(query: string, address: string | null): string {
   return queryText(params)
 }
 
-/** Show or hide the systems list in a query with `systems=1`, and keep every other key it holds. */
+/** Show or hide the systems list in a query with `systems=1` or `systems=0`, and keep every other key it holds. */
 export function withPanel(query: string, show: boolean): string {
   const params = new URLSearchParams(query)
   params.delete('systems')
-  if (show) params.set('systems', '1')
+  params.set('systems', show ? '1' : '0')
   return queryText(params)
 }
 

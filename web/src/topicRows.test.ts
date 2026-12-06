@@ -69,7 +69,7 @@ test('W1060 parseFilter reads each term form and names the first bad term with i
   expect(why('type:')?.why).toBe('no value')
   expect(why('type:""')?.why).toBe('no value')
   expect(why('state:lost')?.why).toBe('state takes linked, bus or loose')
-  expect(why('qos:reliable')?.why).toBe('qos takes ACT, BE or TL')
+  expect(why('qos:reliable')?.why).toBe('qos takes ACT, BE, SRV or TL')
   expect(why('doctor:bad')?.why).toBe('doctor takes error, warning or info')
   expect(why('type>3')?.why).toBe('type takes : only')
   expect(why('type:"Image')?.why).toBe('no closing quote')

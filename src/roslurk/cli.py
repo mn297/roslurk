@@ -160,11 +160,13 @@ def build_parser() -> argparse.ArgumentParser:
         graph.add_argument(f"--{direction}", type=_hops, default=1, metavar="N",
                            help=f"links to follow {where}; a number or 'all' (default 1)")
     graph.add_argument("--mermaid", action="store_true", help="print a Mermaid flowchart")
+    graph.add_argument("--services", action="store_true", help=SERVICES_HELP)
     graph.set_defaults(run=cmd_graph)
     _source_options(graph, top=False)
     path = commands.add_parser("path", help="print every shortest path from one node to another")
     path.add_argument("from_node", metavar="FROM", help="the node to start from; a leading '/' may be left out")
     path.add_argument("to_node", metavar="TO", help="the node to reach; a leading '/' may be left out")
+    path.add_argument("--services", action="store_true", help=SERVICES_HELP)
     path.set_defaults(run=cmd_path)
     _source_options(path, top=False)
     diff_cmd = commands.add_parser("diff", help="list what differs between two snapshots; exit 1 when something does")
@@ -524,6 +526,7 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 
 MERMAID_LINKS = 100  # links; a flowchart with more gets a hint to narrow it
+SERVICES_HELP = "also follow the links of services, from each client to each server"
 
 
 def cmd_graph(args: argparse.Namespace) -> int:
@@ -532,7 +535,7 @@ def cmd_graph(args: argparse.Namespace) -> int:
         raise CliError("give --json or --mermaid, not both")
     snapshot = read_source(args)
     seeds = tuple(n.id for n in select(snapshot, args.pattern, show_hidden=args.all).nodes)
-    walked = walk(links(index(snapshot), args.all), seeds, args.up, args.down)
+    walked = walk(links(index(snapshot), args.all, args.services), seeds, args.up, args.down)
 
     def text() -> str:
         return mermaid_text(walked) if args.mermaid else graph_text(walked, source_label(snapshot.source), args.pattern)
@@ -548,7 +551,7 @@ def cmd_path(args: argparse.Namespace) -> int:
     """Print every shortest path from one node to another; return 1 when there is none."""
     snapshot = read_source(args)
     graph = index(snapshot)
-    all_links = links(graph, args.all)
+    all_links = links(graph, args.all, args.services)
     source, target = _full_name(args.from_node), _full_name(args.to_node)
     if source in graph.nodes and target in graph.nodes:
         found = shortest_paths(all_links, source, target)

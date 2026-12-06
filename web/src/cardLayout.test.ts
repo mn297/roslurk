@@ -157,7 +157,7 @@ test('W312 rates and the fields outside VIEW_FIELDS keep cardLayoutKey; showRate
   store.set(rates(1234))
   expect(cardLayoutKey(build({}, snapshot), 'normal')).toBe(key)
   const inspectFields = FIELDS_OUTSIDE_VIEW.filter((f) => f.startsWith('panel') || f === 'msgView' || f === 'arrayCap' || f === 'tableRate')
-  expect(inspectFields).toHaveLength(12)
+  expect(inspectFields).toHaveLength(13)
   for (const field of FIELDS_OUTSIDE_VIEW) {
     for (const value of CHOICES[field]) {
       expect(cardLayoutKey(build({ [field]: value } as Partial<Settings>, snapshot), 'normal'), `${field}=${value}`).toBe(key)

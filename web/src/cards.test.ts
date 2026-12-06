@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
-import { ColourRegistry, VIEW_FIELDS, allFrameIds, buildCards, foldedSet, processLine, processName, type CardView, type Row } from './cards'
-import { nodeFacts } from './facts'
+import { ColourRegistry, VIEW_FIELDS, allFrameIds, buildCards, foldedSet, isDashed, isDotted, processLine, processName, type CardView, type Row } from './cards'
+import { nodeFacts, panelFacts } from './facts'
+import { parseId } from './ids'
+import { cardSelectionText as selectionName } from './selection'
 import { legendEntries } from './legend'
 import { CHOICES, DEFAULTS, type Settings } from './settings'
 import { STATS, build, cardSnapshot, clone, condensed, loadSnapshot, settingsWith, topicIds } from './testFixtures'
@@ -403,7 +405,7 @@ test('W224 a setting outside VIEW_FIELDS leaves the view and the legend equal, s
   expect(others).toEqual([
     'linked', 'lineShape', 'layout', 'theme', 'font', 'focus', 'legend', 'hover', 'selectColour', 'search', 'table', 'tableState', 'tableType', 'tableWriters',
     'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir', 'minimap', 'minimapCorner', 'minimapSize', 'panel', 'panelWidth',
-    'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'msgView', 'arrayCap', 'panelLit',
+    'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'panelCall', 'msgView', 'arrayCap', 'panelLit', 'slowAfter',
     'doctorMarks', 'doctorList', 'doctorBar', 'doctorMin', 'timeline', 'timelineSide', 'pastTint', 'pastNext', 'staleMarks',
   ])
   const base = build()
@@ -433,4 +435,78 @@ test('W1130 a process with no PID reads its id prefix, and its host only beside 
   expect(nodeFacts(s, '/viz', DEFAULTS)!.process).toEqual({
     processes: [{ participant: zid, name: 'bbbbbbbb', pid: null, host: 'fake-host', vendor: 'Zenoh' }], duplicate: null,
   })
+})
+
+/** `cardSnapshot()` with `/viz` calling `/plan` of `/ctrl/manager`, an unused `/reset`, and two parameter services. */
+function withServices(): Snapshot {
+  const copy = cardSnapshot()
+  copy.services = [
+    { name: '/ctrl/manager/get_parameters', types: ['rcl_interfaces/srv/GetParameters'], servers: ['/ctrl/manager'], clients: ['/viz'] },
+    { name: '/plan', types: ['nav_msgs/srv/GetPlan'], servers: ['/ctrl/manager'], clients: ['/viz'] },
+    { name: '/reset', types: ['std_srvs/srv/Trigger'], servers: ['/ctrl/broadcaster'], clients: [] },
+  ]
+  return copy
+}
+
+test('W1152 with services on, a service is a dotted link from its client to its server; off, the view is as before', () => {
+  const snapshot = withServices()
+  expect(build({}, snapshot)).toEqual(build())
+  expect(DEFAULTS.services).toBe(false)
+  expect(VIEW_FIELDS).toContain('services')
+
+  const view = build({ services: true }, snapshot)
+  expect(rowsOf(view, '/plan').map((r) => [r.card, r.side, r.state, r.kind, r.tags])).toEqual([
+    ['node:/ctrl/manager', 'in', 'linked', 'service', ['SRV']],
+    ['node:/viz', 'out', 'linked', 'service', ['SRV']],
+  ])
+  expect(rowsOf(view, '/reset').map((r) => [r.card, r.side, r.state])).toEqual([['node:/ctrl/broadcaster', 'in', 'loose']])
+  // A parameter service is infrastructure, as `roslurk ls` hides it.
+  expect(rowsOf(view, '/ctrl/manager/get_parameters')).toEqual([])
+  expect(rowsOf(build({ services: true, infra: true }, snapshot), '/ctrl/manager/get_parameters')).toHaveLength(2)
+
+  const [line] = linesOf(view, '/plan')
+  expect([line.id, line.kind, line.source, line.target]).toEqual([
+    'line:service:/plan:node:/viz>node:/ctrl/manager', 'service', 'node:/viz', 'node:/ctrl/manager'])
+  expect([isDotted(line), isDashed(line)]).toEqual([true, false])
+  expect(linesOf(view, '/move').map((l) => [isDotted(l), isDashed(l)])).toEqual([[false, true]])
+  expect(view.topics.filter((t) => t.kind === 'service').map((t) => [t.id, t.state, t.types])).toEqual([
+    ['link:service:/plan', 'linked', ['nav_msgs/srv/GetPlan']], ['link:service:/reset', 'loose', ['std_srvs/srv/Trigger']]])
+  const marks = legendEntries(view, settingsWith({ services: true })).map((entry) => entry.mark)
+  expect(marks).toContain('SRV')
+  expect(marks).toContain('dotted')
+  expect(legendEntries(build(), DEFAULTS).map((entry) => entry.mark)).not.toContain('dotted')
+})
+
+test('W1152 a click on a service line, row or table entry opens the service: types, servers and clients', () => {
+  const snapshot = withServices()
+  const settings = settingsWith({ services: true })
+  const view = build({ services: true }, snapshot)
+  const plan = {
+    kind: 'service', name: '/plan', types: ['nav_msgs/srv/GetPlan'], clientIds: ['/viz'],
+    servers: [{ title: 'ctrl/manager', target: 'node:/ctrl/manager' }], clients: [{ title: 'viz', target: 'node:/viz' }],
+  }
+  for (const id of ['link:service:/plan', 'node:/viz|out|/plan', 'line:service:/plan:node:/viz>node:/ctrl/manager']) {
+    expect(panelFacts(view, snapshot, id, settings), id).toEqual(plan)
+    expect(selectionName(view, snapshot, id), id).toEqual({ label: '/plan', detail: 'nav_msgs/srv/GetPlan' })
+  }
+  expect(parseId('link:service:/plan')).toEqual({ kind: 'link', link: 'service', name: '/plan' })
+  expect(panelFacts(build(), snapshot, 'link:service:/plan', DEFAULTS)).toBeNull()
+})
+
+test('W1153 with showServices on, a card counts the services its node serves, and a folded box sums them', () => {
+  const snapshot = withServices()
+  const plain = build({}, snapshot)
+  const view = build({ showServices: true }, snapshot)
+  expect(DEFAULTS.showServices).toBe(false)
+  expect(VIEW_FIELDS).toContain('showServices')
+  // /plan; the parameter service counts only with infra on.
+  expect(card(view, 'node:/ctrl/manager').counts).toBe(card(plain, 'node:/ctrl/manager').counts + ' · 1 srv')
+  expect(card(view, 'node:/ctrl/broadcaster').counts).toBe(card(plain, 'node:/ctrl/broadcaster').counts + ' · 1 srv')
+  expect(card(view, 'node:/viz').counts).toBe(card(plain, 'node:/viz').counts) // a client only
+  expect(card(build({ showServices: true, infra: true }, snapshot), 'node:/ctrl/manager').counts).toMatch(/ · 2 srv$/)
+  expect(card(build({ showServices: true, showCounts: false }, snapshot), 'node:/ctrl/manager').counts).toBe('1 srv')
+
+  const folded = { folded: new Set(['pg:P1']) }
+  const box = build({ showServices: true }, snapshot, folded).boxes.find((b) => b.id === 'pg:P1')!
+  expect(box.foot).toEqual([...build({}, snapshot, folded).boxes.find((b) => b.id === 'pg:P1')!.foot, '2 services'])
 })

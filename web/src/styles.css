@@ -234,6 +234,16 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 }
 /* In a decoded message the field names are muted and the values keep --text: the values are what changes. */
 .roslurk-message-name { color: var(--text-muted); }
+/* A call block: the request as JSON in the message body's font, the Call button with its reason, then the result. */
+.roslurk-call-request {
+  display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 4px 6px; resize: vertical;
+  border: 1px solid var(--box-border); border-radius: 4px; background: var(--bg); color: var(--text);
+  font: 11px/15px var(--font-mono);
+}
+.roslurk-call-request:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.roslurk-call-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
+.roslurk-call-bar > .roslurk-muted { min-width: 0; overflow-wrap: anywhere; }
+.roslurk-call-result { overflow-wrap: anywhere; }
 .roslurk-entry {
   width: 100%; padding: 1px 4px; margin-left: -4px; border: 0; border-radius: 3px; box-sizing: content-box;
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -325,6 +335,7 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 
 .roslurk-line { stroke: var(--edge); stroke-width: 1.2; }
 .roslurk-line-dashed { stroke-dasharray: 5 3; }
+.roslurk-line-dotted { stroke-dasharray: 1 4; stroke-linecap: round; }
 .roslurk-line-hit { stroke: transparent; stroke-width: 10; cursor: pointer; }
 .roslurk-line-group.roslurk-lit .roslurk-line { stroke-width: 3; }
 .roslurk-line-plate { fill: var(--bg); pointer-events: none; }
@@ -487,3 +498,21 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-card[data-stale] { border-style: dashed; border-color: var(--state-lost); }
 .roslurk-stale-words { color: var(--state-lost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roslurk-stale-over { position: absolute; right: 6px; background: var(--box); padding-left: 4px; }
+
+/* The goals block of an action (R1202): id, status, start and duration in columns, a bar of the last 60 s under each. */
+.roslurk-goal { display: grid; grid-template-columns: 6ch 9ch 9.5ch minmax(0, 1fr); gap: 0 6px; padding: 1px 2px; border-radius: 3px; font-family: var(--font-mono); }
+.roslurk-goal-gone { opacity: 0.5; }
+.roslurk-goal-run { color: var(--accent); }
+.roslurk-goal-ok { color: var(--state-live); }
+.roslurk-goal-canceled { color: var(--text-muted); }
+.roslurk-goal-failed { color: var(--state-lost); }
+.roslurk-goal-bar { grid-column: 1 / -1; position: relative; height: 4px; margin: 1px 0 3px; border-radius: 2px; background: color-mix(in srgb, var(--text-muted) 15%, transparent); }
+.roslurk-goal-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--text-muted); }
+.roslurk-goal-bar i.roslurk-goal-bar-run { background: var(--accent); }
+.roslurk-goal-bar i.roslurk-goal-bar-bound { background: repeating-linear-gradient(90deg, var(--text-muted) 0 3px, transparent 3px 5px); }
+@keyframes roslurk-goal-flash { from { background: var(--hl); } to { background: transparent; } }
+.roslurk-goal-lit { animation: roslurk-goal-flash 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .roslurk-goal-lit { animation: none; } }
+.roslurk-goals-gone summary { cursor: pointer; color: var(--text-muted); font-size: 11px; }
+.roslurk-goal-stats { display: block; margin-top: 6px; }
+.roslurk-goal-slow { color: var(--doctor-warning); }

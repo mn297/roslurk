@@ -7,7 +7,9 @@
  * hovered element lights what it names.
  */
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react'
-import type { ActionItem, CardRef, EndFacts, NamedType, PanelFacts, ProcessBlock, Qos, TopicItem } from './facts'
+import { CallBlock } from './CallBlock'
+import { GoalsBlock } from './GoalsBlock'
+import type { ActionItem, CardRef, EndFacts, PanelFacts, ProcessBlock, Qos, ServiceItem, TopicItem } from './facts'
 import { MessageBlock } from './MessageBlock'
 import { Block } from './PanelBlock'
 import { bytesText, rateText } from './rates'
@@ -118,24 +120,33 @@ function Actions({ name, items }: { name: string; items: ActionItem[] }) {
   )
 }
 
-/** Draw one service as a closed fold; the server is asked for its types only once it opens. */
-function ServiceFold({ item }: { item: NamedType }) {
+/** Tell whether a call block can call this service: one service type, and a server to answer. */
+const callable = (item: ServiceItem) => item.servers.length > 0 && !item.type.includes(', ') && item.type.split('/')[1] === 'srv'
+
+/**
+ * Draw one service as a closed fold; the server is asked for its types only once it opens. With `panelCall`, a service
+ * with a server holds a call block under its parts.
+ */
+function ServiceFold({ item, settings }: { item: ServiceItem; settings: Settings }) {
   const [open, setOpen] = useState(false)
   return (
     <details className="roslurk-fact-item roslurk-type-fold" data-service={item.name} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary><code>{item.name}</code> <span className="roslurk-muted">{item.type}</span></summary>
       {open && item.type.split(', ').map((type) => <PartBlocks key={type} rosType={type} />)}
+      {open && settings.panelCall && callable(item) && (
+        <CallBlock service={item.name} rosType={item.type} clients={item.clients} settings={settings} />
+      )}
     </details>
   )
 }
 
-function Services({ name, items, types }: { name: string; items: NamedType[]; types: boolean }) {
+function Services({ name, items, settings }: { name: string; items: ServiceItem[]; settings: Settings }) {
   if (items.length === 0) return null
   return (
     <Block name={name} wide>
       {items.map((item) =>
-        types ? (
-          <ServiceFold key={item.name} item={item} />
+        settings.panelType ? (
+          <ServiceFold key={item.name} item={item} settings={settings} />
         ) : (
           <div key={item.name} className="roslurk-fact-item">
             <code>{item.name}</code> <span className="roslurk-muted">{item.type}</span>
@@ -184,8 +195,8 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Topics name="subscribes" items={facts.subscribes} />
           {facts.services !== null && (
             <>
-              <Services name="serves" items={facts.services.serves} types={settings.panelType} />
-              <Services name="calls" items={facts.services.calls} types={settings.panelType} />
+              <Services name="serves" items={facts.services.serves} settings={settings} />
+              <Services name="calls" items={facts.services.calls} settings={settings} />
               <Actions name="action server" items={facts.services.actionsServed} />
               <Actions name="action client" items={facts.services.actionsCalled} />
             </>
@@ -238,7 +249,21 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Block name="type">{facts.types.map((type) => <div key={type}><code>{type}</code></div>)}</Block>
           <Titles name="servers" titles={facts.servers} />
           <Titles name="clients" titles={facts.clients} />
+          {settings.panelMessage && facts.servers.length > 0 && <GoalsBlock key={facts.name} facts={facts} slowAfter={settings.slowAfter} />}
           {settings.panelType && facts.types.length > 0 && <PartBlocks key={facts.name} rosType={facts.types[0]} />}
+        </>
+      )
+    case 'service':
+      return (
+        <>
+          <Head kind="service" name={facts.name} />
+          <Block name="type">{facts.types.map((type) => <div key={type}><code>{type}</code></div>)}</Block>
+          <Titles name="servers" titles={facts.servers} />
+          <Titles name="clients" titles={facts.clients} />
+          {settings.panelType && facts.types.length > 0 && <PartBlocks key={facts.name} rosType={facts.types[0]} />}
+          {settings.panelCall && callable({ name: facts.name, type: facts.types.join(', '), servers: facts.servers.map((s) => s.title), clients: facts.clientIds }) && (
+            <CallBlock key={`call:${facts.name}`} service={facts.name} rosType={facts.types[0]} clients={facts.clientIds} settings={settings} />
+          )}
         </>
       )
     case 'pair':

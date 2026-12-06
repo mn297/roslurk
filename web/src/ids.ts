@@ -24,8 +24,11 @@ export const quietListId = (frame: string | null) => `quiet:${frame ?? 'root'}`
 /** Name a row, as the page's `data-row` and a port do: `<card id>|<side>|<topic>`. */
 export const rowId = (cardId: string, row: { side: 'in' | 'out'; topic: string }) => `${cardId}|${row.side}|${row.topic}`
 
-/** Name the line of one link from a writer's row to a reader's row: `line:<topic|action>:<name>:<writer>><reader>`. */
-export const lineId = (kind: 'topic' | 'action', name: string, writer: string, reader: string) =>
+/** The kinds of link the page draws: a topic, an action, or a service while the `services` setting is on. */
+export type LinkKind = 'topic' | 'action' | 'service'
+
+/** Name the line of one link from a writer's row to a reader's row: `line:<topic|action|service>:<name>:<writer>><reader>`. */
+export const lineId = (kind: LinkKind, name: string, writer: string, reader: string) =>
   `line:${kind}:${name}:${writer}>${reader}`
 
 /**
@@ -34,12 +37,12 @@ export const lineId = (kind: 'topic' | 'action', name: string, writer: string, r
  */
 export const pairLineId = (source: string, target: string) => `line:pair:${source}>${target}`
 
-/** Name a topic or action as a table row and its selection do: `link:<kind>:<name>`. */
-export const linkId = (kind: 'topic' | 'action', name: string) => `link:${kind}:${name}`
+/** Name a topic, action or service as a table row and its selection do: `link:<kind>:<name>`. */
+export const linkId = (kind: LinkKind, name: string) => `link:${kind}:${name}`
 
 /** What `parseId` reads from an id: its kind, and the parts the page's readers need. */
 export type ParsedId =
-  | { kind: 'link'; link: 'topic' | 'action'; name: string }
+  | { kind: 'link'; link: LinkKind; name: string }
   | { kind: 'row'; card: string; side: 'in' | 'out'; topic: string }
   | { kind: 'line' } // a reader finds the line in the view by its whole id
   | { kind: 'node-card'; node: string }
@@ -59,7 +62,7 @@ export function parseId(id: string): ParsedId {
   if (id.startsWith('link:')) {
     const colon = id.indexOf(':', 5)
     const link = id.slice(5, colon)
-    if (colon < 0 || (link !== 'topic' && link !== 'action')) return { kind: 'unknown' }
+    if (colon < 0 || (link !== 'topic' && link !== 'action' && link !== 'service')) return { kind: 'unknown' }
     return { kind: 'link', link, name: id.slice(colon + 1) }
   }
   if (id.includes('|')) {

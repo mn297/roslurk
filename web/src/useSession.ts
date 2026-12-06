@@ -3,6 +3,7 @@
  * socket, and `Stores` hands the session's stores and the page's light store to every component that reads one.
  */
 import { createContext, useContext, useEffect, useState } from 'react'
+import type { CallStore } from './calls'
 import type { DefinitionStore } from './definitionStore'
 import type { DoctorStore } from './doctor'
 import type { LightStore } from './lights'
@@ -12,10 +13,15 @@ import { GraphSession } from './session'
 import { patchHook } from './testHook'
 import type { TimelineStore } from './timelineStore'
 
-/** The stores one graph page reads, the session's five and the page's light store, and how a panel asks for a type. */
+/**
+ * The stores one graph page reads, the session's six and the page's light store, how a panel asks for a type, and how
+ * a call block sends its call.
+ */
 export type PageStores = {
   rates: RateStore; samples: SampleStore; definitions: DefinitionStore; doctor: DoctorStore; timeline: TimelineStore; lights: LightStore
+  calls: CallStore
   define: (rosType: string) => void
+  call: (service: string, rosType: string, bytes: Uint8Array) => void
 }
 
 /** The graph page's stores; each card, row, slot, table row, panel and legend entry reads its own through it. */

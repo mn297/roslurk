@@ -1,4 +1,4 @@
-"""Open DDS readers that announce no XTypes type, so they match a writer by topic name and type name alone.
+"""Open DDS readers and writers that announce no XTypes type, so they match by topic name and type name alone.
 
 A Cyclone reader that announces a type matches a writer that announces one only after Cyclone has
 fetched the writer's type and found the two assignable. The Fast DDS writers of ROS 2 Kilted announce
@@ -6,7 +6,9 @@ a type that Cyclone refuses as invalid whenever it holds a sequence, so such a r
 them. A reader with no announced type skips that check, as the readers of `rmw_cyclonedds_cpp` do up
 to Kilted.
 
-The Python binding always announces a type. `name_matched_reader` hides it for the time the reader
+A writer made for a service call needs the same, to match a reader that announces such a type.
+
+The Python binding always announces a type. `name_matched` hides it for the time the reader or writer
 is created: it sets to zero the two sizes that tell Cyclone how long the binding's type information
 is, then puts them back. It finds the sizes by the bytes around them and checks them against the
 type's own, so a binding with another layout gets a plain reader and one log line.
@@ -17,6 +19,7 @@ import logging
 import threading
 
 from cyclonedds.internal import load_cyclonedds
+from cyclonedds.pub import DataWriter
 from cyclonedds.sub import DataReader
 
 log = logging.getLogger(__name__)
@@ -60,6 +63,11 @@ def _size_addresses(topic) -> tuple[int, int] | None:
 
 def name_matched_reader(participant, topic, qos) -> DataReader:
     """Create a reader on `topic` that announces no XTypes type, or a plain reader when the type cannot be hidden."""
+    return name_matched(DataReader, participant, topic, qos)
+
+
+def name_matched(entity: type[DataReader] | type[DataWriter], participant, topic, qos):
+    """Create a reader or a writer on `topic` that announces no XTypes type, or a plain one when it cannot be hidden."""
     global _warned
     with _lock:
         sizes = _size_addresses(topic)
@@ -68,13 +76,13 @@ def name_matched_reader(participant, topic, qos) -> DataReader:
                 _warned = True
                 log.warning("this cyclonedds keeps its type information elsewhere; readers announce their type, and "
                             "do not match a writer whose announced type Cyclone refuses")
-            return DataReader(participant, topic, qos=qos)
+            return entity(participant, topic, qos=qos)
         fields = [ctypes.c_uint32.from_address(address) for address in sizes]
         kept = [field.value for field in fields]
         for field in fields:
             field.value = 0
         try:
-            return DataReader(participant, topic, qos=qos)
+            return entity(participant, topic, qos=qos)
         finally:
             for field, value in zip(fields, kept):
                 field.value = value

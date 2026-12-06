@@ -1,16 +1,16 @@
 import { expect, test } from 'vitest'
 import { CHOICES, DEFAULTS, GROUPS, parseSettings, settingsQuery, type Settings } from './settings'
 
-test('W201 the defaults are the first value of each of the 60 fields', () => {
+test('W201 the defaults are the first value of each of the 63 fields', () => {
   expect(DEFAULTS).toEqual({
     view: 'full', frameBy: 'process', colourBy: 'process', linked: 'rows', lineName: 'each', lineShape: 'ortho',
-    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', theme: 'system', font: 'mono', focus: 'highlight', actions: true, infra: false,
-    legend: true, showProcess: true, showCounts: true, showType: true, showQos: true, showRate: true, relNames: true,
+    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', theme: 'system', font: 'mono', focus: 'highlight', actions: true, services: false, infra: false,
+    legend: true, showProcess: true, showCounts: true, showServices: false, showType: true, showQos: true, showRate: true, relNames: true,
     shortIds: false, listNodes: true, hover: true, selectColour: true, search: true, table: true,
     tableState: true, tableType: true, tableWriters: true, tableReaders: true, tableQos: true, tableRate: true, tableSort: 'name', tableDir: 'natural',
     minimap: true, minimapCorner: 'bottom-right', minimapSize: 'medium',
     panel: true, panelWidth: 'medium', panelProcess: true, panelQos: true, panelServices: true, panelRate: true,
-    panelMessage: true, panelType: true, msgView: 'tree', arrayCap: 20, panelLit: true,
+    panelMessage: true, panelType: true, panelCall: true, msgView: 'tree', arrayCap: 20, panelLit: true, slowAfter: 5,
     doctorMarks: true, doctorList: true, doctorBar: true, doctorMin: 'info',
     timeline: true, timelineSide: 'bottom', pastTint: true, pastNext: true, staleMarks: true,
   })
@@ -70,7 +70,7 @@ test('W225 layout takes flow or tiles, ignores other values and is written after
 test('W311 the panel fields take their valid values, ignore the rest and survive the round trip', () => {
   expect(parseSettings('')).toMatchObject({
     panel: true, panelWidth: 'medium', panelProcess: true, panelQos: true, panelServices: true, panelRate: true,
-    panelMessage: true, panelType: true, msgView: 'tree', arrayCap: 20, panelLit: true,
+    panelMessage: true, panelType: true, panelCall: true, msgView: 'tree', arrayCap: 20, panelLit: true,
   })
   expect(parseSettings('panel=false&panelWidth=wide&msgView=json&arrayCap=0')).toEqual({
     ...DEFAULTS, panel: false, panelWidth: 'wide', msgView: 'json', arrayCap: 0,
@@ -78,16 +78,16 @@ test('W311 the panel fields take their valid values, ignore the rest and survive
   expect(parseSettings('arrayCap=5&panelWidth=huge')).toEqual(DEFAULTS)
   const keys = Object.keys(DEFAULTS)
   expect(keys.slice(keys.indexOf('minimapSize') + 1, keys.indexOf('panelLit') + 1)).toEqual([
-    'panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'msgView',
-    'arrayCap', 'panelLit',
+    'panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'panelCall',
+    'msgView', 'arrayCap', 'panelLit',
   ])
   const changed: Settings = {
     ...DEFAULTS, panel: false, panelWidth: 'narrow', panelProcess: false, panelQos: false, panelServices: false,
-    panelRate: false, panelMessage: false, panelType: false, msgView: 'json', arrayCap: 100, panelLit: false,
+    panelRate: false, panelMessage: false, panelType: false, panelCall: false, msgView: 'json', arrayCap: 100, panelLit: false,
   }
   expect(settingsQuery(changed)).toBe(
     'panel=false&panelWidth=narrow&panelProcess=false&panelQos=false&panelServices=false&panelRate=false' +
-      '&panelMessage=false&panelType=false&msgView=json&arrayCap=100&panelLit=false',
+      '&panelMessage=false&panelType=false&panelCall=false&msgView=json&arrayCap=100&panelLit=false',
   )
   expect(parseSettings(settingsQuery(changed))).toEqual(changed)
 })

@@ -1,8 +1,9 @@
 """Who feeds what in one snapshot: the links between its nodes, the walk along them, and the paths between two nodes.
 
 A `Link` joins two nodes by a topic, from a publisher to a subscriber, or by an action, from a client to a server.
-`links` lists them, `walk` follows them breadth first, and `shortest_paths` joins two nodes by them. Services give no
-link, and neither does an endpoint that no node claims. Everything here is a pure function of a `GraphIndex` or of its
+`links` lists them, `walk` follows them breadth first, and `shortest_paths` joins two nodes by them. A service gives a
+link, from a client to a server, only when a caller asks for service links. An endpoint that no node claims gives
+none. Everything here is a pure function of a `GraphIndex` or of its
 links.
 """
 
@@ -18,13 +19,13 @@ PATHS_MAX = 1000  # paths that `shortest_paths` lists; its `count` still holds t
 
 @dataclass(frozen=True)
 class Link:
-    """Two nodes joined by one topic or one action, in the direction the data or the goal flows."""
+    """Two nodes joined by one topic, action or service, in the direction the data, the goal or the request flows."""
 
-    kind: str  # "topic" or "action"
-    name: str  # the topic or action name
-    types: tuple[str, ...]  # the topic's or action's types
-    source: str  # node id: a publisher, or an action client
-    target: str  # node id: a subscriber, or an action server
+    kind: str  # "topic", "action" or "service"
+    name: str  # the topic, action or service name
+    types: tuple[str, ...]  # its types
+    source: str  # node id: a publisher, or a client
+    target: str  # node id: a subscriber, or a server
 
 
 @dataclass(frozen=True)
@@ -73,10 +74,11 @@ def _pairs(sources: Iterable[str | None], targets: Iterable[str | None]) -> set[
     return {(s, t) for s in set(sources) if s is not None for t in readers if s != t}
 
 
-def links(index: GraphIndex, show_hidden: bool = False) -> tuple[Link, ...]:
-    """List the links of a snapshot, sorted by source, target, kind and name.
+def links(index: GraphIndex, show_hidden: bool = False, services: bool = False) -> tuple[Link, ...]:
+    """List the links of a snapshot, sorted by source, target, kind and name; with `services`, those of services too.
 
-    Unless `show_hidden`, a link is left out when its topic or action, or one of its two nodes, is infrastructure.
+    Unless `show_hidden`, a link is left out when its topic, action or service, or one of its two nodes, is
+    infrastructure.
     """
     snapshot = index.snapshot
     found = []
@@ -84,6 +86,7 @@ def links(index: GraphIndex, show_hidden: bool = False) -> tuple[Link, ...]:
         ("topic", [(t.name, t.types, _pairs((e.node for e in t.publishers), (e.node for e in t.subscribers)))
                    for t in snapshot.topics]),
         ("action", [(a.name, a.types, _pairs(a.clients, a.servers)) for a in snapshot.actions]),
+        ("service", [(s.name, s.types, _pairs(s.clients, s.servers)) for s in snapshot.services] if services else []),
     ):
         for name, types, pairs in entries:
             if show_hidden or not is_infrastructure(kind, name):

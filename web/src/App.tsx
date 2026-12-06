@@ -4,7 +4,7 @@
  * side panels resize.
  *
  * The page reads `GET /api/start` first. Its URL's `on` names the address it shows, and a click in the list or a pick
- * in the header's picker switches it in place; `systems=1` shows the panel. A server that opens on the list names no
+ * in the header's picker switches it in place; the panel shows unless `systems=0`, on a server that scans. A server that opens on the list names no
  * address, so a URL with none gets the shell's address and `systems=1` in place, and leaves an empty view for the busiest
  * system of the scan. The page holds the scan, so the list and the picker show the same systems. While the table setting is on, the topic
  * table sits under the cards, its height set by a drag on its top edge.
@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { CardCanvas } from './CardCanvas'
 import { ColourRegistry, VIEW_FIELDS, buildCards, type CardView } from './cards'
 import { DoctorPanel } from './DoctorPanel'
-import { panelFacts } from './facts'
+import { askedTopic, panelFacts } from './facts'
 import { InspectPanel, PANEL_PX } from './InspectPanel'
 import { Legend } from './Legend'
 import { legendEntries } from './legend'
@@ -154,7 +154,8 @@ export function App() {
   }, [])
 
   if (start === undefined) return <div className="app"><p className="roslurk-empty">Waiting for the roslurk server...</p></div>
-  const panel = start !== null && place.systems
+  // With no `systems` key the list shows on a server that scans, so a live serve opens with it on every launch.
+  const panel = start !== null && (place.systems ?? start.scan)
   return (
     <div className="roslurk-page">
       {panel && (
@@ -204,7 +205,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const stores = useMemo(
     () => ({
       rates: session.rates, samples: session.samples, definitions: session.definitions, doctor: session.doctor, timeline: session.timeline,
-      lights, define: session.define,
+      lights, define: session.define, calls: session.calls, call: session.call,
     }),
     [session, lights],
   )
@@ -271,8 +272,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   // A past view shows no rate and no live message, so its panel leaves both blocks out.
   const panelSettings = useMemo(() => (past !== null ? { ...settings, panelRate: false, panelMessage: false } : settings), [past, settings])
   const onCloseInspect = useCallback(() => setSelected(null), [])
-  // The topic the server taps for this page: the selected topic's, while its panel shows a rate or a message.
-  const asked = facts?.kind === 'topic' && (settings.panelMessage || settings.panelRate) ? facts.name : null
+  const asked = askedTopic(facts, settings)
   useEffect(() => session.ask(asked), [session, asked])
   // The page names the topics with a row in the canvas window while a row or the table shows rates; else none.
   const watching = settings.showRate || (settings.table && settings.tableRate)

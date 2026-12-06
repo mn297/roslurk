@@ -4,12 +4,14 @@
  * The cards, the inspect panel, the doctor and the status bar read these, so one rule hides a name in all of them.
  * Nothing here imports React, React Flow or elkjs.
  */
-import { INFRA_TOPICS, type Snapshot } from './wire'
+import { INFRA_TOPICS, PARAMETER_SERVICES, type Snapshot } from './wire'
 
 /** Tell whether a name has a segment that starts with `_`, which marks a hidden node, topic or action. */
 export const hasHiddenSegment = (name: string) => name.split('/').some((segment) => segment.startsWith('_'))
 /** Tell whether a topic is infrastructure: one of the five ROS plumbing topics, or a hidden name. */
 export const isInfraTopic = (name: string) => INFRA_TOPICS.has(name) || hasHiddenSegment(name)
+/** Tell whether a service is infrastructure: a parameter or type-description service of a node, or a hidden name. */
+export const isInfraService = (name: string) => PARAMETER_SERVICES.has(name.slice(name.lastIndexOf('/') + 1)) || hasHiddenSegment(name)
 
 /** List "/a", "/a/b" for namespace "/a/b"; the root "/" has none. */
 export function prefixes(namespace: string): string[] {

@@ -38,11 +38,12 @@ def doctor_snapshot() -> Snapshot:
 def test_f501_check_list():
     from roslurk.doctor import CHECKS, DEFAULT_CHECKS, SEVERITIES, SEVERITY
 
-    assert CHECKS == ("reliability", "durability", "types", "duplicate", "unclaimed", "near-name", "dead-end")
+    assert CHECKS == (
+        "reliability", "durability", "types", "duplicate", "no-server", "unclaimed", "near-name", "dead-end")
     assert set(CHECKS) - set(DEFAULT_CHECKS) == {"dead-end"} and DEFAULT_CHECKS == CHECKS[:-1]
     assert SEVERITIES == ("error", "warning", "info")
     assert [c for c in CHECKS if SEVERITY[c] == "error"] == ["reliability", "durability", "types"]
-    assert [c for c in CHECKS if SEVERITY[c] == "warning"] == ["duplicate"]
+    assert [c for c in CHECKS if SEVERITY[c] == "warning"] == ["duplicate", "no-server"]
     assert [c for c in CHECKS if SEVERITY[c] == "info"] == ["unclaimed", "near-name", "dead-end"]
 
 
@@ -192,7 +193,7 @@ def test_c501_diagnose_time(big, budget_scale):
 
 
 EXPECTED_TEXT = """\
-fake  1 error  0 warnings  3 info  (7 nodes, 4 topics, 7 checks)
+fake  1 error  0 warnings  3 info  (7 nodes, 4 topics, 8 checks)
 ERRORS 1
   types  /scan  sensor_msgs/msg/LaserScan /robot/lidar -> /robot/slam; sensor_msgs/msg/PointCloud2 - -> /robot/old_slam
 INFO 3
@@ -202,7 +203,7 @@ INFO 3
 
 EXPECTED_MESSAGE = (
     '{"type":"doctor","schema":1,"source":{"transport":"fake","domain":null},"checks":["reliability","durability",'
-    '"types","duplicate","unclaimed","near-name"],"counts":{"error":1,"warning":0,"info":1},"hidden":0,"findings":['
+    '"types","duplicate","no-server","unclaimed","near-name"],"counts":{"error":1,"warning":0,"info":1},"hidden":0,"findings":['
     '{"check":"types","severity":"error","subject":"/scan","related":[],"writers":["010f0000000000000000000000000103"],'
     '"readers":["010f0000000000020000000000000104","010f0000000000040000000000000104"],"participants":[],'
     '"detail":"sensor_msgs/msg/LaserScan /robot/lidar -> /robot/slam; sensor_msgs/msg/PointCloud2 - -> /robot/old_slam"},'
@@ -271,7 +272,7 @@ def saved(tmp_path, name: str, snapshot: Snapshot) -> str:
 
 def test_f512_doctor_command(capsys, no_network):
     code, out, err = run_main(["doctor", "--from", SMALL_FILE], capsys)
-    assert (code, out, err) == (0, "fake  0 errors  0 warnings  0 info  (5 nodes, 4 topics, 6 checks)\n", "")
+    assert (code, out, err) == (0, "fake  0 errors  0 warnings  0 info  (5 nodes, 4 topics, 7 checks)\n", "")
     code, out, _ = run_main(["--from", SMALL_FILE, "doctor", "--json"], capsys)
     message = json.loads(out)
     assert code == 0 and out.count("\n") == 1
@@ -299,7 +300,7 @@ def test_f514_doctor_option_errors(capsys, no_network):
     code, out, err = run_main(["doctor", "--check", "nosuch"], capsys)
     assert (code, out) == (2, "")
     assert err == ("roslurk: unknown check 'nosuch'; checks are reliability, durability, types, duplicate, "
-                   "unclaimed, near-name, dead-end\n")
+                   "no-server, unclaimed, near-name, dead-end\n")
     code, out, err = run_main(["doctor", "--skip", "silent"], capsys)
     assert (code, out, err) == (2, "", "roslurk: the silent check runs only in the page of roslurk serve\n")
     with pytest.raises(SystemExit) as exit_info:
@@ -351,3 +352,40 @@ def test_f1120_the_qos_checks_are_quiet_on_a_zenoh_snapshot_and_the_others_run(t
         path = tmp_path / f"{source.transport}.json"
         path.write_text(to_wire(replace(reliability, source=source, nodes=node)))
         assert run_main(["doctor", "--from", str(path)], capsys)[0] == code
+
+
+def test_f1151_no_server_flags_a_service_or_an_action_that_only_clients_hold(tmp_path, capsys):
+    from roslurk.doctor import SEVERITY, check_no_server, diagnose, finding_detail
+    from roslurk.model import Action, Service
+
+    snapshot = Snapshot(1, FAKE_SOURCE, (Participant("p1", "eclipse", None, None, None),), (), (), (
+        Service("/markers/get", ("S",), (), ("/rviz", "/b")),
+        Service("/served", ("S",), ("/a",), ("/b",)),
+        Service("/unused", ("S",), (), ()),
+        # Every node has clients of other nodes' parameter services while those nodes are down.
+        Service("/gone/get_parameters", ("P",), (), ("/b",)),
+        Service("/_hidden/call", ("S",), (), ("/b",)),
+    ), (
+        Action("/move", ("A",), (), ("/planner",)),
+        Action("/dock", ("A",), ("/base",), ("/planner",)),
+    ))
+    found = check_no_server(snapshot)
+    assert [(f.check, f.severity, f.subject, f.related) for f in found] == [
+        ("no-server", "warning", "/markers/get", ("/b", "/rviz")), ("no-server", "warning", "/move", ("/planner",))]
+    assert all((f.writers, f.readers, f.participants) == ((), (), ()) for f in found)
+    assert SEVERITY["no-server"] == "warning"
+    graph = index(snapshot)
+    assert [finding_detail(f, graph) for f in found] == [
+        "service with no server; clients: /b, /rviz", "action with no server; clients: /planner"]
+
+    assert subjects(diagnose(snapshot).findings) == ["/markers/get", "/move"]  # it runs by default
+    assert subjects(diagnose(snapshot, pattern="/rviz").findings) == ["/markers/get"]  # a client's name finds it
+    assert subjects(diagnose(snapshot, ignore=("/move",)).findings) == ["/markers/get"]
+    path = saved(tmp_path, "unserved", snapshot)
+    assert [run_main(["doctor", "--from", path, *flags], capsys)[0]
+            for flags in ([], ["--fail-on", "warning"], ["--skip", "no-server", "--fail-on", "warning"])] == [0, 1, 0]
+    code, out, _ = run_main(["doctor", "--from", path], capsys)
+    assert out.splitlines()[1:] == [
+        "WARNINGS 2",
+        "  no-server  /markers/get  service with no server; clients: /b, /rviz",
+        "  no-server  /move         action with no server; clients: /planner"]

@@ -3,12 +3,12 @@
  *
  * Nothing here imports React, React Flow or elkjs.
  */
-import { isDashed, type CardView, type Row } from './cards'
+import { isDashed, isDotted, type CardView, type Row } from './cards'
 import { parseId } from './ids'
 import type { Settings } from './settings'
 
 export type LegendMark =
-  | 'colour' | 'linked' | 'loose' | 'bus' | 'BE' | 'TL' | 'ACT' | 'Hz' | 'solid' | 'dashed' | 'relative' | 'frame' | 'box'
+  | 'colour' | 'linked' | 'loose' | 'bus' | 'BE' | 'TL' | 'ACT' | 'SRV' | 'Hz' | 'solid' | 'dashed' | 'dotted' | 'relative' | 'frame' | 'box'
   | 'quiet'
 export type LegendEntry = { mark: LegendMark; text: string; colour: number | null }
 
@@ -27,9 +27,11 @@ export function legendEntries(view: CardView, settings: Settings): LegendEntry[]
     [tags.has('BE'), 'BE', 'best effort: a message may be dropped'],
     [tags.has('TL'), 'TL', 'transient local: a late reader gets the last messages'],
     [tags.has('ACT'), 'ACT', 'an action'],
+    [tags.has('SRV'), 'SRV', 'a service'],
     [rows.some((row) => row.rate), 'Hz', 'messages per second roslurk receives; best effort, so it may read low on a lossy network'],
-    [view.lines.some((l) => !isDashed(l)), 'solid', 'a topic, from writer to reader'],
+    [view.lines.some((l) => !isDashed(l) && !isDotted(l)), 'solid', 'a topic, from writer to reader'],
     [view.lines.some(isDashed), 'dashed', 'an action, from client to server'],
+    [view.lines.some(isDotted), 'dotted', 'a service, from client to server'],
     [rows.some((row) => row.label.startsWith('~/')), 'relative', 'a topic under the node\'s own name'],
     [view.frames.length > 0, 'frame', processFrames ? frameText : 'one namespace'],
     [view.boxes.length > 0, 'box', `a folded frame: ${namespaceFrames && !processFrames ? 'one namespace' : 'one OS process'}`],

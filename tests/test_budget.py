@@ -1,6 +1,6 @@
-from roslurk.budget import Held, Request, admit
+from roslurk.budget import STATUS_TYPE, Held, Request, admit, is_status_topic, tap_topics
 from roslurk.messages import Budget
-from roslurk.model import Endpoint, Topic
+from roslurk.model import Action, Endpoint, Snapshot, Source, Topic
 from roslurk.observer import TapReport, TapSpec, TapState
 
 CAPS = Budget(msgs=100, bytes=4_000_000, readers=200)
@@ -111,3 +111,24 @@ def test_f309_caps_of_zero_and_no_subscribe():
     off = admit(requests, TOPICS, TapReport(0.0), Held(), CAPS, 0.0, subscribe=False)
     assert off.wanted == {}
     assert off.states == {"/sel": "off", "/slow_b": "off", "/slow_a": "off", "/missing": "off"}
+
+
+def test_f1200_a_selected_status_topic_of_an_action_with_a_server_gets_a_latched_tap():
+    actions = (Action("/fibonacci", ("t/action/Fibonacci",), ("/server",), ("/client",)),
+               Action("/orphan", ("t/action/Fibonacci",), (), ("/client",)))
+    snapshot = Snapshot(1, Source("dds", 73), (), (), (topic("/chatter"),), (), actions)
+    topics = tap_topics(snapshot)
+    status = topics[-1]
+    assert [t.name for t in topics] == ["/chatter", "/fibonacci/_action/status"]
+    assert status.types == (STATUS_TYPE,) == ("action_msgs/msg/GoalStatusArray",)
+    assert [(e.node, e.reliability, e.durability) for e in status.publishers] == [("/server", "reliable", "transient_local")]
+    assert is_status_topic(status.name) and not is_status_topic("/chatter")
+
+    requests = [Request("/fibonacci/_action/status", ("/chatter",)), Request("/orphan/_action/status")]
+    admission = admit(requests, topics, TapReport(0.0), Held(), CAPS, 0.0)
+    assert admission.wanted["/fibonacci/_action/status"] == TapSpec(STATUS_TYPE, selected=True, latched=True)
+    assert admission.wanted["/chatter"] == TapSpec("std_msgs/msg/String")  # every other tap stays plain
+    assert admission.states["/orphan/_action/status"] == "no_writer"
+    # A lingering status tap is no page's selected topic, and stays latched.
+    later = admit([], topics, TapReport(1.0), admission.held, CAPS, 1.0)
+    assert later.wanted["/fibonacci/_action/status"] == TapSpec(STATUS_TYPE, latched=True)
