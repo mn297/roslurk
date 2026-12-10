@@ -14,6 +14,7 @@ import { CHECKS, QUIET_SECONDS, SEVERITIES, type DoctorMessage, type Endpoint, t
 import { Emitter } from './emitter'
 import type { RateStore } from './rates'
 import { compare } from './text'
+import { tfTarget } from './tf'
 
 /** The check that only the page runs, on the rates it already receives. */
 const SILENT = 'silent'
@@ -21,6 +22,8 @@ const SLOW = 'slow' // the page's check of the selected action's running goals (
 /** The checks whose subject kind the page knows: the CLI's and `silent`. */
 const KNOWN: ReadonlySet<string> = new Set([...CHECKS, SILENT])
 const NO_SERVER = 'no-server' // the check whose subject is a service or an action and whose `related` lists its client nodes
+/** The checks of the TF tab, on while it is shown: serve runs them on the frame tree of its TF taps. */
+const TF_CHECKS: readonly string[] = ['tf-two-writers', 'tf-two-parents', 'tf-roots', 'tf-stale']
 /** The checks the page shows only when the URL's `check` names them, as `roslurk doctor` runs them only on `--check`. */
 const OFF_BY_DEFAULT: ReadonlySet<string> = new Set(['dead-end'])
 
@@ -49,27 +52,29 @@ export function doctorFilters(query: string): DoctorFilters {
 }
 
 /**
- * List the checks on, in the order findings sort by: the checks the message says ran, then `silent` and `slow`, then the other
- * names of `check`; `dead-end` only when `check` names it, and none that `skip` names, since `skip` wins.
+ * List the checks on, in the order findings sort by: the checks the message says ran, then `silent` and `slow`, then
+ * the four `tf-` checks while `tf` says the TF tab is shown, then the other names of `check`; `dead-end` only when
+ * `check` names it, and none that `skip` names, since `skip` wins.
  */
-export function checksOn(ran: readonly string[], filters: DoctorFilters): string[] {
+export function checksOn(ran: readonly string[], filters: DoctorFilters, tf = false): string[] {
   const named = new Set(filters.check)
   const skipped = new Set(filters.skip)
-  return [...new Set([...ran, SILENT, SLOW, ...filters.check])].filter(
+  return [...new Set([...ran, SILENT, SLOW, ...(tf ? TF_CHECKS : []), ...filters.check])].filter(
     (check) => (!OFF_BY_DEFAULT.has(check) || named.has(check)) && !skipped.has(check),
   )
 }
 
-/** What a finding's subject names on the page: a topic, a node, or nothing the page draws, such as a service. */
-export type SubjectKind = 'topic' | 'node' | null
+/** What a finding's subject names on the page: a topic, a node, a TF row, or nothing the page draws, such as a service. */
+export type SubjectKind = 'topic' | 'node' | 'transform' | null
 
 /**
- * Tell what a finding's subject names: a node for `duplicate`, nothing for `no-server` and `slow`, whose subject is a
- * service or an action, and a topic for every other check the page knows; for a check it does not know, a topic of that name in
- * the snapshot, else a node of that name, else nothing.
+ * Tell what a finding's subject names: a node for `duplicate`, a TF row for a `tf-` check, nothing for `no-server`
+ * and `slow`, whose subject is a service or an action, and a topic for every other check the page knows; for a check
+ * it does not know, a topic of that name in the snapshot, else a node of that name, else nothing.
  */
 export function subjectKind(finding: Finding, snapshot: Snapshot | null): SubjectKind {
   if (finding.check === 'duplicate') return 'node'
+  if (TF_CHECKS.includes(finding.check)) return 'transform'
   if (finding.check === NO_SERVER || finding.check === SLOW) return null
   if (KNOWN.has(finding.check)) return 'topic'
   if (snapshot?.topics.some((topic) => topic.name === finding.subject)) return 'topic'
@@ -78,10 +83,11 @@ export function subjectKind(finding: Finding, snapshot: Snapshot | null): Subjec
 }
 
 /**
- * Name what a click on a finding selects: its node's card, its topic's table row, the card of the first client of a
- * `no-server`, the link of a `slow` finding's action, or nothing for no kind.
+ * Name what a click on a finding selects: its node's card, its topic's table row, its TF row, the card of the first
+ * client of a `no-server`, the link of a `slow` finding's action, or nothing for no kind.
  */
 export function findingTarget(finding: Finding, kind: SubjectKind): string | null {
+  if (kind === 'transform') return tfTarget(finding)
   if (finding.check === SLOW) return linkId('action', finding.subject)
   if (finding.check === NO_SERVER && finding.related.length > 0) return nodeCardId(finding.related[0])
   if (kind === 'node') return nodeCardId(finding.subject)
@@ -207,9 +213,10 @@ const onInfrastructure = (finding: Finding, snapshot: Snapshot | null) =>
  */
 export function shownFindings(
   message: DoctorMessage, silent: readonly Finding[], filters: DoctorFilters,
-  settings: Pick<Settings, 'infra' | 'doctorMin'>, held: ReadonlySet<string>, snapshot: Snapshot | null = null,
+  settings: Pick<Settings, 'infra' | 'doctorMin'> & Partial<Pick<Settings, 'table' | 'bottomTab'>>, held: ReadonlySet<string>,
+  snapshot: Snapshot | null = null,
 ): Finding[] {
-  const checks = checksOn(message.checks, filters)
+  const checks = checksOn(message.checks, filters, (settings.table ?? true) && settings.bottomTab === 'tf')
   const on = new Set(checks)
   const ignored = (finding: Finding) =>
     [finding.subject, ...finding.related].some((name) => filters.ignore.some((pattern) => nameMatches(name, pattern)))
@@ -388,6 +395,7 @@ export class DoctorStore extends Emitter {
   private input: DoctorInput = { view: null, snapshot: null, filters: doctorFilters(''), settings: DEFAULTS }
   private rates: readonly RateEntry[] = []
   private goals: readonly Finding[] = [] // the `slow` findings of the goals block
+  private tf: readonly Finding[] = [] // the findings of the newest `tf` message, while the TF tab is shown
   private shown: DoctorView | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
 
@@ -415,6 +423,13 @@ export class DoctorStore extends Emitter {
     this.update(Date.now())
   }
 
+  /** Take the findings of the newest `tf` message; none while the TF tab is hidden. */
+  setTf(findings: readonly Finding[]) {
+    if (JSON.stringify(findings) === JSON.stringify(this.tf)) return
+    this.tf = findings
+    this.update(Date.now())
+  }
+
   private setRates(rates: readonly RateEntry[]) {
     this.rates = rates
     this.update(Date.now())
@@ -439,7 +454,7 @@ export class DoctorStore extends Emitter {
     if (message === null) return
     const { held } = holdDuplicates(this.clock, message, now)
     const { view, snapshot, filters, settings } = this.input
-    const silent = [...(snapshot === null ? [] : silentFindings(snapshot, this.rates)), ...this.goals]
+    const silent = [...(snapshot === null ? [] : silentFindings(snapshot, this.rates)), ...this.goals, ...this.tf]
     const findings = shownFindings(message, silent, filters, settings, held, snapshot)
     const kinds = findings.map((finding) => subjectKind(finding, snapshot))
     const marks = settings.doctorMarks && view !== null && snapshot !== null ? markedIds(view, snapshot, findings) : NO_MARKS

@@ -18,15 +18,16 @@ import binascii
 import json
 import re
 import struct
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from roslurk.address import ECHO_MAX, format_address
 from roslurk.changes import OPS, Change, named_participants
-from roslurk.doctor import Report, finding_detail, severity_counts
+from roslurk.doctor import Finding, Report, finding_detail, severity_counts
 from roslurk.model import SCHEMA, SNAPSHOT_READS, Snapshot, Source
 from roslurk.query import GraphIndex, Selection, Summary
+from roslurk.tf import FrameTree
 from roslurk.trace import Paths, Walk
 
 # The scan module pulls in sockets and Cyclone, and `feed` imports this module; the writers need only their types.
@@ -39,13 +40,14 @@ if TYPE_CHECKING:
 SCHEMAS: dict[str, int] = {
     "snapshot": SCHEMA, "rates": 1, "definitions": 2, "sample": 2, "reply": 1, "start": 1, "refused": 1, "summary": 1,
     "selection": 1, "scan": 2, "graph": 1, "paths": 1, "changes": 1, "doctor": 1, "history": 1, "stale": 1,
-    "recording": 1, "frame": 1, "scan_failed": 1,
+    "recording": 1, "frame": 1, "scan_failed": 1, "tf": 1,
 }
 # The versions roslurk takes of each message type it reads: a saved file or a page may be older than this roslurk.
 READS: dict[str, frozenset[int]] = {
     "snapshot": SNAPSHOT_READS, "inspect": frozenset({1}), "watch": frozenset({1}), "define": frozenset({1}), "call": frozenset({1}),
     "frame": frozenset({1}),
     "recording": frozenset({1}),
+    "tf_view": frozenset({1}),
 }
 
 WATCH_MAX = 1000  # names per `watch`: the scale target's topic count
@@ -58,8 +60,12 @@ CALL_ID_MAX = 2**31 - 1  # the largest number a page gives a call
 RateState = Literal["waiting", "counting", "silent", "unmatched", "over_budget", "large", "no_writer", "off"]
 # Why the server closes a page's `/ws` socket.
 RefusedReason = Literal["busy", "bad_address", "no_address", "one_address"]
-# The checks of `roslurk doctor`; the page adds `silent`, which needs rates.
-CheckName = Literal["reliability", "durability", "types", "duplicate", "no-server", "unclaimed", "near-name", "dead-end"]
+# The checks of `roslurk doctor`, then the four TF checks, which only the TF tab of `serve` runs; the page adds `silent`,
+# which needs rates.
+CheckName = Literal["reliability", "durability", "types", "duplicate", "no-server", "unclaimed", "near-name", "dead-end",
+                    "tf-two-writers", "tf-two-parents", "tf-roots", "tf-stale"]
+# What the `tf` message says of the tree: counting once a sample came, else why none came.
+TfState = Literal["counting", "waiting", "no_topic", "off", "replay"]
 
 
 @dataclass(frozen=True)
@@ -228,12 +234,31 @@ ADDRESS_ECHO_MAX = ECHO_MAX  # characters of a page's `on` text that `refused` s
 REFUSED_TEXT_MAX = 400
 
 
+@dataclass(frozen=True)
+class TfView:
+    """Whether a page shows its TF tab, which keeps the hub's TF topics tapped."""
+
+    open: bool
+
+
+@dataclass(frozen=True)
+class TfTopic:
+    """One TF topic as the `tf` message lists it: its tree, its tap's state, and whether the tap is latched."""
+
+    name: str
+    tree: str
+    state: RateState
+    latched: bool
+
+
 def _name(value) -> bool:
     return isinstance(value, str) and value.startswith("/") and len(value) <= NAME_MAX
 
 
-def read_page_message(text: str) -> Inspect | Watch | Define | Call | None:
-    """Read one text frame from a page as `Inspect`, `Watch`, `Define` or `Call`, or None for anything else, never raising.
+def read_page_message(text: str) -> Inspect | Watch | Define | Call | TfView | None:
+    """Read one text frame from a page as `Inspect`, `Watch`, `Define`, `Call` or `TfView`, or None for anything else.
+
+    It never raises.
 
     Strict on every field it reads, lax on unknown keys: a page message steers subscriptions.
     """
@@ -272,6 +297,8 @@ def read_page_message(text: str) -> Inspect | Watch | Define | Call | None:
         except (binascii.Error, ValueError):
             return None
         return Call(number, obj["service"], ros_type, data) if len(data) <= CALL_MAX else None
+    if obj.get("type") == "tf_view":
+        return TfView(obj["open"]) if type(obj.get("open")) is bool else None
     return None
 
 
@@ -475,6 +502,42 @@ def stale_json(source: Source, stale: Iterable[str], notes: Iterable["Note"]) ->
     """Write the `stale` message: the participants stale now, sorted, and every kept note, oldest first."""
     return message("stale", source=asdict(source), participants=sorted(stale),
                    notes=[{**asdict(n), "time": _time(n.time)} for n in notes])
+
+
+def _r6(value: float | None) -> float | None:
+    return None if value is None else round(value, 6)
+
+
+def tf_json(tree: FrameTree, now: float, topics: Sequence[TfTopic], findings: Sequence[tuple[Finding, str]],
+            idle: TfState) -> str:
+    """Write the `tf` message of a hub's frame tree at `now`, its TF topics and its findings with their detail.
+
+    `state` is `counting` once a sample came since the tree was cleared; before that, `idle`, or `no_topic` when
+    `idle` is `waiting` and the snapshot holds no TF topic.
+    """
+    state = "counting" if tree.counted else "no_topic" if idle == "waiting" and not topics else idle
+    trees = []
+    for name in tree.trees():
+        kept = sorted((k for k in tree.transforms.values() if k.tree == name), key=lambda k: (k.parent, k.child))
+        trees.append({"name": name, "roots": tree.roots(name), "transforms": [{
+            "parent": k.parent, "child": k.child, "topic": k.topic, "static": k.static, "stamp": _r6(k.stamp),
+            "seen": _r6(k.seen), "sent": _r6(k.sent), "age": _r6(now - k.seen),
+            "delay": None if k.static or k.sent is None else _r6(k.sent - k.stamp),
+            "xyz": [_r6(v) for v in k.xyz], "q": [_r6(v) for v in k.q],
+            "writers": [{"endpoint": w, "hz": _writer_hz(count, now), "last": _r6(count.last)}
+                        for w, count in sorted(k.writers.items(), key=lambda item: (item[0] is None, item[0] or ""))],
+        } for k in kept]})
+    return message(
+        "tf", at=_r6(now), state=state, topics=[asdict(t) for t in sorted(topics, key=lambda t: t.name)], trees=trees,
+        findings=[{**asdict(f), "detail": detail} for f, detail in findings], undecoded=tree.undecoded,
+        refused=tree.refused, dropped=tree.dropped,
+    )
+
+
+def _writer_hz(count, now: float) -> float | None:
+    """Read one writer's rate of one transform, to 0.1 Hz; None under two samples."""
+    hz = count.counter.state(now, count.first).hz if count.count >= 2 else None
+    return None if hz is None else round(hz, 1)
 
 
 def doctor_json(report: Report, graph: GraphIndex) -> str:

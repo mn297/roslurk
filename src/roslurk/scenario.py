@@ -7,7 +7,8 @@ byte-stable.
 """
 
 import json
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
@@ -71,6 +72,8 @@ class TapScript:
     samples: tuple[bytes, ...]  # CDR bytes with their 4-byte encapsulation header
     type_hash: str | None
     matched: int
+    writers: tuple[str, ...] = ()  # node names; sample `i` comes from `writers[i % n]`
+    until: Mapping[str, float] = field(default_factory=dict)  # writer node -> s after the tap opens when it stops
 
 
 def taps(scenario: dict, folder: str | Path) -> dict[str, TapScript]:
@@ -83,7 +86,8 @@ def taps(scenario: dict, folder: str | Path) -> dict[str, TapScript]:
                 samples = tuple(data[at:at + step] for data in samples for at in range(0, len(data), step))
         else:
             samples = (bytes(script["size"]),)
-        out[topic] = TapScript(float(script["hz"]), samples, script.get("type_hash"), script.get("matched", 1))
+        out[topic] = TapScript(float(script["hz"]), samples, script.get("type_hash"), script.get("matched", 1),
+                               tuple(script.get("writers", ())), dict(script.get("until", {})))
     return out
 
 

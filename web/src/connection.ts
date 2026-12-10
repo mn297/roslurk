@@ -1,9 +1,9 @@
 /** Keep one WebSocket to the roslurk server open, reconnecting 2 s after each close until the server refuses it. */
 import {
-  isChangesMessage, isDefinitions, isDoctor, isHistory, isRates, isRecording, isRefused, isSnapshot, isStale, parseReplyFrame,
+  isChangesMessage, isDefinitions, isDoctor, isHistory, isRates, isRecording, isRefused, isSnapshot, isStale, isTf, parseReplyFrame,
   parseSampleFrame, type ChangesMessage, type DefinitionsMessage, type DoctorMessage, type HistoryMessage, type Rates,
   type RecordingMessage, type Refused, type Reply, type Sample,
-  type Snapshot, type StaleMessage,
+  type Snapshot, type StaleMessage, type TfMessage,
 } from './wire'
 
 /**
@@ -33,6 +33,7 @@ export type MoreHandlers = {
   onChanges?: (changes: ChangesMessage) => void
   onStale?: (stale: StaleMessage) => void
   onRecording?: (recording: RecordingMessage) => void
+  onTf?: (tf: TfMessage) => void
   onOpen?: () => void
   /** The server's reason for closing this socket; after any reason but `busy`, the socket does not reopen. */
   onRefused?: (refused: Refused) => void
@@ -100,6 +101,7 @@ export function connect(
       else if (isChangesMessage(value)) more.onChanges?.(value)
       else if (isStale(value)) more.onStale?.(value)
       else if (isRecording(value)) more.onRecording?.(value)
+      else if (isTf(value)) more.onTf?.(value)
       else if (isRefused(value)) {
         refused = value.reason !== 'busy'
         if (!refused && !waiting) {

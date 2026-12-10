@@ -1,8 +1,11 @@
 import gzip
 import json
 import re
+import subprocess
 from importlib import resources
 from pathlib import Path
+
+import pytest
 
 from roslurk.definitions import (
     DISTROS, MAX_FILE_BYTES, builtin_choice, builtin_text, builtin_types, find_definitions, nested_types, part_types,
@@ -148,7 +151,7 @@ def test_f320_database_entries_are_whole_hashed_and_closed():
                 missing = [n for n in nested_types(name, entry["text"]) if builtin_text(n, distro) is None]
                 assert missing == [], (name, distro)
     assert {distro: sum(distro in facts for facts in raw["packages"].values()) for distro in DISTROS} == {
-        "humble": 40, "jazzy": 42, "kilted": 42, "lyrical": 41}
+        "humble": 43, "jazzy": 45, "kilted": 45, "lyrical": 44}
     packages = {name.split("/")[0] for name in database}
     assert {"control_msgs", "controller_manager_msgs", "moveit_msgs", "pal_statistics_msgs", "trajectory_msgs",
             "tf2_msgs", "visualization_msgs", "diagnostic_msgs", "nav2_msgs"} <= packages
@@ -313,3 +316,56 @@ def test_f1041_the_database_holds_the_parts_of_services_and_actions():
     assert "error_code" in jazzy and "error_code" not in humble
     assert dict(find_definitions(result, [], {}).texts)[result] == humble
     assert dict(find_definitions(result, [], {}, (hash_of(result),)).texts)[result] == jazzy
+
+
+UNITREE = {"unitree_api": 8, "unitree_go": 24, "unitree_hg": 11}  # types per package at the pinned commit
+SPORT_MODE_CMD = "unitree_go/msg/SportModeCmd"
+UNITREE_SOURCE = "roslurk's built-in set (unitree_ros2 668d1ec)"
+
+
+def test_f1256_the_database_holds_the_unitree_types_with_hashes_from_jazzy_on(tmp_path):
+    from tools.build_msgdb import UNITREE_COMMIT, pinned_head
+
+    database = builtin_types()
+    held = {pkg: sorted(name for name in database if name.startswith(pkg + "/")) for pkg in UNITREE}
+    assert {pkg: len(names) for pkg, names in held.items()} == UNITREE
+    for name in (name for names in held.values() for name in names):
+        [entry] = database[name]  # upstream's one text, in every distribution
+        assert set(entry["in"]) == set(DISTROS) and entry["in"]["humble"] is None, name
+        assert all(re.fullmatch(r"RIHS01_[0-9a-f]{64}", entry["in"][d]) for d in ("jazzy", "kilted", "lyrical")), name
+        missing = [(n, d) for d in DISTROS for n in nested_types(name, entry["text"]) if builtin_text(n, d) is None]
+        assert missing == [], name
+    # The hash colcon wrote for the same text in the owner's B2 workspace.
+    assert hash_of(SPORT_MODE_CMD) == "RIHS01_22c42d22e75a8d419fa6473b1d3ae92b3fa7473ca9d7bc9e336785659e7ab928"
+
+    # The build stops on a missing checkout and on one at another commit.
+    with pytest.raises(SystemExit, match="is missing"):
+        pinned_head(tmp_path / "absent")
+    repo = tmp_path / "unitree_ros2"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.com",
+                    "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "other"], check=True)
+    with pytest.raises(SystemExit, match=f"not the pinned {UNITREE_COMMIT}"):
+        pinned_head(repo)
+
+
+def test_f1257_a_unitree_type_comes_from_the_built_in_set_with_its_commit(tmp_path):
+    plain = find_definitions(SPORT_MODE_CMD, [], {})
+    assert plain.source == UNITREE_SOURCE
+    assert [name for name, _ in plain.texts] == ["unitree_go/msg/BmsCmd", "unitree_go/msg/PathPoint", SPORT_MODE_CMD]
+    hashed = find_definitions(SPORT_MODE_CMD, [], {}, [hash_of(SPORT_MODE_CMD)])
+    assert (hashed.source, hashed.texts, hashed.others) == (UNITREE_SOURCE, plain.texts, ())
+
+    # A --msgs folder that holds the type comes first, with or without a hash.
+    msgs = tmp_path / "msgs"
+    write(msgs, SPORT_MODE_CMD, "# the robot's own build\n" + builtin_text(SPORT_MODE_CMD, "jazzy"))
+    assert find_definitions(SPORT_MODE_CMD, [msgs], {}).source == str(msgs)
+    first = find_definitions(SPORT_MODE_CMD, [msgs], {}, [hash_of(SPORT_MODE_CMD)])
+    assert (first.source, [other.source for other in first.others]) == (str(msgs), [UNITREE_SOURCE])
+    # A hash no Unitree text has: no built-in candidate beside a folder's. With no folder, the built-in text is the
+    # last resort, as for every type (R983); its hash is not the announced one, so the page refuses it.
+    made_up = "RIHS01_" + "0" * 64
+    beside = find_definitions(SPORT_MODE_CMD, [msgs], {}, [made_up])
+    assert (beside.source, beside.others) == (str(msgs), ())
+    alone = find_definitions(SPORT_MODE_CMD, [], {}, [made_up])
+    assert alone.source == UNITREE_SOURCE and made_up not in builtin_types()[SPORT_MODE_CMD][0]["in"].values()

@@ -18,7 +18,7 @@ test('W406 a drag or an arrow key moves a panel edge inside its bounds', () => {
 })
 
 test('W1047 a drag or an arrow key moves the table top edge inside its bounds; up makes the table taller', () => {
-  expect(PANELS.bottom).toEqual({ start: 240, min: 120, max: 900 })
+  expect(PANELS.bottom).toEqual({ start: 360, min: 120, max: 900 })
   expect(dragWidth('bottom', 240, 100)).toBe(140) // the edge moved down
   expect(dragWidth('bottom', 240, -100)).toBe(340)
   expect(dragWidth('bottom', 240, 1000)).toBe(120)
@@ -27,4 +27,15 @@ test('W1047 a drag or an arrow key moves the table top edge inside its bounds; u
   expect(keyWidth('bottom', 240, 'ArrowDown')).toBe(224)
   expect(keyWidth('bottom', 240, 'ArrowLeft')).toBeNull()
   expect(keyWidth('left', 440, 'ArrowUp')).toBeNull()
+})
+
+test('W1240 a drag or an arrow key moves the message body bottom edge inside its bounds; down makes it taller', () => {
+  expect(PANELS.message).toEqual({ start: 420, min: 60, max: 2000 })
+  expect(dragWidth('message', 420, 100)).toBe(520) // the edge moved down
+  expect(dragWidth('message', 420, -100)).toBe(320)
+  expect(dragWidth('message', 420, -1000)).toBe(60)
+  expect(dragWidth('message', 420, 5000)).toBe(2000)
+  expect(keyWidth('message', 420, 'ArrowDown')).toBe(436)
+  expect(keyWidth('message', 420, 'ArrowUp')).toBe(404)
+  expect(keyWidth('message', 420, 'ArrowLeft')).toBeNull()
 })

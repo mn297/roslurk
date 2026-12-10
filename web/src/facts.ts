@@ -9,7 +9,7 @@ import { cardTitle, processLine, processName, type CardView, type TopicEntry } f
 import { linkId, nodeCardId, parseId, type LinkKind } from './ids'
 import type { Settings } from './settings'
 import { hasHiddenSegment, isInfraTopic } from './names'
-import type { Endpoint, Node as RosNode, Service, Snapshot } from './wire'
+import { TF_TYPE, type Endpoint, type Node as RosNode, type Service, type Snapshot } from './wire'
 import { compare } from './text'
 
 /** The reliability and durability of an endpoint in words, such as `best effort` and `transient local`. */
@@ -46,6 +46,7 @@ export type NodeFacts = {
   publishes: TopicItem[]
   subscribes: TopicItem[]
   services: Services | null
+  tf: string[] // the TF topics the node publishes, infrastructure names included, sorted (R1263)
 }
 export type ProcessCardFacts = {
   kind: 'process'
@@ -168,6 +169,7 @@ export function nodeFacts(snapshot: Snapshot, nodeId: string, settings: Settings
     kind: 'node', id: node.id, namespace: node.namespace, process: processBlock(snapshot, node.participants, settings),
     publishes: topicItems(snapshot, settings, 'publishers', own), subscribes: topicItems(snapshot, settings, 'subscribers', own),
     services,
+    tf: snapshot.topics.filter((t) => t.types.includes(TF_TYPE) && t.publishers.some(own)).map((t) => t.name).sort(compare),
   }
 }
 

@@ -1,5 +1,6 @@
 """Observer seam: what every graph source promises the server, whatever transport it reads."""
 
+from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -7,8 +8,8 @@ from typing import Protocol
 from roslurk.calls import Reply
 from roslurk.model import RawGraph, Source
 
-__all__ = ["LARGE_DEPTH", "LARGE_TYPES", "Observer", "ServiceCalls", "Source", "TAP_DEPTH", "TAP_SECONDS", "TapReport",
-           "TapSpec", "TapState", "TopicTaps"]
+__all__ = ["EVERY_MAX", "Every", "EveryBuffer", "LARGE_DEPTH", "LARGE_TYPES", "Observer", "ServiceCalls", "Source",
+           "TAP_DEPTH", "TAP_SECONDS", "TapReport", "TapSample", "TapSpec", "TapState", "TopicTaps"]
 
 # Types whose samples run to megabytes: a camera frame of 640 x 480 rgb8 is 921 652 bytes.
 LARGE_TYPES = frozenset({
@@ -22,6 +23,8 @@ LARGE_TYPES = frozenset({
 TAP_SECONDS = 0.02
 TAP_DEPTH = 1000  # samples a tap holds between polls: 20 ms at 1000 Hz is 20, so a stall of 1 s still loses none
 LARGE_DEPTH = 4  # at 921 652 bytes a camera frame, 1000 held samples would be about 0.9 GB
+# Samples an `every` tap keeps between two takes: 0.4 s of a `/tf` at 50 000 samples/s, the most the taps poll.
+EVERY_MAX = 20_000
 
 
 class Observer(Protocol):
@@ -40,14 +43,56 @@ class Observer(Protocol):
 
 @dataclass(frozen=True)
 class TapSpec:
-    """What a caller asks one tap to read: the topic's ROS type, whether a page selected it, and whether it is latched.
+    """What a caller asks one tap to read: the topic's ROS type, whether a page selected it, whether it is latched,
+    and whether it keeps every sample.
 
-    An observer reopens a tap when `ros_type` or `latched` changes, and keeps it when only `selected` does.
+    An observer reopens a tap when `ros_type` or `latched` changes, and keeps it when only `selected` or `every` does.
     """
 
     ros_type: str
     selected: bool = False  # True for a page's selected topic, False for a topic only in a canvas window
-    latched: bool = False  # True for an action's status topic: the tap is reliable and gets the writer's stored array
+    # True for an action's status topic and a TF topic whose writers keep their samples: the tap is reliable and gets
+    # each writer's stored sample
+    latched: bool = False
+    every: bool = False  # True for a TF topic: `take_every` hands each sample the tap takes
+
+
+@dataclass(frozen=True)
+class TapSample:
+    """One sample an `every` tap took: its bytes, its writer's send time, roslurk's take time and its writer."""
+
+    data: bytes  # CDR with its 4-byte encapsulation header
+    sent: float | None  # the writer's clock at the write, s since 1970; None when the transport gives none
+    seen: float  # roslurk's clock when the tap took it, s since 1970
+    writer: str | None  # the endpoint id of its writer, as the snapshot spells it; None when unknown
+
+
+@dataclass(frozen=True)
+class Every:
+    """The samples one `every` tap took since the last take, in take order, and how many it dropped meanwhile."""
+
+    samples: tuple[TapSample, ...] = ()
+    dropped: int = 0  # samples that left the buffer, oldest first, because it held `EVERY_MAX`
+
+
+class EveryBuffer:
+    """Keep an `every` tap's samples until the next take; past `limit` samples the oldest goes and counts as dropped."""
+
+    def __init__(self, limit: int = EVERY_MAX):
+        self._samples: deque[TapSample] = deque(maxlen=limit)
+        self._dropped = 0
+
+    def add(self, sample: TapSample) -> None:
+        if len(self._samples) == self._samples.maxlen:
+            self._dropped += 1
+        self._samples.append(sample)
+
+    def take(self) -> Every:
+        """Return the kept samples and the dropped count, and start again from empty."""
+        every = Every(tuple(self._samples), self._dropped)
+        self._samples.clear()
+        self._dropped = 0
+        return every
 
 
 @dataclass(frozen=True)
@@ -77,11 +122,16 @@ class TapReport:
 
 
 class TopicTaps(Protocol):
-    """An observer that also reads the messages of the topics a caller names, best effort."""
+    """An observer that also reads the messages of the topics a caller names, best effort.
+
+    `take_every` returns and clears the samples of each open `every` tap, by ROS topic.
+    """
 
     def set_taps(self, wanted: Mapping[str, TapSpec]) -> None: ...  # ROS topic -> its spec, the whole set each time
 
     def tap_report(self) -> TapReport: ...
+
+    def take_every(self) -> dict[str, Every]: ...
 
 
 class ServiceCalls(Protocol):

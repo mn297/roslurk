@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from roslurk.messages import Budget, RateState, Use
 from roslurk.model import Endpoint, Snapshot, Topic
 from roslurk.observer import LARGE_TYPES, TapReport, TapSpec
+from roslurk.tf import TF_TYPE
 
 LARGE_MEAN_BYTES = 64 * 1024  # a window topic whose samples average more is counted only on a click
 NEW_TAPS_PER_ROUND = 50  # a jump to a window of 1000 topics opens them over 20 rounds, so the caps catch up
@@ -41,10 +42,22 @@ def tap_topics(snapshot: Snapshot) -> tuple[Topic, ...]:
 
 @dataclass(frozen=True)
 class Request:
-    """What one open page asks for: its selected topic and the topics in its canvas window."""
+    """What one open page asks for: its selected topic, the topics in its canvas window, and its TF tab's topics."""
 
     selected: str | None = None
     window: tuple[str, ...] = ()
+    tf: bool = False  # its TF tab is shown, so it asks for every TF topic
+
+
+def is_tf_topic(topic: Topic) -> bool:
+    """Tell whether a topic carries `tf2_msgs/msg/TFMessage`."""
+    return TF_TYPE in topic.types
+
+
+def tf_latched(topic: Topic) -> bool:
+    """Tell whether a TF topic's tap is latched: every publisher is reliable and one is transient local."""
+    return (all(p.reliability == "reliable" for p in topic.publishers)
+            and any(p.durability == "transient_local" for p in topic.publishers))
 
 
 @dataclass(frozen=True)
@@ -77,7 +90,9 @@ def admit(
 ) -> Admission:
     """Choose the taps for every page's requests, pages in connection order, inside the caps of `budget`.
 
-    A window topic that has no rate yet counts as 0 until its tap measures one. A topic left out
+    Each selected topic comes first, then, when a page shows its TF tab, every TF topic, then the window topics. A TF
+    topic is tapped outside the caps, as a selected one is, with `every` on. A window topic that has no rate yet counts
+    as 0 until its tap measures one. A topic left out
     as `large` or `over_budget` stays out while any page asks for it, so its tap does not open
     and close every second. Asked topics take reader slots first; a tap no page asks for keeps
     its slot for 5 s after its last ask, while slots are left.
@@ -86,6 +101,10 @@ def admit(
     candidates: dict[str, bool] = {}  # name -> selected, at its first place
     for name in selected:
         candidates.setdefault(name, True)
+    tf = {t.name for t in topics if is_tf_topic(t)} if any(r.tf for r in requests) else set()
+    for topic in topics:
+        if topic.name in tf:
+            candidates.setdefault(topic.name, False)
     for request in requests:
         for name in request.window:
             candidates.setdefault(name, False)
@@ -119,6 +138,11 @@ def admit(
             states[name] = "no_writer"
             continue
         ros_type = topic.types[0]
+        if name in tf:
+            spec = TapSpec(TF_TYPE, selected=is_selected, latched=tf_latched(topic), every=True)
+            if not take(name, spec):
+                states[name] = marks[name] = "over_budget"
+            continue
         if is_selected:
             if not take(name, TapSpec(ros_type, selected=True, latched=is_status_topic(name))):
                 states[name] = marks[name] = "over_budget"

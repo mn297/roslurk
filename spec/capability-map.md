@@ -38,8 +38,8 @@ indexes the specs, one per module. Build order: [../tasks/plan.md](../tasks/plan
 
 | Module | Responsibility | Code | Depends on | Spec |
 |---|---|---|---|---|
-| `snapshot` | Model, assembly, wire schema and messages, changes, scenarios, fixtures | `names.py`, `model.py`, `assemble.py`, `feed.py`, `scenario.py`, `messages.py`, `changes.py`, `tests/fixtures/`, `tools/write_fixtures.py` | none | [SPEC-snapshot.md](SPEC-snapshot.md) |
-| `observer` | Reads a DDS domain, a Zenoh domain through a router, or a scenario; taps topics; reads local programs from `/proc` | `observer.py`, `dds_observer.py`, `dds_readers.py`, `dds_taps.py`, `dds_config.py`, `xtypes_msg.py`, `zenoh_observer.py`, `fake_observer.py`, `sources.py`, `rates.py`, `programs.py` | `snapshot` | [SPEC-observer.md](SPEC-observer.md) |
+| `snapshot` | Model, assembly, wire schema and messages, changes, scenarios, fixtures | `names.py`, `model.py`, `assemble.py`, `feed.py`, `scenario.py`, `messages.py`, `changes.py`, `tf.py`, `tests/fixtures/`, `tools/write_fixtures.py`, `tools/tf_scenario.py`, `tools/tf_cost.py` | none | [SPEC-snapshot.md](SPEC-snapshot.md) |
+| `observer` | Reads a DDS domain, a Zenoh domain through a router, or a scenario; taps topics; reads local programs from `/proc` | `observer.py`, `dds_observer.py`, `dds_readers.py`, `dds_taps.py`, `dds_config.py`, `xtypes_msg.py`, `zenoh_observer.py`, `xxh3.py`, `fake_observer.py`, `sources.py`, `rates.py`, `programs.py` | `snapshot` | [SPEC-observer.md](SPEC-observer.md) |
 | `scan` | Finds DDS and Zenoh systems in reach and names each by an address; names unread local domains and Discovery Servers | `scan.py`, `address.py`, `spdp.py`, `host.py` | `snapshot`, `observer` | [SPEC-scan.md](SPEC-scan.md) |
 | `web` | HTTP and WebSocket server, one hub per address; the page: layout, panel, rates, systems list, timeline | `server.py`, `budget.py`, `definitions.py`, `stale.py`, `web/` | `snapshot`, `observer`, `address` | [SPEC-web.md](SPEC-web.md) |
 | `doctor` | Wiring faults in one snapshot: QoS mismatch, two types, duplicate names, unclaimed endpoints, near names, dead ends | `doctor.py` | `snapshot`; `query.py`, `labels.py` | [SPEC-doctor.md](SPEC-doctor.md) |
@@ -47,8 +47,8 @@ indexes the specs, one per module. Build order: [../tasks/plan.md](../tasks/plan
 
 Build order: `snapshot` → `observer` → `scan`, `doctor` → `web` → `cli`. `doctor.py` uses two pure functions of
 `query.py` and the label rules of `labels.py`, and `changes.py` the same two functions. Both files import `model`
-only, so `web` loads no other `cli` code. `messages.py` writes every JSON document, so it reads `address.py`, `query.py`, `doctor.py`, `changes.py` and
-`trace.py`, never `text.py`.
+only, so `web` loads no other `cli` code. `messages.py` writes every JSON document, so it reads `address.py`, `query.py`, `doctor.py`, `changes.py`,
+`trace.py` and `tf.py`, never `text.py`. `tf.py` reads `doctor.py` for `Finding` and `rates.py` for `RateCounter`.
 
 Lazy imports: `cli` imports `server.py` only inside `serve` (others need no `aiohttp`). Only `sources.py` imports
 `dds_observer.py`, inside the call that opens an observer (a file needs no `cyclonedds`). Only `sources.py` and

@@ -20,6 +20,7 @@ import { SampleStore } from './samples'
 import type { Settings } from './settings'
 import type { RoslurkHook } from './testHook'
 import { lostText } from './timeline'
+import { TfStore } from './tfStore'
 import { TimelineStore } from './timelineStore'
 import { visibleTopics } from './watch'
 import { callText, isDoctor, isSnapshot, type DoctorMessage, type Refused, type Snapshot } from './wire'
@@ -47,6 +48,7 @@ export class GraphSession extends Emitter {
   readonly doctor = new DoctorStore(this.rates)
   readonly timeline = new TimelineStore()
   readonly calls = new CallStore()
+  readonly tf = new TfStore()
   private current: SessionView = { state: 'connecting', snapshot: null, refused: null }
   private connection: Connection | null = null
   private readonly requests: PageRequests
@@ -57,6 +59,7 @@ export class GraphSession extends Emitter {
   private pastRequest = 0 // counts the past views asked for, so an answer to an older one is dropped
   private asked: string | null = null // the topic the page asks to tap, kept through a past view
   private liveDoctor: DoctorMessage | null = null // the newest doctor message, shown again on the return to live
+  private tfOpen = false // the page shows its TF tab
 
   constructor(private readonly url: string, private readonly options: SessionOptions = {}) {
     super()
@@ -112,6 +115,11 @@ export class GraphSession extends Emitter {
         onChanges: (message) => this.timeline.addChanges(message),
         onStale: (message) => this.timeline.setStale(message),
         onRecording: (message) => this.timeline.setRecording(message),
+        onTf: (message) => {
+          if (!this.tfOpen) return
+          this.tf.set(message, this.current.snapshot)
+          this.doctor.setTf(message.findings)
+        },
         onOpen: () => {
           this.timeline.opened()
           this.requests.resend() // a reconnect restores what the page asks for
@@ -185,6 +193,16 @@ export class GraphSession extends Emitter {
     this.asked = topic
     this.samples.keep(this.timeline.past() === null ? topic : null)
     this.requests.ask(topic)
+  }
+
+  /** Say whether the page shows its TF tab: serve taps the TF topics and sends `tf` while it does; closing forgets the last and its findings. */
+  setTfView(open: boolean) {
+    this.tfOpen = open
+    if (!open) {
+      this.tf.set(null)
+      this.doctor.setTf([])
+    }
+    this.requests.tfView(open)
   }
 
   /** Ask the server for the definitions of the parts of a service or action type. */

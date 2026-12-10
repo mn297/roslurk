@@ -369,11 +369,11 @@ const topicEntry = (view: CardView, id: string) => {
   return found
 }
 
-test('W220 the topic list holds one entry per visible topic and action, whatever the fold and the row settings', () => {
+test('W220 the topic list holds one entry per topic and action with an end, whatever the fold and the row settings', () => {
   const view = build()
   expect(topicIds(view)).toEqual([
     'link:topic:/cmd', 'link:topic:/ctrl/manager/activity', ...STATS.map((name) => `link:topic:${name}`),
-    'link:topic:/joint_states', 'link:topic:/lowstate', 'link:action:/move',
+    'link:topic:/joint_states', 'link:topic:/lowstate', 'link:action:/move', 'link:topic:/parameter_events',
   ])
   expect(topicEntry(view, 'link:topic:/joint_states')).toEqual({
     id: 'link:topic:/joint_states', kind: 'topic', name: '/joint_states', types: ['sensor_msgs/msg/JointState'],
@@ -389,7 +389,7 @@ test('W220 the topic list holds one entry per visible topic and action, whatever
   })
 
   expect(topicEntry(build({ infra: true }), 'link:topic:/parameter_events')).toMatchObject({ state: 'bus' })
-  expect(topicIds(build({ actions: false }))).not.toContain('link:action:/move')
+  expect(topicIds(build({ actions: false }))).toContain('link:action:/move') // R1241: the hide settings leave the table whole
   const rowLook = { loose: 'hide', quiet: 'hide', clip: 0, relNames: false, showType: false, showQos: false } as const
   expect(build(rowLook).topics).toEqual(view.topics)
 
@@ -404,7 +404,7 @@ test('W224 a setting outside VIEW_FIELDS leaves the view and the legend equal, s
   const others = fields.filter((field) => !(VIEW_FIELDS as readonly string[]).includes(field))
   expect(others).toEqual([
     'linked', 'lineShape', 'layout', 'theme', 'font', 'focus', 'legend', 'hover', 'selectColour', 'search', 'table', 'tableState', 'tableType', 'tableWriters',
-    'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir', 'minimap', 'minimapCorner', 'minimapSize', 'panel', 'panelWidth',
+    'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir', 'bottomTab', 'tfMode', 'minimap', 'minimapCorner', 'minimapSize', 'panel', 'panelWidth',
     'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'panelCall', 'msgView', 'arrayCap', 'panelLit', 'slowAfter',
     'doctorMarks', 'doctorList', 'doctorBar', 'doctorMin', 'timeline', 'timelineSide', 'pastTint', 'pastNext', 'staleMarks',
   ])
@@ -448,10 +448,12 @@ function withServices(): Snapshot {
   return copy
 }
 
-test('W1152 with services on, a service is a dotted link from its client to its server; off, the view is as before', () => {
+test('W1152 with services on, a service is a dotted link from its client to its server; off, the canvas is as before', () => {
   const snapshot = withServices()
-  expect(build({}, snapshot)).toEqual(build())
-  expect(DEFAULTS.services).toBe(false)
+  const { topics: _withTopics, ...off } = build({ services: false }, snapshot)
+  const { topics: _plainTopics, ...plain } = build({ services: false })
+  expect(off).toEqual(plain)
+  expect(DEFAULTS.services).toBe(true)
   expect(VIEW_FIELDS).toContain('services')
 
   const view = build({ services: true }, snapshot)
@@ -469,12 +471,32 @@ test('W1152 with services on, a service is a dotted link from its client to its 
     'line:service:/plan:node:/viz>node:/ctrl/manager', 'service', 'node:/viz', 'node:/ctrl/manager'])
   expect([isDotted(line), isDashed(line)]).toEqual([true, false])
   expect(linesOf(view, '/move').map((l) => [isDotted(l), isDashed(l)])).toEqual([[false, true]])
+  // The table lists the parameter service too, though the canvas hides it (R1241).
   expect(view.topics.filter((t) => t.kind === 'service').map((t) => [t.id, t.state, t.types])).toEqual([
+    ['link:service:/ctrl/manager/get_parameters', 'bus', ['rcl_interfaces/srv/GetParameters']],
     ['link:service:/plan', 'linked', ['nav_msgs/srv/GetPlan']], ['link:service:/reset', 'loose', ['std_srvs/srv/Trigger']]])
   const marks = legendEntries(view, settingsWith({ services: true })).map((entry) => entry.mark)
   expect(marks).toContain('SRV')
   expect(marks).toContain('dotted')
-  expect(legendEntries(build(), DEFAULTS).map((entry) => entry.mark)).not.toContain('dotted')
+  expect(legendEntries(build({ services: false }), settingsWith({ services: false })).map((entry) => entry.mark)).not.toContain('dotted')
+})
+
+test('W1241 the topic list holds every topic, action and service, whatever services, actions and infra hide; its ends are drawn cards only', () => {
+  const snapshot = withServices()
+  // A ros2 CLI node behind a hidden segment calls /plan: the canvas draws no card for it while infra is off.
+  snapshot.nodes.push({ id: '/_ros2cli_9', namespace: '/', name: '_ros2cli_9', participants: ['P2'] })
+  snapshot.services.find((service) => service.name === '/plan')!.clients.push('/_ros2cli_9')
+  const order = new OrderRegistry()
+  const hidden = build({ services: false, actions: false, infra: false }, snapshot, { order })
+  expect(topicIds(hidden)).toEqual(topicIds(build({ services: true, actions: true, infra: true }, snapshot)))
+  expect(hidden.lines.filter((line) => line.kind === 'service' || line.kind === 'action')).toEqual([])
+  expect(topicEntry(hidden, 'link:service:/plan')).toMatchObject({
+    writers: ['viz', '_ros2cli_9'], readers: ['ctrl/manager'], ends: ['node:/ctrl/manager', 'node:/viz'],
+  })
+  expect(topicEntry(hidden, 'link:topic:/parameter_events').ends).toEqual(['node:/ctrl/broadcaster', 'node:/ctrl/manager', 'node:/viz'])
+  // The table ranked no card the canvas does not draw: the hidden card's first rank comes after a new probe's.
+  const next = order.rank('probe')
+  expect(order.rank('node:/_ros2cli_9')).toBe(next + 1)
 })
 
 test('W1152 a click on a service line, row or table entry opens the service: types, servers and clients', () => {

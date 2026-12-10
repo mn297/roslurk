@@ -138,7 +138,7 @@ def test_f409_start_and_refused_messages():
 # the lines of a recording.
 WRITTEN = {
     "snapshot", "rates", "definitions", "sample", "reply", "start", "refused", "summary", "selection", "scan", "graph",
-    "paths", "changes", "doctor", "history", "stale", "recording", "frame", "scan_failed",
+    "paths", "changes", "doctor", "history", "stale", "recording", "frame", "scan_failed", "tf",
 }
 
 
@@ -150,7 +150,7 @@ def test_f801_one_version_per_message_type(small):
 
     assert set(SCHEMAS) == WRITTEN and {kind: n for kind, n in SCHEMAS.items() if n != 1} == {
         "snapshot": 2, "definitions": 2, "scan": 2, "sample": 2}
-    assert set(READS) == {"snapshot", "inspect", "watch", "define", "call", "frame", "recording"}
+    assert set(READS) == {"snapshot", "inspect", "watch", "define", "call", "frame", "recording", "tf_view"}
     assert {kind: versions for kind, versions in READS.items() if versions != frozenset({1})} == {
         "snapshot": frozenset({1, 2})}
     assert json.loads(message("doctor"))["schema"] == SCHEMAS["doctor"]
@@ -218,3 +218,65 @@ def test_f1204_a_sample_header_carries_the_send_time_and_the_take_time_to_the_mi
     assert (parsed["schema"], parsed["sent"], parsed["seen"]) == (2, 1796502842.258204, 1796502850.5)
     unknown = json.loads(sample_frame(SampleHeader("/s", "t/msg/T", None, 1, 0, None, 3.0), b"")[4:])
     assert (unknown["sent"], unknown["seen"]) == (None, 3.0)
+
+
+TF_EXAMPLE = (
+    '{"type":"tf","schema":1,"at":1765263372.1,"state":"counting","topics":[{"name":"/tf","tree":"/","state":"counting",'
+    '"latched":false}],"trees":[{"name":"/","roots":["odom"],"transforms":[{"parent":"odom","child":"base_footprint",'
+    '"topic":"/tf","static":false,"stamp":1765263372.08,"seen":1765263372.09,"sent":1765263372.081,"age":0.01,'
+    '"delay":0.001,"xyz":[1.2,0.4,0.0],"q":[0.0,0.0,0.382683,0.92388],"writers":[{"endpoint":'
+    '"010f0000000000040000000000000103","hz":50.0,"last":1765263372.09}]}]}],"findings":[],"undecoded":0,"refused":0,'
+    '"dropped":0}'
+)
+
+
+def test_f1247_tf_json_writes_the_example_and_the_delay_and_rate_rules():
+    from roslurk.messages import TfTopic, tf_json
+    from roslurk.observer import TapSample
+    from roslurk.tf import FrameTree, tf_findings
+    from tests.test_tf import cdr
+
+    ekf = "010f0000000000040000000000000103"
+    odom = ("odom", "base_footprint", 1765263372.08, (1.2, 0.4, 0.0), (0.0, 0.0, 0.382683, 0.92388))
+    tree = FrameTree()
+    tree.fold("/tf", TapSample(cdr([odom]), 1765263372.061, 1765263372.07, ekf), [ekf])
+    tree.fold("/tf", TapSample(cdr([odom]), 1765263372.081, 1765263372.09, ekf), [ekf])
+    topics = (TfTopic("/tf", "/", "counting", False),)
+    now = 1765263372.1
+    assert tf_json(tree, now, topics, [], "waiting") == TF_EXAMPLE
+    assert tf_findings(tree, now) == ()
+
+    # A static transform and one with no send time have no delay; a writer under two samples has no rate.
+    laser = ("base_link", "laser", 1765263370.0, (0.1, 0.0, 0.2), (0.0, 0.0, 0.0, 1.0))
+    tree.fold("/tf_static", TapSample(cdr([laser]), 1765263370.5, 1765263371.0, ekf), [ekf])
+    tree.fold("/tf", TapSample(cdr([("odom", "x", 1.0, (0, 0, 0), (0, 0, 0, 1))]), None, 1765263372.0, None), [])
+    message = json.loads(tf_json(tree, now, topics, [], "waiting"))
+    by_child = {t["child"]: t for t in message["trees"][0]["transforms"]}
+    assert [t["child"] for t in message["trees"][0]["transforms"]] == ["laser", "base_footprint", "x"]
+    assert by_child["laser"]["delay"] is None and by_child["laser"]["static"] is True
+    assert by_child["x"]["delay"] is None and by_child["x"]["sent"] is None
+    assert by_child["laser"]["writers"] == [{"endpoint": ekf, "hz": None, "last": 1765263371.0}]
+    assert by_child["x"]["writers"] == [{"endpoint": None, "hz": None, "last": 1765263372.0}]
+    assert message["trees"][0]["roots"] == ["odom", "base_link"]
+
+    # Before a sample: the state the server gives, `no_topic` with no TF topic; a finding as the doctor writes one.
+    empty = FrameTree()
+    assert json.loads(tf_json(empty, now, topics, [], "waiting"))["state"] == "waiting"
+    assert json.loads(tf_json(empty, now, (), [], "waiting"))["state"] == "no_topic"
+    assert json.loads(tf_json(empty, now, topics, [], "off"))["state"] == "off"
+    assert json.loads(tf_json(empty, now, (), [], "replay"))["state"] == "replay"
+    stale = [(f, "no sample for 9.0 s") for f in tf_findings(tree, now + 9) if f.check == "tf-stale"]
+    (finding,) = json.loads(tf_json(tree, now + 9, topics, stale, "waiting"))["findings"]
+    assert finding == {"check": "tf-stale", "severity": "warning", "subject": "odom → base_footprint", "related": [],
+                       "writers": [ekf], "readers": [], "participants": [], "detail": "no sample for 9.0 s"}
+
+
+def test_f1248_read_a_tf_view():
+    from roslurk.messages import TfView
+
+    assert read_page_message('{"type":"tf_view","schema":1,"open":true}') == TfView(True)
+    assert read_page_message('{"type":"tf_view","schema":1,"open":false}') == TfView(False)
+    for value in ("1", '"true"', "null"):
+        assert read_page_message(f'{{"type":"tf_view","schema":1,"open":{value}}}') is None
+    assert read_page_message('{"type":"tf_view","schema":1}') is None
+    assert read_page_message('{"type":"tf_view","schema":2,"open":true}') is None

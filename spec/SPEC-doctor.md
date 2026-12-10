@@ -174,7 +174,8 @@ findings), and:
 - The checks that run are `DEFAULT_CHECKS`, plus each `--check`, minus each `--skip`.
 - Before observing, an unknown name in `--check` or `--skip` ends with `roslurk: unknown check 'NAME'; checks are
   reliability, durability, types, duplicate, no-server, unclaimed, near-name, dead-end` and exit 2; the name `silent` ends with
-  `roslurk: the silent check runs only in the page of roslurk serve` and exit 2 (ADR-075).
+  `roslurk: the silent check runs only in the page of roslurk serve` and exit 2 (ADR-075); a `tf-` check name
+  ends with `roslurk: the tf checks run only in the TF tab of roslurk serve` and exit 2 (R1255).
 - A source option, `--json` or `--all` may come before or after the command name. Errors go to standard error.
 
 Exit codes (ADR-072, amending ADR-028 here): 0 clean, 1 a listed finding at or above `--fail-on` (hidden and ignored
@@ -186,11 +187,35 @@ rmw_zenoh matches any publisher with any subscription (its design document; S112
 on a Zenoh snapshot the two QoS checks find nothing, but the check list, counts and JSON keep their names. `doctor
 --from FILE` reads the transport from the file.
 
+### TF checks (R1251 to R1255, ADR-163)
+
+Four checks read the frame tree of `serve` (R1248 of [SPEC-snapshot.md](SPEC-snapshot.md)), not the snapshot, so they
+run only while a page shows its TF tab. `tf.py` writes them as `Finding`s (`tf_findings(tree, now)`), each time it
+writes a `tf` message, and the page lists them with the others (R1262 of [SPEC-web.md](SPEC-web.md)). They are not in
+`ALL`; `CheckName` holds their names. `roslurk doctor` runs none (R1255).
+
+A transform is *live* when it is static, or when one of its samples came in the last `TF_WINDOW` = 5 s. A writer
+counts when its samples carry an endpoint id (R1243 of [SPEC-observer.md](SPEC-observer.md)); a sample with no writer
+counts for no one. The subject of a transform is `PARENT → CHILD`, and of a frame its name, each prefixed with `TREE: `
+when the tree is not `/`. A detail names nodes and frames sorted by name; the former rate of `tf-stale` is the count
+of the transform's last gaps over their sum, one decimal under 10 Hz, a whole number above.
+
+| Check | Severity | Finds | Subject | `writers`, `related` | Detail |
+|---|---|---|---|---|---|
+| `tf-two-writers` (R1251) | error | A live transform with two or more writers that sent it within `TF_WINDOW` (static writers always count) | the transform | its writers; none | `written by /ekf_filter_node and /diff_drive_controller` |
+| `tf-two-parents` (R1252) | error | A frame that is the child of two or more live transforms with different parents | the child frame | the writers of those transforms; the parents | `child of odom and map` |
+| `tf-roots` (R1253) | warning | A tree with more than one root: one finding per root except the first in `roots` order | the root frame | none; the first root | `no transform joins its 3 frames to map` |
+| `tf-stale` (R1254) | warning | A dynamic transform with two samples or more and none for over `max(1 s, 5 × the median gap)` of its last 20 gaps | the transform | its writers; none | `no sample for 12.4 s, after 50 Hz` |
+
+`subject_kind` of the four is `transform` (R1262 of [SPEC-web.md](SPEC-web.md)). Under sim time `tf-stale` still holds,
+since it counts on roslurk's clock (`seen`); a paused simulation makes every dynamic transform stale.
+
 ### Import boundaries
 
 | Module | May import from roslurk |
 |---|---|
 | `doctor.py` | `model`, `query`, `labels`; `messages` for `CheckName` only, under `TYPE_CHECKING` |
+| `tf.py` | `doctor` (for `Finding`), `rates` (for `RateCounter`); `observer` for `TapSample` only, under `TYPE_CHECKING` |
 | `text.py`, `messages.py` | add `doctor` |
 | `server.py` | adds `doctor`, `messages`, and `query` for `index`; never `text` |
 
@@ -242,6 +267,11 @@ the layout in `text.py`, the JSON in `messages.py`.
 | R515 | **Empty graph.** No participant and no node: R123's line of [SPEC-cli.md](SPEC-cli.md) on standard error and exit 2; with `--json` the message with no finding first | F515 |
 | R516 | **README.** Shows `roslurk doctor --fail-on error`, each check name, `--skip`, `--ignore`, and what exit 1 means for `doctor` | F516, F150 |
 | R517 | **Field document.** This page names every field of `Finding` and `Report` in backticks, as F22 does for the snapshot | F517 |
+| R1251 | **Two writers.** A live transform sent by two writers within 5 s gives one `tf-two-writers` error naming both; a writer silent for 5 s no longer counts | F1249 |
+| R1252 | **Two parents.** A frame that is the child of two live transforms with different parents gives one `tf-two-parents` error | F1250 |
+| R1253 | **Roots.** A tree with N roots gives N − 1 `tf-roots` warnings, none for the first root | F1251 |
+| R1254 | **Stale.** A dynamic transform with no sample for over `max(1 s, 5 × median gap)` gives one `tf-stale` warning with its age and former rate; a static one never does | F1252 |
+| R1255 | **Not in the command.** `roslurk doctor --check tf-stale` (or any `tf-` name in `--check` or `--skip`) prints the line of Design and returns 2 before observing | F1253 |
 | R1120 | **Quiet QoS checks on Zenoh.** If `source.transport` is `"zenoh"`, `check_reliability` and `check_durability` return nothing; every other check runs as on DDS. Example: best_effort publisher and reliable subscriber on `/doctor_rel` give no error on `zenoh:71` | F1120, S1120 |
 
 ## Out of Scope

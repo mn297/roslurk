@@ -1,7 +1,8 @@
 """Read the messages of the topics a caller names, one reader each, on the observer's own participant.
 
 A reader is best effort and volatile, except a latched one, which is reliable and transient local so that it gets the
-sample its writer keeps.
+sample its writer keeps. An `every` tap also keeps each sample with the endpoint id of its writer, until
+`take_every`.
 
 A tap keeps each message's received bytes, so it needs no message definition. Its reader type declares no field, so
 Cyclone's layout check passes a message of any type, and its reader announces no type, so it matches a writer by
@@ -23,7 +24,9 @@ from cyclonedds.topic import Topic
 
 from roslurk.dds_readers import name_matched_reader
 from roslurk.names import dds_topic, dds_type
-from roslurk.observer import LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, TapReport, TapSpec, TapState
+from roslurk.observer import (
+    LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, Every, EveryBuffer, TapReport, TapSample, TapSpec, TapState,
+)
 from roslurk.rates import RateCounter
 from roslurk.xtypes_msg import msg_texts
 
@@ -118,6 +121,28 @@ def tap_qos(spec: TapSpec, depth: int) -> Qos:
     return Qos(Policy.Reliability.BestEffort, Policy.Durability.Volatile, Policy.History.KeepLast(depth))
 
 
+class WriterIds:
+    """Name the writer of each sample a reader takes by its publication handle, as the snapshot spells its endpoint id.
+
+    One handle is looked up once, with the reader's `get_matched_publication_data`, whose `key` is the writer's GUID.
+    A lookup that raises or finds no writer names no one, and is not tried again for that handle.
+    """
+
+    def __init__(self, reader):
+        self._reader = reader
+        self._ids: dict[int, str | None] = {}
+
+    def of(self, handle: int) -> str | None:
+        if handle not in self._ids:
+            try:
+                endpoint = self._reader.get_matched_publication_data(handle)
+                self._ids[handle] = None if endpoint is None else endpoint.key.bytes.hex()
+            except Exception:
+                log.debug("no writer for publication handle %d", handle, exc_info=True)
+                self._ids[handle] = None
+        return self._ids[handle]
+
+
 class _Tap:
     """One open reader on one ROS topic, with what it has read so far."""
 
@@ -132,6 +157,8 @@ class _Tap:
         self.matched = 0
         self.hashes: tuple[str, ...] = ()
         self.matched_at = float("-inf")
+        self.every: EveryBuffer | None = None  # each sample since the last take, while the spec asks for every one
+        self.writers = WriterIds(reader)
 
 
 class _DdsTaps:
@@ -200,6 +227,11 @@ class _DdsTaps:
                     newest[topic] = tap.newest
             return TapReport(now, taps, newest, dict(self._texts))
 
+    def take_every(self) -> dict[str, Every]:
+        """Return and clear the samples of each open `every` tap, in take order, by ROS topic."""
+        with self._lock:
+            return {topic: tap.every.take() for topic, tap in self._taps.items() if tap.every is not None}
+
     def _run_taps(self) -> None:
         while not self._stop.is_set():
             try:
@@ -240,14 +272,23 @@ class _DdsTaps:
             matched = None
             if at - tap.matched_at >= MATCH_SECONDS:
                 matched = _matched_writers(tap.reader)
+            every = wanted.get(topic, tap.spec).every
+            # ns on the writer's clock at the write; a stored sample keeps the time of its first write.
+            kept = [TapSample(bytes(s), s.sample_info.source_timestamp / 1e9, seen,
+                              tap.writers.of(s.sample_info.publication_handle)) for s in samples] if every else []
             with self._lock:
                 for sample in samples:
                     tap.received += 1
                     tap.counter.add(at, len(sample))
                 if samples:
-                    # ns on the writer's clock at the write; a stored sample keeps the time of its first write.
                     sent = samples[-1].sample_info.source_timestamp / 1e9
                     tap.newest = (tap.received, bytes(samples[-1]), sent, seen)
+                if every and tap.every is None:
+                    tap.every = EveryBuffer()
+                elif not every:
+                    tap.every = None
+                for sample in kept:
+                    tap.every.add(sample)
                 if matched is not None:
                     tap.matched, tap.hashes = matched
                     tap.matched_at = at

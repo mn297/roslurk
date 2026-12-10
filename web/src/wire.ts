@@ -13,6 +13,7 @@ export const CHECKS = ['reliability', 'durability', 'types', 'duplicate', 'no-se
 /** Name the last part of each service every node serves, which the infrastructure rule hides. */
 export const PARAMETER_SERVICES: ReadonlySet<string> = new Set(['describe_parameters', 'get_parameter_types', 'get_parameters', 'list_parameters', 'set_parameters', 'set_parameters_atomically', 'get_type_description']) // copies query.PARAMETER_SERVICES
 /** Name the five ROS plumbing topics that the infrastructure rule hides. */
+export const TF_TYPE = 'tf2_msgs/msg/TFMessage' // copies tf.TF_TYPE: the type of a TF topic
 export const INFRA_TOPICS: ReadonlySet<string> = new Set(['/rosout', '/parameter_events', '/clock', '/tf', '/tf_static']) // copies query.INFRA_TOPICS
 /** s with no message after which serve reports a tapped topic `silent`. */
 export const QUIET_SECONDS = 5 // s; copies budget.QUIET_SECONDS
@@ -23,7 +24,7 @@ export const CALL_MAX = 65536 // bytes; copies messages.CALL_MAX
 /** The DDS domains a scan listens on: 0 to the highest domain whose ports fit below 65536. */
 export const DOMAIN_COUNT = 233 // domains; copies address.MAX_DOMAIN + 1
 /** List the versions the page reads of each message type the server sends; each list holds the one Python writes. */
-export const READS = { snapshot: [1, 2], rates: [1], definitions: [1, 2], sample: [1, 2], reply: [1], doctor: [1], start: [1], scan: [1, 2], scan_failed: [1], refused: [1], history: [1], changes: [1], stale: [1], recording: [1] } as const // copies messages.SCHEMAS
+export const READS = { snapshot: [1, 2], rates: [1], definitions: [1, 2], sample: [1, 2], reply: [1], doctor: [1], start: [1], scan: [1, 2], scan_failed: [1], refused: [1], history: [1], changes: [1], stale: [1], recording: [1], tf: [1] } as const // copies messages.SCHEMAS
 
 /** Tell whether the page reads this version of a message type. */
 export const reads = (type: keyof typeof READS, schema: unknown) => (READS[type] as readonly unknown[]).includes(schema)
@@ -145,6 +146,9 @@ export type ReplyHeader = {
 }
 /** The answer to one service call: its header and the response as CDR bytes, a view on the received frame. */
 export type Reply = { header: ReplyHeader; bytes: Uint8Array }
+
+/** Write the `tf_view` message: whether the page shows its TF tab. */
+export const tfViewText = (open: boolean) => JSON.stringify({ type: 'tf_view', schema: 1, open })
 
 /** Write the `inspect` message, keys in the wire schema's order. */
 export const inspectText = (topic: string | null) => JSON.stringify({ type: 'inspect', schema: 1, topic })
@@ -406,4 +410,61 @@ export function isStale(value: unknown): value is StaleMessage {
   return isObject(value) && value.type === 'stale' && reads('stale', value.schema) && isTexts(value.participants) &&
     Array.isArray(value.notes) && value.notes.every((note) => isObject(note) && isCount(note.time) && isText(note.participant) &&
       isTexts(note.nodes) && isText(note.label))
+}
+
+/** One writer of one transform: its endpoint id, null when the sample named none, its rate and its newest sample. */
+export type TfWriter = { endpoint: string | null; hz: number | null; last: number }
+
+/** One transform of a frame tree, as the hub kept its newest sample. Times are s since 1970, on roslurk's clock. */
+export type TfTransform = {
+  parent: string
+  child: string
+  topic: string
+  static: boolean
+  stamp: number // the writer's `header.stamp`
+  seen: number
+  sent: number | null
+  age: number // s since `seen`
+  delay: number | null // `sent - stamp`; null for a static transform or with no `sent`
+  xyz: [number, number, number] // m
+  q: [number, number, number, number] // x, y, z, w
+  writers: TfWriter[]
+}
+
+/** One frame tree: `/`, or the tree of a namespace's TF topics. */
+export type TfTree = { name: string; roots: string[]; transforms: TfTransform[] }
+export type TfState = 'counting' | 'waiting' | 'no_topic' | 'off' | 'replay'
+export type TfTopicEntry = { name: string; tree: string; state: RateState; latched: boolean }
+
+/** What serve sends each second to a page that shows its TF tab: every transform it holds, and the TF findings. */
+export type TfMessage = {
+  type: 'tf'
+  schema: 1
+  at: number
+  state: TfState
+  topics: TfTopicEntry[]
+  trees: TfTree[]
+  findings: Finding[]
+  undecoded: number
+  refused: number
+  dropped: number
+}
+
+const isNumbers = (value: unknown, length: number) =>
+  Array.isArray(value) && value.length === length && value.every((v) => typeof v === 'number')
+const isTfWriter = (value: unknown) =>
+  isObject(value) && (value.endpoint === null || isText(value.endpoint)) && (value.hz === null || typeof value.hz === 'number') &&
+  typeof value.last === 'number'
+const isTransform = (value: unknown) =>
+  isObject(value) && isText(value.parent) && isText(value.child) && isText(value.topic) && typeof value.static === 'boolean' &&
+  typeof value.age === 'number' && (value.delay === null || typeof value.delay === 'number') && isNumbers(value.xyz, 3) &&
+  isNumbers(value.q, 4) && Array.isArray(value.writers) && value.writers.every(isTfWriter)
+const isTfTree = (value: unknown) =>
+  isObject(value) && isText(value.name) && isTexts(value.roots) && Array.isArray(value.transforms) && value.transforms.every(isTransform)
+
+/** Tell a `tf` message by its envelope, its state and the shape of each tree, transform and finding. */
+export function isTf(value: unknown): value is TfMessage {
+  return isObject(value) && value.type === 'tf' && reads('tf', value.schema) && typeof value.at === 'number' &&
+    ['counting', 'waiting', 'no_topic', 'off', 'replay'].includes(value.state as string) && Array.isArray(value.topics) &&
+    Array.isArray(value.trees) && value.trees.every(isTfTree) && Array.isArray(value.findings) && value.findings.every(isFinding)
 }

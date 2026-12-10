@@ -130,8 +130,9 @@ function RowView({ row, card, className, top, height }: { row: Row; card: string
 function CardNode({ data }: NodeProps<FlowNode>) {
   const card = data.card!
   const { density } = useContext(LookContext)
-  const { lights, doctor, timeline } = useStores()
+  const { lights, doctor, timeline, tf } = useStores()
   const classes = useSyncExternalStore(lights.subscribe, () => lights.cardClasses(card)).split('\n')
+  const pills = useSyncExternalStore(tf.subscribe, () => tf.pills(card.id)) // the TF faults that name its endpoints
   const severity = useSyncExternalStore(doctor.subscribe, () => doctor.mark(card.id)) // a duplicate marks the title
   const flag = useSyncExternalStore(timeline.subscribe, () => timeline.cardFlag(card.id))
   const stale = flag === 'stale'
@@ -143,6 +144,11 @@ function CardNode({ data }: NodeProps<FlowNode>) {
       <Ends />
       <div className="roslurk-card-head" data-doctor={severity}>
         <span className="roslurk-card-title">{card.title}</span>
+        {pills.length > 0 && (
+          <span className="roslurk-card-pills" data-testid="tf-badges">
+            {pills.map((pill) => <span key={pill} className={`roslurk-tf-pill roslurk-tf-${pill === 'stale' ? 'warning' : 'error'}`}>{pill}</span>)}
+          </span>
+        )}
         {card.counts && <span className="roslurk-muted">{card.counts}</span>}
         {/* With no process line the words sit over the head's right end, so the card keeps its size. */}
         {stale && card.sub === null && <span className="roslurk-stale-words roslurk-stale-over" data-testid="stale" title={STALE_TEXT}>{STALE_TEXT}</span>}

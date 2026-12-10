@@ -83,6 +83,8 @@ const LABELS: Record<Field, Label> = {
     },
   },
   tableDir: { text: 'Table order', values: { natural: 'As the column sorts', reverse: 'Reversed' } },
+  bottomTab: { text: 'Drawer tab', values: { topics: 'Topics', tf: 'TF' } },
+  tfMode: { text: 'TF table', values: { tree: 'Tree', writer: 'By writer' } },
   minimap: { text: 'Mini-map in a corner' },
   minimapCorner: {
     text: 'Mini-map corner',

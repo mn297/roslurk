@@ -2,7 +2,7 @@
  * What the page asks the server for: the topic it inspects, sent at once when it changes, and the topics in its
  * canvas window, sent once the window has held still for 500 ms. It also asks for the service and action types it shows.
  */
-import { WATCH_MAX, defineText, inspectText, watchText } from './wire'
+import { WATCH_MAX, defineText, inspectText, tfViewText, watchText } from './wire'
 
 /** ms the page waits after the last pan, zoom or view change before it sends `watch`. */
 export const WATCH_DELAY_MS = 500
@@ -18,6 +18,7 @@ export class PageRequests {
   private readonly defined = new Set<string>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private held = false // a past view names no topic; what the page asks meanwhile waits for the live view
+  private tf = false // the page shows its TF tab
 
   constructor(private readonly send: (text: string) => void, private readonly delayMs = WATCH_DELAY_MS) {}
 
@@ -25,6 +26,13 @@ export class PageRequests {
     if (topic === this.asked) return
     this.asked = topic
     if (!this.held) this.send(inspectText(topic))
+  }
+
+  /** Say at once whether the page shows its TF tab, so serve taps the TF topics; sent only on a change. */
+  tfView(open: boolean) {
+    if (open === this.tf) return
+    this.tf = open
+    this.send(tfViewText(open))
   }
 
   /** Ask at once for the parts of a service or action type, also in a past view: it opens no tap. */
@@ -47,6 +55,7 @@ export class PageRequests {
 
   resend() {
     for (const rosType of this.defined) this.send(defineText(rosType))
+    if (this.tf) this.send(tfViewText(true))
     if (this.held) {
       this.send(inspectText(null))
       this.send(watchText([]))

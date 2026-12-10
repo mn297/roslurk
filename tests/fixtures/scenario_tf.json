@@ -1,0 +1,486 @@
+{
+ "host": "tf-host",
+ "loop_seconds": null,
+ "frames": [
+  {
+   "at": 0,
+   "nodes": [
+    {
+     "name": "/sick_scan",
+     "pid": 1001,
+     "process": "sick_scan_xd",
+     "pubs": {
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/joint_state_broadcaster",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/joint_states": "sensor_msgs/msg/JointState"
+     },
+     "subs": {}
+    },
+    {
+     "name": "/diff_drive_controller",
+     "pid": 1002,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/odom": "nav_msgs/msg/Odometry",
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/cmd_vel": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/robot_state_publisher",
+     "pid": 1003,
+     "process": "robot_state_publisher",
+     "pubs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {
+      "/joint_states": "sensor_msgs/msg/JointState"
+     }
+    },
+    {
+     "name": "/imu_driver",
+     "pid": 1004,
+     "process": "imu_driver",
+     "pubs": {
+      "/imu/data": "sensor_msgs/msg/Imu"
+     },
+     "subs": {}
+    },
+    {
+     "name": "/ekf_filter_node",
+     "pid": 1005,
+     "process": "ekf_node",
+     "pubs": {
+      "/odometry/filtered": "nav_msgs/msg/Odometry",
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      }
+     },
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/odom": "nav_msgs/msg/Odometry",
+      "/imu/data": "sensor_msgs/msg/Imu"
+     }
+    },
+    {
+     "name": "/map_server",
+     "pid": 1006,
+     "process": "map_server",
+     "pubs": {
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/amcl",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/amcl_pose": "geometry_msgs/msg/PoseWithCovarianceStamped"
+     },
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/initialpose": "geometry_msgs/msg/PoseWithCovarianceStamped"
+     }
+    },
+    {
+     "name": "/planner_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {},
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/controller_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel_nav": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/behavior_server",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {},
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/bt_navigator",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {},
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/local_costmap/local_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {},
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/scan": {
+       "type": "sensor_msgs/msg/LaserScan",
+       "reliability": "best_effort",
+       "durability": "volatile"
+      }
+     }
+    },
+    {
+     "name": "/global_costmap/global_costmap",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {},
+     "subs": {
+      "/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/map": {
+       "type": "nav_msgs/msg/OccupancyGrid",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/velocity_smoother",
+     "pid": 1007,
+     "process": "component_container_isolated",
+     "pubs": {
+      "/cmd_vel": "geometry_msgs/msg/Twist"
+     },
+     "subs": {
+      "/cmd_vel_nav": "geometry_msgs/msg/Twist"
+     }
+    },
+    {
+     "name": "/cell/joint_state_broadcaster",
+     "pid": 2001,
+     "process": "ros2_control_node",
+     "pubs": {
+      "/cell/joint_states": "sensor_msgs/msg/JointState"
+     },
+     "subs": {}
+    },
+    {
+     "name": "/cell/robot_state_publisher",
+     "pid": 2002,
+     "process": "robot_state_publisher",
+     "pubs": {
+      "/cell/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {
+      "/cell/joint_states": "sensor_msgs/msg/JointState"
+     }
+    },
+    {
+     "name": "/cell/camera/camera",
+     "pid": 2003,
+     "process": "realsense2_camera_node",
+     "pubs": {
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/cell/static_transform_publisher_7c1e",
+     "pid": 2004,
+     "process": "static_transform_publisher",
+     "pubs": {
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     },
+     "subs": {}
+    },
+    {
+     "name": "/cell/move_group",
+     "pid": 2005,
+     "process": "move_group",
+     "pubs": {},
+     "subs": {
+      "/cell/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      },
+      "/cell/joint_states": "sensor_msgs/msg/JointState"
+     }
+    },
+    {
+     "name": "/cell/object_detector",
+     "pid": 2006,
+     "process": "object_detector",
+     "pubs": {},
+     "subs": {
+      "/cell/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/cell/pick_place_task",
+     "pid": 2007,
+     "process": "pick_place_task",
+     "pubs": {},
+     "subs": {
+      "/cell/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    },
+    {
+     "name": "/cell/gripper_controller",
+     "pid": 2001,
+     "process": "ros2_control_node",
+     "pubs": {},
+     "subs": {
+      "/cell/tf": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "volatile"
+      },
+      "/cell/tf_static": {
+       "type": "tf2_msgs/msg/TFMessage",
+       "reliability": "reliable",
+       "durability": "transient_local"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "taps": {
+  "/tf": {
+   "hz": 150,
+   "files": [
+    "tf/amr_rsp.cdr",
+    "tf/amr_drive.cdr",
+    "tf/amr_ekf.cdr",
+    "tf/amr_rsp.cdr",
+    "tf/amr_drive.cdr",
+    "tf/amr_amcl.cdr",
+    "tf/amr_rsp.cdr",
+    "tf/amr_drive.cdr",
+    "tf/amr_ekf.cdr",
+    "tf/amr_rsp.cdr",
+    "tf/amr_drive.cdr",
+    "tf/amr_amcl.cdr",
+    "tf/amr_rsp.cdr",
+    "tf/amr_drive.cdr",
+    "tf/amr_ekf.cdr"
+   ],
+   "writers": [
+    "/robot_state_publisher",
+    "/diff_drive_controller",
+    "/ekf_filter_node",
+    "/robot_state_publisher",
+    "/diff_drive_controller",
+    "/amcl",
+    "/robot_state_publisher",
+    "/diff_drive_controller",
+    "/ekf_filter_node",
+    "/robot_state_publisher",
+    "/diff_drive_controller",
+    "/amcl",
+    "/robot_state_publisher",
+    "/diff_drive_controller",
+    "/ekf_filter_node"
+   ],
+   "until": {
+    "/amcl": 1.0
+   }
+  },
+  "/tf_static": {
+   "hz": 2,
+   "files": [
+    "tf/amr_static.cdr"
+   ],
+   "writers": [
+    "/robot_state_publisher"
+   ]
+  },
+  "/cell/tf": {
+   "hz": 100,
+   "files": [
+    "tf/cell_rsp.cdr"
+   ],
+   "writers": [
+    "/cell/robot_state_publisher"
+   ]
+  },
+  "/cell/tf_static": {
+   "hz": 2,
+   "files": [
+    "tf/cell_rsp_static.cdr",
+    "tf/cell_camera_static.cdr",
+    "tf/cell_static_publisher.cdr"
+   ],
+   "writers": [
+    "/cell/robot_state_publisher",
+    "/cell/camera/camera",
+    "/cell/static_transform_publisher_7c1e"
+   ]
+  }
+ }
+}

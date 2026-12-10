@@ -111,10 +111,10 @@ test('B1230 the quick filters float over the canvas in three groups, count and w
   await page.screenshot({ path: shot('interaction', 'filters-light') })
 
   const services = page.getByTestId('filter-services')
-  await expect(services).toHaveAttribute('aria-pressed', 'false')
+  await expect(services).toHaveAttribute('aria-pressed', 'true') // on by default
   await services.click()
-  await expect(services).toHaveAttribute('aria-pressed', 'true')
-  await expect(page).toHaveURL(/[?&]services=true(&|$)/)
+  await expect(services).toHaveAttribute('aria-pressed', 'false')
+  await expect(page).toHaveURL(/[?&]services=false(&|$)/)
   const condensed = page.getByTestId('filter-view').locator('[data-value="condensed"]')
   await condensed.click()
   await expect(condensed).toHaveAttribute('aria-pressed', 'true')

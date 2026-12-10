@@ -83,11 +83,11 @@ test('B1057 a click on the sorted header reverses the rows; a click on another h
   await header('topic').click()
   await expect(page).toHaveURL(/[?&]tableDir=reverse(&|$)/)
   await expect(header('topic')).toHaveAttribute('aria-sort', 'descending')
-  await expect.poll(() => topics(page)).toEqual(['/detections', '/chatter', '/camera/image_raw'])
+  await expect.poll(() => topics(page)).toEqual(['/rosout', '/detections', '/chatter', '/camera/image_raw'])
   await header('topic').click()
   await expect(page).not.toHaveURL(/tableDir=/)
   await expect(header('topic')).toHaveAttribute('aria-sort', 'ascending')
-  await expect.poll(() => topics(page)).toEqual(['/camera/image_raw', '/chatter', '/detections'])
+  await expect.poll(() => topics(page)).toEqual(['/camera/image_raw', '/chatter', '/detections', '/rosout'])
 
   await header('writers').click()
   await expect(page).toHaveURL(/[?&]tableSort=writers(&|$)/)
@@ -105,7 +105,7 @@ test('B1058 Tab reaches the rows; the arrow keys, Home and End select a row as a
   await page.keyboard.press('Tab')
   await expect(grid(page)).toBeFocused()
   const steps: [string, string][] = [
-    ['ArrowDown', '/camera/image_raw'], ['ArrowDown', '/chatter'], ['End', '/detections'], ['Home', '/camera/image_raw'],
+    ['ArrowDown', '/camera/image_raw'], ['ArrowDown', '/chatter'], ['End', '/rosout'], ['Home', '/camera/image_raw'],
     ['ArrowUp', '/camera/image_raw'],
   ]
   for (const [key, topic] of steps) {
@@ -212,7 +212,7 @@ test('B1061 the filter field is green while its terms parse, red with the bad te
   await field(page).press('Escape')
   await expect(field(page)).toHaveValue('')
   await expect(field(page)).not.toHaveAttribute('data-parse')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(4)
 })
 
 test('B1062 the filter text lives in the URL: a link opens its rows, typing rewrites it in place, Escape drops it', async ({ page }) => {

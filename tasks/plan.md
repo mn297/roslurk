@@ -47,6 +47,14 @@ ask for.
   message block shows a message's age from it (`message-age`). Under the goals: how many ran, how they ended, and
   their timings (`call-stats`). A goal over a limit reads slow and becomes a page finding (`slow-call`). Tasks 340
   to 345.
+- `tf-tree`: a TF tab under the graph lists every transform in a tree table: kind, topic, rate, age, delay, writer,
+  what feeds the writer, and the value. A TF tap keeps every sample and names each sample's writer (`tf-taps`).
+  `serve` decodes the samples into one frame tree per hub and sends it each second (`tf-model`). The tab draws the
+  tree, or the transforms grouped by writer (`tf-table`). The inspect panel explains a transform and who is
+  responsible for it; the doctor list holds two writers, two parents, a second root and a stale transform; cards light
+  and wear badges (`tf-who`). Task 351.
+- `unitree-msgs`: the built-in set holds `unitree_api`, `unitree_go` and `unitree_hg` of upstream `unitree_ros2` at a
+  pinned commit, so a Unitree robot's ROS 2 topics decode with no `--msgs`. Task 353.
 
 ### `release`: what is left
 
@@ -86,6 +94,8 @@ ask for.
 | `web` | One press runs a service that moves the robot, and `serve` has no login | The owner's ruling (ADR-155); R953's warning on a non-loopback `--host` |
 | `observer` | A reliable status tap that stops reading holds back the action server | A frozen reader held back no goal on the bench (Fast DDS, Cyclone, Zenoh); a freeze past the leases is not tested |
 | `web` | A goal's running time counts on the page's clock, so a skew between the browser's host and the server's shifts it | SPEC-web, Goals, Known wrong cases |
+| `observer` | A Zenoh sample's writer comes from a hash of its token key; a big-endian host and rmw_zenoh other than Jazzy 0.2.11 are not checked on the bench | SPEC-observer, Writer (R1244); ADR-164 |
+| `server` | A busy `/tf` costs Python one decode per sample; the cost at 50000 samples/s is not measured | C1115 in Task 348 |
 
 ## Parked
 
@@ -106,7 +116,7 @@ These have no design and no date. Promote one by adding a slice.
 - Longer paths than the shortest in `path`; a hold-back for a flapping node in `watch`; `wait` for a subscriber.
 - A per-host agent for process info on remote machines.
 - Bag or trace replay.
-- TF tree view.
+- `roslurk tf`: the TF tree in the terminal, and the TF checks in `roslurk doctor`.
 - Rust backend.
 
 ## How to build
@@ -177,7 +187,7 @@ pixi run roslurk serve --on 71 --port 8767
 6. Touch only the files that the task names. If a task needs another file, write the reason under the task first.
    `pixi.lock` and `web/package-lock.json` are always allowed; commit them.
 7. After `npm install` changes `web/package-lock.json`, or a `msgdb` feature of `pixi.toml` changes, run
-   `pixi run web-install` and `pixi run -e msgdb notices`, and commit `THIRD_PARTY_NOTICES.md`; F906 fails until
+   `pixi run web-install` and `pixi run notices`, and commit `THIRD_PARTY_NOTICES.md`; F906 fails until
    then. A change to what the wheel holds runs `pixi run -e release build` again: `tools/check_dist.py` is the gate.
 8. If a check fails twice for the same cause, stop and report with the output. Do not weaken a test or a threshold.
 9. Write code comments and docstrings as present facts about the code. Do not cite a spec, a task, a step or a date

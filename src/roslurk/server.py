@@ -32,7 +32,7 @@ from aiohttp import WSCloseCode, WSMsgType, hdrs, web
 
 from roslurk.address import Address, format_address, parse_address
 from roslurk.assemble import announced_hashes
-from roslurk.budget import Held, Request, admit, tap_topics
+from roslurk.budget import Held, Request, admit, is_tf_topic, tap_topics, tf_latched
 from roslurk.calls import CALL_SECONDS, CallFailed, call_form, check_request
 from roslurk.definitions import find_definitions, part_types
 from roslurk.doctor import CHECKS, diagnose
@@ -54,6 +54,9 @@ from roslurk.messages import (
     ReplyHeader,
     SampleHeader,
     Start,
+    TfState,
+    TfTopic,
+    TfView,
     Use,
     aged_scan,
     definitions_json,
@@ -70,6 +73,7 @@ from roslurk.messages import (
     scan_failed_json,
     stale_json,
     start_json,
+    tf_json,
 )
 from roslurk.model import RawGraph, Snapshot, Source, from_wire, to_wire
 from roslurk.observer import Observer, ServiceCalls, TapReport, TapSpec, TopicTaps
@@ -77,12 +81,15 @@ from roslurk.query import index
 from roslurk.sources import exclusive_key
 from roslurk.stale import Processes, StaleLook
 from roslurk.text import printable
+from roslurk.tf import FrameTree, finding_text, tf_findings, tree_of
 
 log = logging.getLogger(__name__)
 
 THROTTLE_SECONDS = 0.25
 RATES_SECONDS = 1.0  # s between two rounds of `admit` and two `rates` messages; the counters span 5 s
 SAMPLE_SECONDS = 0.1  # s between two samples to one page: a person reads no faster
+TF_SECONDS = 1.0  # s between two `tf` messages to a page that shows its TF tab
+FOLD_SECONDS = 0.1  # s between two folds of the TF taps' samples into a hub's frame tree
 DEFAULT_BUDGET = Budget(msgs=5000, bytes=4_000_000, readers=200)
 
 
@@ -365,9 +372,14 @@ class _TapDesk:
 
     def __init__(self, observer: Observer, snapshot: Callable[[], Snapshot], raw: Callable[[], RawGraph], ledger: _Ledger,
                  spawn: Callable[[Coroutine], asyncio.Task], msgs: Sequence[str], subscribe: bool,
-                 environ: Mapping[str, str], *, rates_every: float, samples_every: float):
+                 environ: Mapping[str, str], *, rates_every: float, samples_every: float,
+                 tf_every: float = TF_SECONDS, fold_every: float = FOLD_SECONDS):
         can_tap = hasattr(observer, "set_taps") and hasattr(observer, "tap_report")
         self.taps: TopicTaps | None = cast(TopicTaps, observer) if subscribe and can_tap else None
+        self.tree = FrameTree()  # the samples of the TF taps, while a page shows its TF tab and 5 s after
+        self.idle: TfState = "waiting" if self.taps else "off"  # what `tf` says before a sample; a replay sets it
+        self._tf_every = tf_every
+        self._fold_every = fold_every
         self._calls: ServiceCalls | None = cast(ServiceCalls, observer) if hasattr(observer, "call") else None
         self._calling = False  # whether a call of this hub waits for its reply
         self.pages: dict[web.WebSocketResponse, _Page] = {}  # in connection order
@@ -399,11 +411,18 @@ class _TapDesk:
     def on_page_message(self, ws: web.WebSocketResponse, text: str) -> None:
         """Keep a valid `inspect` or `watch` as the socket's request, admit again and answer it; answer a `define`.
 
-        A `call` starts its service call, whose reply the page gets when it comes.
+        A `call` starts its service call, whose reply the page gets when it comes. A `tf_view` that opens the TF tab
+        admits again and gets `tf` at once.
         """
         message = read_page_message(text)
         page = self.pages.get(ws)
         if message is None or page is None:
+            return
+        if isinstance(message, TfView):
+            page.request = dataclasses.replace(page.request, tf=message.open)
+            self.round()
+            if message.open:
+                page.outbox.put("tf", self.tf_text())
             return
         if isinstance(message, Call):
             self._spawn(self._call(page, message))
@@ -435,7 +454,41 @@ class _TapDesk:
         if self.taps and dict(admission.wanted) != self._wanted:
             self._wanted = dict(admission.wanted)
             self.taps.set_taps(dict(self._wanted))
+        if not any(spec.every for spec in self._wanted.values()):
+            self.tree.clear()  # the TF taps closed, or never opened
         self._ledger.write(self, self._used, len(self._wanted))
+
+    def fold_tf(self) -> None:
+        """Fold the samples the TF taps took since the last fold into the tree, each named by its topic's writers."""
+        take_every = getattr(self.taps, "take_every", None)
+        if take_every is None or not any(spec.every for spec in self._wanted.values()):
+            return
+        taken = take_every()
+        if not taken:
+            return
+        publishers = {t.name: [e.id for e in t.publishers] for t in self._snapshot().topics if t.name in taken}
+        for topic, every in taken.items():
+            self.tree.dropped += every.dropped
+            writers = publishers.get(topic, [])
+            for sample in every.samples:
+                self.tree.fold(topic, sample, writers)
+
+    def tf_text(self) -> str:
+        """Write the `tf` message of the tree now: the snapshot's TF topics, and the findings with their detail."""
+        snapshot, now = self._snapshot(), time.time()
+        topics = [TfTopic(t.name, tree_of(t.name)[0], self._states.get(t.name, "waiting" if self.tapping else "off"),
+                          tf_latched(t)) for t in snapshot.topics if is_tf_topic(t)]
+        nodes = {e.id: e.node for t in snapshot.topics for e in t.publishers if e.node is not None}
+        findings = [(f, finding_text(f, self.tree, now, nodes)) for f in tf_findings(self.tree, now)]
+        return tf_json(self.tree, now, topics, findings, self.idle)
+
+    def send_tf(self) -> None:
+        """Send `tf` to each page that shows its TF tab."""
+        pages = [page for page in self.pages.values() if page.request.tf]
+        if pages:
+            text = self.tf_text()
+            for page in pages:
+                page.outbox.put("tf", text)
 
     def send_rates(self) -> None:
         for page in list(self.pages.values()):
@@ -563,6 +616,17 @@ class _TapDesk:
             await asyncio.sleep(self._samples_every)
             self.send_samples()
 
+    async def tf_rounds(self) -> None:
+        """Fold the TF samples every `fold_every` s, and send `tf` every `tf_every` s."""
+        loop = asyncio.get_running_loop()
+        due = loop.time() + self._tf_every
+        while True:
+            await asyncio.sleep(self._fold_every)
+            self.fold_tf()
+            if loop.time() >= due:
+                due = loop.time() + self._tf_every
+                self.send_tf()
+
 
 class _Recorder:
     """Write one hub's recording: the `recording` line when the hub starts, then one `frame` line per snapshot."""
@@ -618,7 +682,7 @@ class _Hub:
                  throttle: float = THROTTLE_SECONDS, rates_every: float = RATES_SECONDS,
                  samples_every: float = SAMPLE_SECONDS, history: int = HISTORY_COUNT,
                  clock: Callable[[], float] = time.time, processes: Processes | None = None,
-                 backlog: int = CHANGES_BACKLOG):
+                 backlog: int = CHANGES_BACKLOG, tf_every: float = TF_SECONDS, fold_every: float = FOLD_SECONDS):
         self.observer = observer
         self._backlog = backlog
         self._throttle = throttle
@@ -642,7 +706,8 @@ class _Hub:
         self._timer: asyncio.TimerHandle | None = None
         self._tasks: set[asyncio.Task] = set()
         self.desk = _TapDesk(observer, lambda: self.snapshot, lambda: self._raw, ledger, self._spawn, msgs, subscribe, environ,
-                             rates_every=rates_every, samples_every=samples_every)
+                             rates_every=rates_every, samples_every=samples_every, tf_every=tf_every,
+                             fold_every=fold_every)
 
     def replay(self, recording: str, frames: Sequence[tuple[float, Snapshot]]) -> None:
         """Fill the history with a recording's frames, each at its own time, and hold the last one as the snapshot."""
@@ -652,6 +717,7 @@ class _Hub:
         last = frames[-1][1]
         self.snapshot, self.text, self.doctor = last, to_wire(last), page_doctor_json(last)
         self.recording = recording
+        self.desk.idle = "replay"
 
     @property
     def key(self) -> str:
@@ -671,6 +737,7 @@ class _Hub:
         self.observer.start(lambda raw: loop.call_soon_threadsafe(self.on_raw, raw))
         self.loops.append(asyncio.create_task(self.desk.tick()))
         self.loops.append(asyncio.create_task(self._stale_rounds()))
+        self.loops.append(asyncio.create_task(self.desk.tf_rounds()))
         if self.desk.tapping:
             self.loops.append(asyncio.create_task(self.desk.sample()))
 
@@ -1025,6 +1092,8 @@ def make_app(
     port: int | None = None,
     heartbeat: float = HEARTBEAT_SECONDS,
     backlog: int = CHANGES_BACKLOG,
+    tf_every: float = TF_SECONDS,
+    fold_every: float = FOLD_SECONDS,
 ) -> web.Application:
     """Build the aiohttp app; it starts the start hub's observer on startup and stops every hub on cleanup.
 
@@ -1047,7 +1116,9 @@ def make_app(
     observer, holds the frames as its history and their last as its snapshot, and sends the line to each page.
     `host` and `port` are the address `serve` binds: a request whose `Host` names neither a loopback name nor `host`,
     with `port`, gets 403, as `request_guard` says. Each socket pings its page every `heartbeat` s and takes frames of
-    at most `PAGE_TEXT_MAX` bytes, and is closed when more than `backlog` `changes` frames wait for it.
+    at most `PAGE_TEXT_MAX` bytes, and is closed when more than `backlog` `changes` frames wait for it. Each hub folds
+    its TF taps' samples into its frame tree every `fold_every` s and sends `tf` to each page that shows its TF tab
+    every `tf_every` s.
     """
     replay_address = None
     if replay is not None:
@@ -1059,7 +1130,7 @@ def make_app(
     def make_hub(watched: Observer, address: Address | None) -> _Hub:
         return _Hub(watched, address, hubs.ledger, msgs, subscribe, environ, throttle=throttle,
                     rates_every=rates_every, samples_every=samples_every, history=history, clock=clock,
-                    processes=processes, backlog=backlog)
+                    processes=processes, backlog=backlog, tf_every=tf_every, fold_every=fold_every)
 
     hubs = _Hubs(opener, make_hub, linger, busy_wait, budget)
     if observer is not None:

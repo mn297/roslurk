@@ -981,7 +981,7 @@ hold the page and the licence files.
 ## License
 
 roslurk is licensed under the [Apache License 2.0](https://github.com/mn297/roslurk/blob/main/LICENSE). An installed
-roslurk also holds the npm packages its page is built from and the message definitions of 43 ROS 2 message packages,
+roslurk also holds the npm packages its page is built from and the message definitions of 46 ROS 2 message packages,
 each under its own licence.
 [THIRD_PARTY_NOTICES.md](https://github.com/mn297/roslurk/blob/main/THIRD_PARTY_NOTICES.md) names each one.
 

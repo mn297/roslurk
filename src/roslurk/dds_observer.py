@@ -30,7 +30,7 @@ from roslurk.calls import CallFailed, Reply
 from roslurk.dds_readers import name_matched_reader
 from roslurk.dds_taps import _DdsTaps, takes_announced_type, type_hash
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
-from roslurk.observer import TapReport, TapSpec
+from roslurk.observer import Every, TapReport, TapSpec
 
 log = logging.getLogger(__name__)
 
@@ -175,6 +175,10 @@ class DdsObserver:
     def tap_report(self) -> TapReport:
         """Copy what every open tap has read, with each rate taken over the last 5 s."""
         return self._dds_taps.tap_report()
+
+    def take_every(self) -> dict[str, Every]:
+        """Return and clear the samples of each open `every` tap, each with its writer's endpoint id."""
+        return self._dds_taps.take_every()
 
     def _run(self, on_change: Callable[[RawGraph], None]) -> None:
         last = RawGraph()

@@ -11,15 +11,16 @@ import type { RateStore } from './rates'
 import type { SampleStore } from './samples'
 import { GraphSession } from './session'
 import { patchHook } from './testHook'
+import type { TfStore } from './tfStore'
 import type { TimelineStore } from './timelineStore'
 
 /**
- * The stores one graph page reads, the session's six and the page's light store, how a panel asks for a type, and how
+ * The stores one graph page reads, the session's seven and the page's light store, how a panel asks for a type, and how
  * a call block sends its call.
  */
 export type PageStores = {
   rates: RateStore; samples: SampleStore; definitions: DefinitionStore; doctor: DoctorStore; timeline: TimelineStore; lights: LightStore
-  calls: CallStore
+  calls: CallStore; tf: TfStore
   define: (rosType: string) => void
   call: (service: string, rosType: string, bytes: Uint8Array) => void
 }

@@ -8,7 +8,7 @@ spec that holds its rules; read them there.
 - A failed owner check becomes a new task here.
 - The owner's verdict on an H check goes under its box here, as "pass" or "fail" with the reason.
 - `readable-graph`'s owner checks H201 and H202 have no task; SPEC-web holds them.
-- The next free task number is 323.
+- The next free task number is 354.
 
 ## `find-and-look`
 
@@ -226,7 +226,7 @@ and no holder. Eleven declare a plain `BSD`: `ackermann_msgs`, `controller_manag
 - [ ] Each of the eleven `BSD` packages has its exact SPDX id; the expression in `pyproject.toml` follows.
 - [ ] The notices hold each holder line an upstream file states, and every distinct text.
 - [ ] F906 checks the new rows.
-- [ ] Verify: `pixi run test`; `pixi run -e msgdb notices` writes the same bytes twice.
+- [ ] Verify: `pixi run test`; `pixi run notices` writes the same bytes twice.
 
 Files: `tools/build_notices.py`, a new data file under `tools/`, `THIRD_PARTY_NOTICES.md`, `pyproject.toml`,
 `tests/test_release.py`.
@@ -673,3 +673,50 @@ On the robot, with `serve` on the robot's address. Replace the address and the a
   before the click.
 - [ ] (owner) ADR-160 and ADR-161 as written.
 - [ ] Verify: the next session reads `/tmp/roslurk-h1200.txt` and writes "pass" or "fail" with the reason under H1200.
+
+## `tf-tree`
+
+Rules: R1256 to R1268 ([../spec/SPEC-web.md](../spec/SPEC-web.md), TF tab), R1242 to R1246
+([../spec/SPEC-observer.md](../spec/SPEC-observer.md), Topic taps), R1247 to R1250
+([../spec/SPEC-snapshot.md](../spec/SPEC-snapshot.md), TF messages), R1251 to R1255
+([../spec/SPEC-doctor.md](../spec/SPEC-doctor.md), TF checks), ADR-162 to ADR-164. Build order: Tasks 346 and 347
+together, then 348, 349, 350. S tests run on domain 73; Zenoh S tests use the bench router on `127.0.0.1:17447`.
+Before a slow run, `pgrep -af 'pytest tests/slow'` prints nothing.
+
+### Task 351: The owner reads the TF tree of a real robot
+
+On the robot, with `serve` on the robot's address. Replace the address if it differs.
+
+- [ ] (owner) ADR-162 to ADR-164 as written.
+- [ ] Once ADR-162 is accepted, in a commit of its own: CONSTRAINTS.md's two floor lines and its `Named topics only`
+  row name the TF taps; ADR-052's line names them.
+- [ ] (owner) H1239 (R1258, R1261): open the TF tab and click three transforms. In a ROS shell on the same system:
+  `mkdir -p /tmp/h1239 && (cd /tmp/h1239 && ros2 run tf2_tools view_frames && cat frames_*.gv; ros2 topic info -v
+  /tf; ros2 topic info -v /tf_static) > /tmp/roslurk-h1239.txt 2>&1`. Expected: every edge of the `.gv` shows in the
+  tab under the same parent; each writer is one of the publishers `topic info` lists; each rate is within 10% of the
+  `.gv`'s `Average rate`.
+- [ ] (owner) H1240 (R1251, R1267): on the owner's simulation, not the robot, start a second writer of a transform
+  that exists, such as `ros2 run tf2_ros static_transform_publisher --frame-id base_link --child-frame-id laser`.
+  Then `ros2 topic info -v /tf_static > /tmp/roslurk-h1240.txt 2>&1`, and write under this box what the page showed.
+  Expected: the file lists both publishers; within 2 s the doctor list holds one `tf-two-writers` error, and both
+  writers' cards show a `2 writers` pill.
+- [ ] Verify: the next session reads `/tmp/roslurk-h1239.txt` and `/tmp/roslurk-h1240.txt` and writes "pass" or
+  "fail" with the reason under each H box.
+
+## `unitree-msgs`
+
+Rules: R1269, R1270 ([../spec/SPEC-web.md](../spec/SPEC-web.md), Message definitions), R1271
+([../spec/SPEC-cli.md](../spec/SPEC-cli.md), release), ADR-166. The pinned source is `unitreerobotics/unitree_ros2` at
+`668d1ec5a05d1c38d3306bdca7d59f2ba3581a88`, folder `cyclonedds_ws/src/unitree/`.
+
+### Task 353: The owner reads a Unitree topic with no `--msgs`
+
+On the B2, with `serve` on the robot's address and no `--msgs`. Replace the topic if it differs.
+
+- [ ] (owner) ADR-166 as written.
+- [ ] (owner) H1241 (R1270): click `/ros_sport_mode_cmd` while `dog_cmd` runs. In a shell with `~/b2_ws` sourced:
+  `ros2 topic echo --once /ros_sport_mode_cmd > /tmp/roslurk-h1241.txt 2>&1`. Expected: the message block shows the
+  decoded fields, with the same values as the echo, and the type tree reads `from roslurk's built-in set (unitree_ros2
+  668d1ec)`.
+- [ ] Verify: the next session reads `/tmp/roslurk-h1241.txt` and writes "pass" or "fail" with the reason under
+  H1241.

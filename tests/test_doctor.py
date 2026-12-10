@@ -389,3 +389,9 @@ def test_f1151_no_server_flags_a_service_or_an_action_that_only_clients_hold(tmp
         "WARNINGS 2",
         "  no-server  /markers/get  service with no server; clients: /b, /rviz",
         "  no-server  /move         action with no server; clients: /planner"]
+
+
+def test_f1253_doctor_refuses_a_tf_check_before_observing(capsys, no_network):
+    line = "roslurk: the tf checks run only in the TF tab of roslurk serve\n"
+    for flags in (["--check", "tf-stale"], ["--skip", "tf-roots"], ["--check", "tf-anything"]):
+        assert run_main(["doctor", *flags], capsys) == (2, "", line), flags

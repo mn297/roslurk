@@ -27,8 +27,10 @@ test-distro = { cmd = "ROSLURK_DISTRO={{ distro }} pytest tests/slow -m distro",
 # Docker builds the image of the Iron nodes, which `pixi run test-distro iron` starts.
 bench-iron-image = "docker build -t roslurk-bench-iron tests/slow/docker/iron"
 # `pixi run msgdb` reads the message packages of four distributions, each in its own environment, and writes the
-# built-in database from them.
-msgdb = { cmd = "python -I tools/build_msgdb.py merge src/roslurk/ros_msgs.json.gz build/msgdb/humble.json build/msgdb/jazzy.json build/msgdb/kilted.json build/msgdb/lyrical.json", depends-on = [{ task = "msgdb-part", environment = "msgdb-humble" }, { task = "msgdb-part", environment = "msgdb" }, { task = "msgdb-part", environment = "msgdb-kilted" }, { task = "msgdb-part", environment = "msgdb-lyrical" }] }
+# built-in database from them. Its first step clones the pinned commit of Unitree's unitree_ros2 into
+# build/unitree_ros2/, whose three message packages each part adds (ADR-166).
+msgdb-fetch = "python -I tools/build_msgdb.py fetch"
+msgdb = { cmd = "python -I tools/build_msgdb.py merge src/roslurk/ros_msgs.json.gz build/msgdb/humble.json build/msgdb/jazzy.json build/msgdb/kilted.json build/msgdb/lyrical.json", depends-on = ["msgdb-fetch", { task = "msgdb-part", environment = "msgdb-humble" }, { task = "msgdb-part", environment = "msgdb" }, { task = "msgdb-part", environment = "msgdb-kilted" }, { task = "msgdb-part", environment = "msgdb-lyrical" }] }
 # Run `pixi run web-install` first: the task reads each npm package's licence file from web/node_modules. The
 # message packages' versions and licence names come from the built-in database.
 notices = "python -I tools/build_notices.py THIRD_PARTY_NOTICES.md"
@@ -120,6 +122,8 @@ ros-rolling-action-tutorials-cpp = "*"
 platforms = ["linux-64"]
 
 [feature.msgdb.dependencies]
+ros2-rosidl-adapter = "==4.6.9"   # these two hash the Unitree types (ADR-166)
+ros2-rosidl-generator-type-description = "==4.6.9"
 python = "3.12.*"
 ros-jazzy-action-msgs = "==2.0.4"
 ros-jazzy-actionlib-msgs = "==5.3.8"
@@ -216,6 +220,8 @@ platforms = ["linux-64"]
 channels = ["robostack-kilted", "conda-forge"]
 
 [feature.msgdb-kilted.dependencies]
+ros2-rosidl-adapter = "==4.9.8"   # these two hash the Unitree types (ADR-166)
+ros2-rosidl-generator-type-description = "==4.9.8"
 ros-kilted-ackermann-msgs = "==2.0.2"
 ros-kilted-action-msgs = "==2.3.2"
 ros-kilted-actionlib-msgs = "==5.5.3"
@@ -266,6 +272,8 @@ platforms = ["linux-64"]
 channels = ["robostack-lyrical", "conda-forge"]
 
 [feature.msgdb-lyrical.dependencies]
+ros2-rosidl-adapter = "==5.2.1"   # these two hash the Unitree types (ADR-166)
+ros2-rosidl-generator-type-description = "==5.2.1"
 ros-lyrical-ackermann-msgs = "==2.0.2"
 ros-lyrical-action-msgs = "==2.4.5"
 ros-lyrical-actuator-msgs = "==0.0.1"

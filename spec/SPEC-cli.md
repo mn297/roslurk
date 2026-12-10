@@ -405,12 +405,14 @@ cannot be known gone sooner`, exit 2. `--json`, `--all` are ignored.
   description with images as `https://raw.githubusercontent.com/mn297/roslurk/main/PATH`. The sdist allow-list is
   `only-include = ["src"]` and `README.md`; hatchling adds `pyproject.toml`, `hatch_build.py`, `.gitignore` and the
   licence files.
-- Licences: `license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"`, `license-files =
+- Licences: `license = "Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"`, `license-files =
   ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]`, `hatchling>=1.27`. `NOTICE` holds "Copyright 2026 The roslurk
   authors" and the three runtime dependencies pip installs (`cyclonedds`, `eclipse-zenoh`, `aiohttp`).
-  `pixi run -e msgdb notices` writes the notices: non-`dev` npm entries of `web/package-lock.json`, the fonts of
+  `pixi run notices` writes the notices: non-`dev` npm entries of `web/package-lock.json`, the fonts of
   `FONTS`, the message-database packages (R1006 of SPEC-web; `4.9.2 (Humble); 5.3.8 (Jazzy)`; a plain `BSD` counts as `BSD-3-Clause`;
-  always `https://index.ros.org/p/PKG/`), each distinct licence text once, `CHOSEN` for a dual licence (`elkjs`:
+  always `https://index.ros.org/p/PKG/`; the three Unitree packages instead give `668d1ec`, Unitree's copyright line
+  and the repository URL at the commit, R1271), the ported xxHash of `xxh3.py` (ADR-165; its copyright and BSD-2-Clause
+  text read from the module's header), each distinct licence text once, `CHOSEN` for a dual licence (`elkjs`:
   EPL-2.0) and its source paragraph. An unknown text or unchosen dual licence stops it.
 - The release audit's server and page rules are R974 to R976, R982 and R983 of SPEC-web.
 - Demos (ADR-138, ADR-139; page side R1077, R1078, R1079 of SPEC-web, keys R1070 of SPEC-snapshot and R1071 of
@@ -540,6 +542,7 @@ number; the text layout may change.
 | R904 | `tools/check_dist.py DIR` exits 1 with `KIND: missing: PATH` or `KIND: not allowed: PATH` when the wheel or sdist misses a required file (page, named assets, worker, six fonts, licence files, database, demos, `cli.py`, `server.py`) or holds a path outside its allow-list | F904; the build check |
 | R905 | `LICENSE` is the unmodified Apache-2.0 text; `pyproject.toml` names one SPDX expression and the three licence files | F905 |
 | R906 | `THIRD_PARTY_NOTICES.md` names every bundled npm package, font (R1052) and message package with version, licence and source, each licence text once, and `elkjs` under EPL-2.0 with its source | F906 |
+| R1271 | `THIRD_PARTY_NOTICES.md` names `unitree_api`, `unitree_go` and `unitree_hg` with version `668d1ec`, licence `BSD-3-Clause`, the copyright line of upstream's `LICENSE`, `Copyright (c) 2016-2024 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")`, and the source `https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88`; `build_notices.py` reads the `package.xml` licence name `BSD 3-Clause License` as `BSD-3-Clause` (ADR-166) | F1258 |
 | R907 | The README opens with `Install` (`pip install roslurk`, `pipx`, `uvx`, Python 3.12 or 3.13, Linux and what macOS lacks, the aarch64 `cyclonedds` note, `### From source`), holds no relative link (repository links are `blob/main/` or `tree/main/` URLs that exist), and ends with the Open Robotics disclaimer, `LICENSE`, the notices and `CONTRIBUTING.md` | F907, F150 |
 | R908 | `pixi run -e release build` builds page, sdist and wheel from the sdist, runs `check_dist.py` and `twine check --strict`, and fails when one fails | the build and install checks |
 | R909 | `ci.yml` runs the fast and web tests, web build and build task; `publish.yml` runs on a tag `v*`, checks it against the version and publishes by trusted publishing; no secret | F909; the first runs (open) |

@@ -2,6 +2,23 @@
 
 Each release of roslurk, the newest first.
 
+## 0.4.2 (2026-12-09)
+
+- **The TF tree.** A `TF` tab beside `Topics` lists every transform as a tree table: kind, topic, rate, age, delay,
+  the node that writes it, what feeds that node, and the value. It can also group the transforms by writer. roslurk
+  checks the tree: a transform two nodes send, a frame with two parents, a second root and a stale transform join the
+  doctor list while the tab is open, and the writer's card wears a pill for each. A click on a transform says who is
+  responsible for it and lights its writers' cards; a node's panel lists the transforms it writes. It reads the
+  writers on Fast DDS, Cyclone DDS and rmw_zenoh.
+- **Unitree messages built in.** A Unitree robot's ROS 2 topics decode with no `--msgs`: the built-in set holds
+  `unitree_api`, `unitree_go` and `unitree_hg` of Unitree's `unitree_ros2` at commit `668d1ec`. On Jazzy and later
+  the hash check refuses a node built from other texts; on Humble nothing checks them. Name the robot's own `share/`
+  folder with `--msgs`, which still comes first.
+- **Services on by default.** The graph draws a dotted line from each service's clients to its servers from the
+  start. The table lists every topic, action and service, whatever the graph hides, and opens 360 px high.
+- The message box wraps long lines, copies its text, and takes its height from a handle on its bottom border; a
+  double click fits it to its text again.
+
 ## 0.4.1 (2026-12-06)
 
 - **Runs on a Mac.** `roslurk serve`, `scan` and the other commands run on macOS. The scan stopped there with

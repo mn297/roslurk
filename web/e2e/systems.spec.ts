@@ -363,7 +363,9 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   }
   await page.setViewportSize({ width: 1100, height: 700 })
   const state = bar.getByTestId('state')
-  await page.goto(SYSTEMS + '?on=demo&systems=0')
+  // In a 700 px window the 360 px table leaves a 300 px canvas: the mini-map covers the turtle's row and the IMU row
+  // falls outside the window, so it gets no rate. This test reads the bar, a message and a rate, not the table.
+  await page.goto(SYSTEMS + '?on=demo&systems=0&table=false')
   await expect(card(page, 'node:/turtlesim')).toBeVisible({ timeout: 5000 })
   await expect(state).toHaveText('not a live system')
   await expect(bar.getByTestId('doctor-bar')).toHaveText('✓ doctor', { timeout: 5000 })
@@ -373,7 +375,7 @@ test('B1078 the status bar marks each demo as not a live system, a turtle moves,
   const x = async () => (await message.locator('.roslurk-message-body').innerText()).split('\n')[0]
   const first = await x()
   await expect.poll(x, { timeout: 5000 }).not.toBe(first) // the turtle drives in a circle
-  await page.goto(SYSTEMS + '?on=demo-amr&systems=0')
+  await page.goto(SYSTEMS + '?on=demo-amr&systems=0&table=false')
   await expect(card(page, 'node:/sick_scan')).toBeVisible({ timeout: 5000 })
   await expect(state).toHaveText('not a live system')
   const [dot, connecting] = await state.evaluate((el) => {

@@ -1,6 +1,9 @@
 import math
+import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import cyclonedds.idl.annotations as annotate
 import pytest
@@ -8,7 +11,8 @@ from cyclonedds.idl import IdlEnum, IdlStruct
 from cyclonedds.idl._xt_builder import XTInterpreter
 from cyclonedds.idl.types import array, bounded_str, float32, float64, int16, sequence, uint8, uint32
 
-from roslurk.dds_taps import _raw_type, takes_announced_type, type_hash
+from roslurk.dds_taps import WriterIds, _DdsTaps, _RawBytes, _Tap, _raw_type, plan_taps, takes_announced_type, type_hash
+from roslurk.observer import EVERY_MAX, Every, TapSpec
 from roslurk.rates import RateCounter
 from roslurk.xtypes_msg import msg_texts
 
@@ -138,3 +142,93 @@ def test_f323_msg_texts_spell_the_type_a_writer_announces():
     # The sample that W317 decodes with these texts is this value, as a Cyclone writer sends it.
     assert STATE_SAMPLE.read_bytes() == STATE.serialize()
     assert [msg_texts(announced(t)) for t in (Loose, WithEnum, NotRos)] == [None, None, None]
+
+
+class StubReader:
+    """A tap's reader that hands out the samples a test puts into `samples` and names their writers by handle."""
+
+    def __init__(self, writers):
+        self.samples: list = []
+        self.writers = writers  # publication handle -> the GUID bytes of its writer, or an exception to raise
+        self.lookups: list[int] = []  # each handle `get_matched_publication_data` was asked for
+
+    def take(self, N):
+        taken, self.samples = self.samples[:N], self.samples[N:]
+        return taken
+
+    def get_matched_publications(self):
+        return []
+
+    def get_matched_publication_data(self, handle):
+        self.lookups.append(handle)
+        found = self.writers[handle]
+        if isinstance(found, Exception):
+            raise found
+        return SimpleNamespace(key=uuid.UUID(bytes=found))
+
+
+def raw_sample(data: bytes, handle: int, sent_ns: int):
+    sample = _RawBytes(data)
+    sample.sample_info = SimpleNamespace(source_timestamp=sent_ns, publication_handle=handle)
+    return sample
+
+
+def stub_taps(topic: str, spec: TapSpec, reader: StubReader) -> _DdsTaps:
+    """Give a taps holder with one open tap on `reader`, as the taps thread leaves it after opening it."""
+    taps = _DdsTaps()
+    taps._wanted = {topic: spec}
+    taps._taps = {topic: _Tap(reader, 0.0, spec)}
+    return taps
+
+
+TF = "tf2_msgs/msg/TFMessage"
+WRITER_A, WRITER_B = bytes.fromhex("010f0000000000040000000000000103"), bytes.fromhex("01100000000000050000000000000103")
+
+
+def test_f1240_an_every_tap_hands_each_sample_in_take_order_and_keeps_at_most_every_max():
+    reader = StubReader({1: WRITER_A})
+    taps = stub_taps("/tf", TapSpec(TF, every=True), reader)
+    reader.samples = [raw_sample(bytes([n]) * 8, 1, 1_000_000_000 + n) for n in range(5)]
+    before = time.time()
+    taps._poll_taps()
+    (every,) = taps.take_every().values()
+    assert [s.data for s in every.samples] == [bytes([n]) * 8 for n in range(5)] and every.dropped == 0
+    assert [s.sent for s in every.samples] == [(1_000_000_000 + n) / 1e9 for n in range(5)]
+    assert all(before <= s.seen <= time.time() for s in every.samples)
+    assert taps.take_every() == {"/tf": Every((), 0)}  # the take cleared them
+    assert taps.tap_report().newest["/tf"][:3] == (5, bytes([4]) * 8, 1.000000004)  # the newest stays as it was
+
+    # Past 20000 samples between two takes the oldest go, and `dropped` counts them; a poll takes at most 1000.
+    taps = stub_taps("/tf", TapSpec(TF, every=True), reader)
+    reader.samples = [raw_sample(n.to_bytes(2, "big"), 1, n) for n in range(EVERY_MAX + 2)]
+    while reader.samples:
+        taps._poll_taps()
+    (every,) = taps.take_every().values()
+    assert len(every.samples) == EVERY_MAX == 20_000 and every.dropped == 2
+    assert every.samples[0].data == (2).to_bytes(2, "big") and every.samples[-1].data == (20_001).to_bytes(2, "big")
+
+    # A change of `every` alone keeps the tap and its counts; with `every` off, the tap keeps no sample.
+    tap = taps._taps["/tf"]
+    taps.set_taps({"/tf": TapSpec(TF)})
+    reader.samples = [raw_sample(b"\x09", 1, 9)]
+    taps._poll_taps()
+    assert taps._taps["/tf"] is tap and tap.received == EVERY_MAX + 3 and taps.take_every() == {}
+    assert plan_taps({"/tf": TapSpec(TF, every=True)}, {"/tf": (TapSpec(TF), None)}, {}) == ([], {})
+    assert plan_taps({"/tf": TapSpec(TF, latched=True, every=True)}, {"/tf": (TapSpec(TF, every=True), None)},
+                     {}) == (["/tf"], {"/tf": TapSpec(TF, latched=True, every=True)})
+
+
+def test_f1241_a_dds_sample_names_its_writer_by_the_matched_publication_key_looked_up_once():
+    reader = StubReader({1: WRITER_A, 2: WRITER_B, 3: RuntimeError("no such handle")})
+    taps = stub_taps("/tf", TapSpec(TF, every=True), reader)
+    reader.samples = [raw_sample(b"a", 1, 1), raw_sample(b"b", 2, 2), raw_sample(b"c", 1, 3), raw_sample(b"d", 3, 4)]
+    taps._poll_taps()
+    reader.samples = [raw_sample(b"e", 2, 5), raw_sample(b"f", 3, 6)]
+    taps._poll_taps()
+    (every,) = taps.take_every().values()
+    assert [(s.data, s.writer) for s in every.samples] == [
+        (b"a", WRITER_A.hex()), (b"b", WRITER_B.hex()), (b"c", WRITER_A.hex()), (b"d", None), (b"e", WRITER_B.hex()),
+        (b"f", None)]
+    assert sorted(reader.lookups) == [1, 2, 3]  # once per handle, a failed one too
+    writers = WriterIds(SimpleNamespace(get_matched_publication_data=lambda handle: None))
+    assert writers.of(7) is None

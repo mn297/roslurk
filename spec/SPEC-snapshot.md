@@ -140,6 +140,8 @@ server that sends another number is ignored. `READS["snapshot"]` is `model.SNAPS
 | `inspect`, `watch`, `define`, `call` | - | 1 | here |
 | `rates`, `reply`, `start`, `refused`, `changes`, `history` | 1 | - | here |
 | `sample` | 2 (`sent`, `seen`, R1209); page reads 1, 2 | - | here |
+| `tf` | 1 | - | here, TF messages |
+| `tf_view` | - | 1 | here, TF messages |
 | `recording`, `frame` | 1 | 1 | here |
 | `definitions` | 2 (`others`, R983); page reads 1, 2 | - | here |
 | `summary`, `selection`, `graph`, `paths` | 1 | - | [SPEC-cli.md](SPEC-cli.md) |
@@ -154,18 +156,19 @@ server that sends another number is ignored. `READS["snapshot"]` is `model.SNAPS
 The page names topics (ADR-056), raw bytes go to the page (ADR-053), the budget is ADR-055. Which socket gets what, and
 when: R310 to R315 in [SPEC-web.md](SPEC-web.md).
 
-**Page to server**, text frames, `read_page_message(text) -> Inspect | Watch | Define | Call | None`:
+**Page to server**, text frames, `read_page_message(text) -> Inspect | Watch | Define | Call | TfView | None`:
 
 | `type` | Key | Rule |
 |---|---|---|
 | `inspect` | `topic` | The selected topic, or null; an action's status topic `A/_action/status` when the page shows its goals (R1200 of [SPEC-web.md](SPEC-web.md)) |
 | `watch` | `topics` | Topics in the canvas window, page order, distinct, at most `WATCH_MAX` = 1000 |
 | `define` | `ros_type` | A service or action type whose parts the page shows (R1042), 1 to 1024 characters |
+| `tf_view` | `open` | `true` while the page shows its TF tab, `false` when it leaves it (R1250, R1257 of [SPEC-web.md](SPEC-web.md)) |
 | `call` | `id`, `service`, `ros_type`, `request` | One service call (R1144): `id` an integer from 0 to 2^31 - 1 that the reply repeats; `service` a name; `ros_type` as in `define`; `request` the request as CDR with its 4-byte header, in base64, at most `CALL_MAX` = 64 KiB decoded |
 
 It returns None, never raising, for: a text over 256 KiB; not JSON or `RecursionError`; not an object; another `type`;
 a `schema` not an integer in `READS` (`true` fails); a name not a string starting with `/` or over 1024 characters;
-`topics` not an array, with a repeat, or over 1000; a `call` with an `id` that is not such an integer (`true`
+`topics` not an array, with a repeat, or over 1000; an `open` that is not a boolean; a `call` with an `id` that is not such an integer (`true`
 fails), a `request` that is not strict base64 or decodes to over 64 KiB. Unknown keys are ignored. Example:
 `{"type":"watch","schema":1,"topics":["/joint_states","/chatter"]}`.
 
@@ -208,6 +211,57 @@ frame. `ReplyHeader` keys: `id` and `service` as asked; `ros_type`, the type of 
 what went wrong, and then no bytes follow; `matched` (R1142 of [SPEC-observer.md](SPEC-observer.md)); `seconds`, from
 the request to the reply, rounded to 0.001; `size`. Example header:
 `{"type":"reply","schema":1,"id":7,"service":"/add_two_ints","ros_type":"example_interfaces/srv/AddTwoInts_Response","type_hash":null,"error":null,"matched":true,"seconds":0.021,"size":12}`.
+
+### TF messages (R1247 to R1250, ADR-163)
+
+`tf.py` is pure: it imports the standard library, `doctor` (for `Finding`), `rates` (for `RateCounter`) and, for types
+only, `observer` (for `TapSample`). The server folds the samples
+of `take_every` (R1242 of [SPEC-observer.md](SPEC-observer.md)) into one `FrameTree` per hub, every 0.1 s, and sends
+`tf` to each page that shows its TF tab (R1257 of [SPEC-web.md](SPEC-web.md)).
+
+**Decode (R1247).** `decode(data) -> tuple[Transform, ...] | None` reads one `tf2_msgs/msg/TFMessage` in CDR, little or
+big endian (encapsulation `00 01` or `00 00`), with alignment counted from the byte after the 4-byte header: a
+`uint32` count, then per transform `int32 sec`, `uint32 nanosec`, the `frame_id` string, the `child_frame_id` string
+(each a `uint32` length that counts the closing NUL, then the bytes), padding to 8, then seven `float64`: translation
+x, y, z and rotation x, y, z, w. `Transform(parent, child, stamp, xyz, q)`, `stamp` = `sec + nanosec / 1e9`. It
+returns None, never raising, for another encapsulation (XCDR2 among them), a count or a string that runs past the end,
+a length of 0, a string with no NUL at its end, or a name that is not UTF-8. Trailing bytes are ignored.
+
+**Tree (R1248).** `FrameTree.fold(topic, sample, writers)` decodes one `TapSample`; `writers` is the topic's
+publisher endpoint ids in the snapshot. It needs no clock: the counters and gaps run on each sample's `seen`. A sample
+with no `writer` takes the only one when there is exactly one. A sample that does not decode adds 1 to `undecoded`.
+Rules:
+
+- A topic belongs to a tree by its name: `/tf` and `/tf_static` to tree `/`; `/NS/tf` and `/NS/tf_static` to tree
+  `/NS`; any other topic to a tree of its own name. A transform is static when its topic's last part is `tf_static`.
+- A transform is keyed by (tree, parent, child), names kept as they come. A later sample of the key replaces its
+  values (`stamp`, `xyz`, `q`, `topic`, `static`) and its `seen` and `sent`.
+- Per key and writer (None is one writer): a `RateCounter(5.0)` (R303 of [SPEC-observer.md](SPEC-observer.md)) on
+  `seen`; per key: the gaps between its last 20 `seen` times.
+- At most `TF_MAX` = 4000 keys per hub; a sample of a new key past that adds 1 to `refused`.
+- `clear()` empties the tree and its counts; the server calls it when the hub's TF taps close (R1257 of SPEC-web).
+- Cost (C1115): `fold` takes 8.8 µs per sample of 5 transforms on the bench machine, the best of 5 rounds of 50000;
+  a `/tf` at 50000 samples/s would take 44% of one core.
+
+**`tf`**, about once a second to each page whose TF tab is open (R1249), `tf_json(tree, now, topics, findings, idle)`,
+keys in table order, times rounded to 0.000001, `xyz` and `q` to 0.000001, `hz` to 0.1. `findings` pairs each
+`Finding` with its detail text; `idle` is the state before a sample, `waiting`, `off` or `replay`, as the hub knows it:
+
+| Key | Rule |
+|---|---|
+| `at` | `now`, the server's clock, s since 1970 |
+| `state` | `counting` once a sample has come since the tree was cleared; else `idle`, where `no_topic` (no TF topic in the snapshot) replaces `waiting`; `off` is `--no-subscribe` or an observer that cannot tap, `replay` is `--from` |
+| `topics` | Per TF topic, sorted by name: `name`, `tree`, `state` (a `RateState`), `latched` |
+| `trees` | Per tree, `/` first, then by name: `name`, `roots` (each frame that is no transform's child, largest subtree first, then by name), `transforms` |
+| `transforms` | Per key, sorted by (parent, child): `parent`, `child`, `topic`, `static`, `stamp`, `seen`, `sent` (or null), `age` (`now - seen`), `delay` (`sent - stamp`, null with no `sent` or for a static transform), `xyz`, `q`, `writers` |
+| `writers` | Per writer, sorted by endpoint id, null last: `endpoint` (or null), `hz` (null under two samples), `last` (its newest `seen`) |
+| `findings` | The TF findings (R1251 to R1254 of [SPEC-doctor.md](SPEC-doctor.md)), each as the `doctor` message writes a finding |
+| `undecoded`, `refused`, `dropped` | Counts since the tree was last cleared; `dropped` sums `Every.dropped` |
+
+Example, one transform:
+`{"type":"tf","schema":1,"at":1765263372.1,"state":"counting","topics":[{"name":"/tf","tree":"/","state":"counting","latched":false}],"trees":[{"name":"/","roots":["odom"],"transforms":[{"parent":"odom","child":"base_footprint","topic":"/tf","static":false,"stamp":1765263372.08,"seen":1765263372.09,"sent":1765263372.081,"age":0.01,"delay":0.001,"xyz":[1.2,0.4,0.0],"q":[0.0,0.0,0.382683,0.92388],"writers":[{"endpoint":"010f0000000000040000000000000103","hz":50.0,"last":1765263372.09}]}]}],"findings":[],"undecoded":0,"refused":0,"dropped":0}`.
+
+**`tf_view` (R1250).** `read_page_message` returns `TfView(open)` for `{"type":"tf_view","schema":1,"open":true}`.
 
 ### Networks messages (R408, R409)
 
@@ -390,7 +444,10 @@ Every fake GUID starts `010f`, so it reads as `Fast DDS`.
 
 **`taps`** (R309, read by the fake observer, R305; `frames` ignores it): per topic, `hz` (above 0); `files` (sample
 files relative to the scenario), else `size` zero bytes; `split` (with `files`, samples of that many bytes back to
-back); `type_hash` (default null); `matched` (default 1). `taps()` returns `TapScript(hz, samples, type_hash, matched)`.
+back); `type_hash` (default null); `matched` (default 1); `writers` (node names, each publishing the topic in the
+frames; sample `i` comes from `writers[i % n]`, R1245 of [SPEC-observer.md](SPEC-observer.md); default empty);
+`until` (per writer node, the s after the tap opens past which that writer's samples never come; default empty).
+`taps()` returns `TapScript(hz, samples, type_hash, matched, writers, until)`.
 
 **`programs`** (R927; `FakeObserver.read(pid)`, `frames` ignores it): per decimal PID, `exe` (null), `argv` (empty),
 `comm` (null).
@@ -398,6 +455,17 @@ back); `type_hash` (default null); `matched` (default 1). `taps()` returns `TapS
 `scenario_inspect.json`: 8 nodes; taps on `/chatter`, `/joint_states`, `/goal_pose` (CDR files, Jazzy RIHS01 hashes),
 `/camera/image_raw` (921 652 zero bytes), `/lowstate` (`RIHS01_` + 64 zeros, no definition holds it) and `/typed`
 (`matched` 0); programs for the talker, the Python listener and `/robot/viz`, whose `bash` PID R925 drops.
+
+`scenario_tf.json`, written with its samples under `tests/fixtures/tf/` by `python -m tools.tf_scenario`, holds the TF
+of two systems, with one fault of each `tf-` check (R1251 to R1254 of [SPEC-doctor.md](SPEC-doctor.md)). Tree `/` is
+the `amr` system: 12 frames, 11 transforms, 4 writers, 8 nodes reading `/tf`; `odom → base_footprint` comes from
+`/ekf_filter_node` at 30 Hz and `/diff_drive_controller` at 50 Hz, and `map → odom` from `/amcl` at 20 Hz stops 1 s
+after the tap opens. Tree `/cell` is the `cell` system under namespace `/cell`, 4 nodes reading `/cell/tf`: the
+camera's 5 frames are a second root, and `gripper_base` is the child of `tool0` (`/cell/robot_state_publisher`) and of
+`flange` (`/cell/static_transform_publisher_7c1e`). `jazzy_tf.cdr` and `jazzy_tf_static.cdr` there are samples a
+Jazzy `ros2 topic pub` and `robot_state_publisher` wrote on the bench. The generator then writes what the page tests
+read: `tf/snapshot_tf.json`, the scenario's snapshot, and `tf/tf_amr.json` and `tf/tf_cell.json`, each system's `tf`
+message after 2.5 s of the fake observer at a fixed wall clock.
 
 ### Fixtures (R8)
 
@@ -461,6 +529,10 @@ fixture change can break the web tests.
 | R306 | `read_page_message` returns `Inspect`, `Watch` or `Define` for a valid text, else None, never raising | F304 |
 | R307 | `rates_json`, `definitions_json` write the tables' JSON in key order; `sample_frame` writes length, header, untouched bytes | F305 |
 | R1209 | `sample_frame` writes schema 2 with `sent` and `seen`; the page reads schema 1, with no times, and 2 | F1204, W1207, F801 |
+| R1247 | `tf.decode` reads little- and big-endian `TFMessage` CDR and returns None, never raising, for each bad input of TF messages | F1244, F1245 |
+| R1248 | `FrameTree.fold` keys transforms by tree, parent and child, names a sample with no writer by its topic's only writer, counts `undecoded` and `refused`, and `clear` empties it | F1246, C1115 |
+| R1249 | `tf_json` writes the `tf` message in key order, with `age`, `delay`, the writers' rates and the findings | F1247, F801 |
+| R1250 | `read_page_message` returns `TfView` for a valid `tf_view` and None for an `open` that is not a boolean | F1248 |
 | R1144 | `read_page_message` returns `Call` for a valid `call` and None for each bad field of Design; `reply_frame` writes length, `ReplyHeader` in key order, untouched bytes | F1144, F801 |
 | R308 | This page names every message dataclass field | F306 |
 | R408 | `start_json` writes the `start` JSON in key order | F409 |

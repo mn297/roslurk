@@ -132,3 +132,41 @@ def test_f1200_a_selected_status_topic_of_an_action_with_a_server_gets_a_latched
     # A lingering status tap is no page's selected topic, and stays latched.
     later = admit([], topics, TapReport(1.0), admission.held, CAPS, 1.0)
     assert later.wanted["/fibonacci/_action/status"] == TapSpec(STATUS_TYPE, latched=True)
+
+
+def test_f1254_an_open_tf_view_taps_every_tf_topic_with_a_writer_outside_the_caps():
+    tf_type = "tf2_msgs/msg/TFMessage"
+
+    def tf_topic(name, *qos):
+        return Topic(name, (tf_type,), tuple(Endpoint(f"{name}-w{i}", "p", None, tf_type, *pair)
+                                             for i, pair in enumerate(qos)), ())
+
+    topics = (
+        topic("/chatter"),
+        tf_topic("/tf", ("reliable", "volatile"), ("best_effort", "volatile")),
+        tf_topic("/tf_static", ("reliable", "transient_local"), ("reliable", "volatile")),
+        tf_topic("/robot1/tf_static", ("reliable", "transient_local"), ("best_effort", "transient_local")),
+        tf_topic("/nobody/tf"),
+    )
+    none = Budget(msgs=0, bytes=0, readers=200)  # the caps leave nothing for a window topic
+    requests = [Request("/chatter", ("/chatter",)), Request(None, ("/tf",), tf=True)]
+    admission = admit(requests, topics, TapReport(0.0), Held(), none, 0.0)
+    assert list(admission.wanted) == ["/chatter", "/tf", "/tf_static", "/robot1/tf_static"]
+    assert admission.wanted["/chatter"] == TapSpec("std_msgs/msg/String", selected=True)
+    assert admission.wanted["/tf"] == TapSpec(tf_type, every=True)
+    # Latched only when every writer is reliable and one is transient local.
+    assert admission.wanted["/tf_static"] == TapSpec(tf_type, latched=True, every=True)
+    assert admission.wanted["/robot1/tf_static"] == TapSpec(tf_type, every=True)
+    assert admission.states["/nobody/tf"] == "no_writer" and "/nobody/tf" not in admission.wanted
+    assert admission.used.msgs == 0  # a TF tap counts against no cap
+
+    # A TF topic that is also a page's selected topic keeps both marks; no open view, no TF tap.
+    both = admit([Request("/tf", tf=True)], topics, TapReport(0.0), Held(), CAPS, 0.0)
+    assert both.wanted["/tf"] == TapSpec(tf_type, selected=True, every=True)
+    assert "/tf" not in admit([Request(None, ("/chatter",))], topics, TapReport(0.0), Held(), CAPS, 0.0).wanted
+    off = admit(requests, topics, TapReport(0.0), Held(), CAPS, 0.0, subscribe=False)
+    assert (off.wanted, off.states["/tf"], off.states["/tf_static"]) == ({}, "off", "off")
+    # After the last view closes the TF taps linger 5 s, as every tap does.
+    later = admit([], topics, TapReport(1.0), admission.held, CAPS, 4.9)
+    assert later.wanted["/tf"] == TapSpec(tf_type, every=True)
+    assert "/tf" not in admit([], topics, TapReport(5.0), later.held, CAPS, 5.1).wanted

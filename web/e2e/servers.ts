@@ -36,6 +36,7 @@ export const SERVERS = {
   stale: { port: 8791, scenario: 'scenario_stale.json' }, // the talker's process ends at 2.5 s, still announced
   services: { port: 8789, scenario: 'scenario_services.json' }, // a node that serves two services and an action
   goals: { port: 8787, scenario: 'scenario_goals.json' }, // the same action, its status tap playing nine real arrays at 2 Hz, then holding the last
+  tf: { port: 8786, scenario: 'scenario_tf.json' }, // two TF trees, amr in / and cell in /cell, a fault of each tf- check
   replay: { port: 8792, from: 'recording_old.ndjson' }, // four frames 60 s apart in May 2026: the late node comes, goes, comes
 } as const satisfies Record<string, Server>
 
@@ -53,3 +54,4 @@ export const STALE = url(SERVERS.stale)
 export const SERVICES = url(SERVERS.services)
 export const GOALS = url(SERVERS.goals)
 export const REPLAY = url(SERVERS.replay)
+export const TF = url(SERVERS.tf)

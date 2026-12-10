@@ -11,6 +11,11 @@ import type { Card, CardView } from './cards'
 import { parseId, rowId } from './ids'
 import type { Settings } from './settings'
 import { Emitter } from './emitter'
+import { tfLit } from './tf'
+import type { Snapshot, TfMessage } from './wire'
+
+/** The `tf` message the TF tab shows and the snapshot that names its writers; null while the tab is hidden. */
+export type TfLight = { message: TfMessage; snapshot: Snapshot } | null
 
 /**
  * Collect what a selection lights: row ids, line ids, card ids, box ids and link ids.
@@ -76,17 +81,20 @@ export type Light = { lit: ReadonlySet<string>; fade: boolean; selected: string 
 /**
  * Light the union of the clicked element's set, the hovered element's set and the search matches.
  *
- * Each id is a card, box, row, line or link id of `view`; `found` is the search's set, already holding the cards it
- * lights. Every topic with a lit row, line or link id also lights its link id, so the table follows the canvas.
- * With `focus` = `fade` the rest fades, but only while something is lit, so an empty search dims nothing.
+ * Each id is a card, box, row, line or link id of `view`, or a TF row id; `found` is the search's set, already holding
+ * the cards it lights. With `tf`, the TF rules (`tfLit`) add to what the selection and the hover light. Every topic
+ * with a lit row, line or link id also lights its link id, so the table follows the canvas. With `focus` = `fade` the
+ * rest fades, but only while something is lit, so an empty search dims nothing.
  */
 export function lightState(
   view: CardView,
-  input: { selected: string | null; hovered: string | null; found: ReadonlySet<string>; focus: Settings['focus'] },
+  input: { selected: string | null; hovered: string | null; found: ReadonlySet<string>; focus: Settings['focus']; tf?: TfLight },
 ): Light {
   const lit = new Set(input.found)
   for (const source of [input.selected, input.hovered]) {
-    if (source !== null) for (const id of litSet(view, source)) lit.add(id)
+    if (source === null) continue
+    for (const id of litSet(view, source)) lit.add(id)
+    if (input.tf) for (const id of tfLit(source, input.tf.message, input.tf.snapshot, view)) lit.add(id)
   }
   // A topic and an action of one name light together.
   const names = new Set<string>()
@@ -123,9 +131,17 @@ export class LightStore extends Emitter {
   private hovered: string | null = null
   private light: Light = { lit: new Set(), fade: false, selected: null }
   private hoverLit: ReadonlySet<string> = new Set() // what the hovered element alone lights, without the selection
+  private tf: TfLight = null
 
   set(input: LightInput) {
     this.input = input
+    this.update()
+  }
+
+  /** Take the `tf` message the TF tab shows, for the TF rules; null while the tab is hidden. */
+  setTf(tf: TfLight) {
+    if (tf?.message === this.tf?.message && tf?.snapshot === this.tf?.snapshot) return
+    this.tf = tf
     this.update()
   }
 
@@ -163,8 +179,8 @@ export class LightStore extends Emitter {
     const input = this.input
     if (input === null) return
     const hovered = input.hover ? this.hovered : null
-    this.light = lightState(input.view, { selected: input.selected, hovered, found: input.found, focus: input.focus })
-    this.hoverLit = hovered === null ? new Set() : lightState(input.view, { selected: null, hovered, found: new Set(), focus: 'highlight' }).lit
+    this.light = lightState(input.view, { selected: input.selected, hovered, found: input.found, focus: input.focus, tf: this.tf })
+    this.hoverLit = hovered === null ? new Set() : lightState(input.view, { selected: null, hovered, found: new Set(), focus: 'highlight', tf: this.tf }).lit
     this.notify()
   }
 }

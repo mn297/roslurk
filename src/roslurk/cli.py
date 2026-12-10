@@ -386,6 +386,8 @@ def doctor_checks(check: list[str], skip: list[str]) -> tuple[CheckName, ...]:
     for name in (*check, *skip):
         if name == "silent":
             raise CliError("the silent check runs only in the page of roslurk serve")
+        if name.startswith("tf-"):
+            raise CliError("the tf checks run only in the TF tab of roslurk serve")
         if name not in CHECKS:
             raise CliError(f"unknown check '{name}'; checks are {', '.join(CHECKS)}")
     return tuple(c for c in CHECKS if (c in DEFAULT_CHECKS or c in check) and c not in skip)

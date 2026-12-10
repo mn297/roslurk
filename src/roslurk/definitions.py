@@ -6,9 +6,9 @@ the first section of `X.srv`, and `pkg/action/X_Goal` the first of `X.action`.
 The folders are the ones `serve --msgs DIR` names, in order, then `<entry>/share` for each entry
 of `AMENT_PREFIX_PATH`. A named folder with no `<pkg>/msg/` folder, such as a colcon `install/`
 folder, stands for the `share/` folders inside it. After every folder comes the built-in set: the
-`.msg` texts of RoboStack's message packages for ROS 2 Humble, Jazzy, Kilted and Lyrical, with the
-RIHS01 hash each distribution but Humble gives a type, in `ros_msgs.json.gz`, which
-`tools/build_msgdb.py` writes. Where two distributions' texts of a type differ, the hashes the
+`.msg` texts of RoboStack's message packages for ROS 2 Humble, Jazzy, Kilted and Lyrical, and of the Unitree
+packages of `PINNED` at one commit, with the RIHS01 hash each distribution but Humble gives a type, in
+`ros_msgs.json.gz`, which `tools/build_msgdb.py` writes. Where two distributions' texts of a type differ, the hashes the
 topic's writers announce pick the text; Humble's writers announce none, so no hash picks Humble's.
 With no announced hash, a type a folder holds always comes from the folder. With one, each source
 gives a candidate, and the built-in text with that hash comes before the `AMENT_PREFIX_PATH`
@@ -42,6 +42,9 @@ MAX_FILE_BYTES = 64 * 1024  # a larger .msg file is left out; the largest in the
 BUILTIN_FILE = "ros_msgs.json.gz"
 BUILTIN_SOURCE = "roslurk's built-in set"
 DISTROS = ("humble", "jazzy", "kilted", "lyrical")  # the distributions of the built-in set, oldest first
+# The packages the built-in set takes from a repository at one commit, not from RoboStack, with the origin a source
+# names in place of the distributions. `tools/build_msgdb.py` pins the commit (UNITREE_COMMIT).
+PINNED = dict.fromkeys(("unitree_api", "unitree_go", "unitree_hg"), "unitree_ros2 668d1ec")
 MAX_CANDIDATES = 4  # candidates one `definitions` message carries; four of the largest built-in tree are 112 kB
 
 
@@ -106,9 +109,13 @@ def builtin_text(ros_type: str, distro: str) -> str | None:
     return next((entry["text"] for entry in builtin_types().get(ros_type, ()) if distro in entry["in"]), None)
 
 
-def builtin_source(distros: Sequence[str]) -> str:
-    """Name the built-in set with the distributions a text was taken for, as `roslurk's built-in set (Humble)`."""
-    return f"{BUILTIN_SOURCE} ({', '.join(distro.capitalize() for distro in distros)})"
+def builtin_source(distros: Sequence[str], ros_type: str = "") -> str:
+    """Name the built-in set with the distributions a text was taken for, as `roslurk's built-in set (Humble)`.
+
+    A type of a `PINNED` package names its origin instead, as `roslurk's built-in set (unitree_ros2 668d1ec)`.
+    """
+    origin = PINNED.get(ros_type.split("/")[0]) or ", ".join(distro.capitalize() for distro in distros)
+    return f"{BUILTIN_SOURCE} ({origin})"
 
 
 def find_definitions(ros_type: str, msgs: Sequence[str | Path], environ: Mapping[str, str],
@@ -168,7 +175,7 @@ def _collect(ros_type: str, folders: Sequence[Path], hashes: Collection[str],
             if not held:
                 continue
             chosen = chosen or held
-            found = builtin_source(held), builtin_text(name, held[0])
+            found = builtin_source(held, name), builtin_text(name, held[0])
         where, text = found
         if name == ros_type:
             source = where

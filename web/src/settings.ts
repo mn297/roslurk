@@ -23,7 +23,7 @@ export const CHOICES = {
   font: ['mono', 'inter', 'plex', 'system'], // the UI text and the table's rows; the cards always keep the mono font
   focus: ['highlight', 'fade'],
   actions: [true, false],
-  services: [false, true], // each service as a dotted line from its client to its server
+  services: [true, false], // each service as a dotted line from its client to its server
   infra: [false, true],
   legend: [true, false],
   showProcess: [true, false],
@@ -47,6 +47,8 @@ export const CHOICES = {
   tableRate: [true, false],
   tableSort: ['name', 'type', 'state', 'writers', 'readers'],
   tableDir: ['natural', 'reverse'], // the order of tableSort, or that order upside down
+  bottomTab: ['topics', 'tf'], // the drawer's tab: the topic table, or the TF tree
+  tfMode: ['tree', 'writer'], // the TF table as the frame tree, or grouped by writer node
   minimap: [true, false],
   minimapCorner: ['bottom-right', 'bottom-left', 'top-right', 'top-left'],
   minimapSize: ['medium', 'small', 'large'], // 200 × 150, 140 × 105 and 300 × 225 px
@@ -90,10 +92,11 @@ export const GROUPS: readonly (readonly [string, readonly (keyof Settings)[]])[]
   ['Cards', ['showProcess', 'showCounts', 'showServices', 'shortIds', 'listNodes']],
   ['Finding', ['focus', 'hover', 'selectColour', 'search']],
   ['Panels', ['legend', 'table', 'minimap']],
-  ['Topic table', ['tableState', 'tableType', 'tableWriters', 'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir']],
+  ['Topic table', ['tableState', 'tableType', 'tableWriters', 'tableReaders', 'tableQos', 'tableRate', 'tableSort', 'tableDir', 'bottomTab']],
   ['Mini-map', ['minimapCorner', 'minimapSize']],
   ['Inspect', ['panel', 'panelWidth', 'panelProcess', 'panelQos', 'panelServices', 'panelRate', 'panelMessage', 'panelType', 'panelCall', 'msgView', 'arrayCap', 'panelLit', 'slowAfter']],
   ['Doctor', ['doctorMarks', 'doctorList', 'doctorBar', 'doctorMin']],
+  ['TF', ['tfMode']],
   ['Timeline', ['timeline', 'timelineSide', 'pastTint', 'pastNext', 'staleMarks']],
 ]
 

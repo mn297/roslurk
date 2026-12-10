@@ -13,7 +13,7 @@ import { lineId, linkId, type LinkKind, namespaceFrameId, nodeCardId, pairLineId
 import { CHOICES, type Settings } from './settings'
 import { hasHiddenSegment, isInfraService, isInfraTopic, prefixes } from './names'
 import type { OrderRegistry } from './order'
-import type { Endpoint, Node as RosNode, Participant, Snapshot } from './wire'
+import { TF_TYPE, type Endpoint, type Node as RosNode, type Participant, type Snapshot } from './wire'
 import { compare, lastSegment, plural } from './text'
 
 export type Tag = 'ACT' | 'BE' | 'SRV' | 'TL'
@@ -222,8 +222,11 @@ export function cardTitle(
   return settings.shortIds && LONG_ID.test(title) ? title.slice(0, title.lastIndexOf('_')) + '_…' + title.slice(-4) : title
 }
 
-/** Collect the links, the cards and the frames that a snapshot and the settings make, before any fold. */
-function scan(snapshot: Snapshot, settings: Settings) {
+/**
+ * Collect the links, the cards and the frames that a snapshot and the settings make, before any fold. With `tf`, a TF
+ * topic the infrastructure rule hides is a bus link of its writers only, so each writer's card shows its row.
+ */
+function scan(snapshot: Snapshot, settings: Settings, tf = false) {
   const participants = new Map(snapshot.participants.map((p) => [p.id, p]))
   const nodes = snapshot.nodes.filter((node) => settings.infra || !hasHiddenSegment(node.id))
   const nodeById = new Map<string, RosNode>(nodes.map((node) => [node.id, node]))
@@ -248,30 +251,33 @@ function scan(snapshot: Snapshot, settings: Settings) {
   }
 
   const links: Link[] = []
-  const addLink = (kind: Link['kind'], name: string, types: string[], writers: Set<string>, readers: Set<string>, tags: Tag[]) => {
+  const addLink = (kind: Link['kind'], name: string, types: string[], writers: Set<string>, readers: Set<string>, tags: Tag[], bus = false) => {
     const pairs: [string, string][] = []
     for (const w of writers) for (const r of readers) if (w !== r) pairs.push([w, r])
     const infra = kind === 'topic' ? isInfraTopic(name) : kind === 'service' ? isInfraService(name) : hasHiddenSegment(name)
-    const state = pairs.length === 0 ? 'loose' : infra || pairs.length > BUS_PAIRS ? 'bus' : 'linked'
+    const state = bus ? 'bus' : pairs.length === 0 ? 'loose' : infra || pairs.length > BUS_PAIRS ? 'bus' : 'linked'
     const link: Link = { kind, name, type: types[0] ?? '', types, writers, readers, pairs, state, tags }
     links.push(link)
     for (const w of writers) members.get(w)!.writes.push(link)
     for (const r of readers) members.get(r)!.reads.push(link)
   }
   for (const topic of snapshot.topics) {
-    if (!settings.infra && isInfraTopic(topic.name)) continue
+    // A TF topic the rule hides shows, while the TF tab does, on its writers' cards alone.
+    const writersOnly = !settings.infra && isInfraTopic(topic.name) && tf && topic.types.includes(TF_TYPE)
+    if (!settings.infra && isInfraTopic(topic.name) && !writersOnly) continue
     const counted = (ends: Endpoint[]) => ends.filter((end) => {
       const card = cardOfEnd(end)
       if (card !== null) cardOfEndpoint.set(end.id, card)
       return card !== null
     })
     const pubs = counted(topic.publishers)
-    const subs = counted(topic.subscribers)
+    if (writersOnly && pubs.length === 0) continue
+    const subs = writersOnly ? [] : counted(topic.subscribers)
     const ends = [...pubs, ...subs]
     const tags: Tag[] = []
     if (ends.some((end) => end.reliability === 'best_effort')) tags.push('BE')
     if (ends.some((end) => end.durability === 'transient_local')) tags.push('TL')
-    addLink('topic', topic.name, topic.types, new Set(pubs.map(cardOfEnd) as string[]), new Set(subs.map(cardOfEnd) as string[]), tags)
+    addLink('topic', topic.name, topic.types, new Set(pubs.map(cardOfEnd) as string[]), new Set(subs.map(cardOfEnd) as string[]), tags, writersOnly)
   }
   for (const action of settings.actions ? snapshot.actions : []) {
     if (!settings.infra && hasHiddenSegment(action.name)) continue
@@ -320,9 +326,9 @@ function scan(snapshot: Snapshot, settings: Settings) {
   return { participants, links, members: kept, quiet, frames, chainOf, cardOfEndpoint }
 }
 
-/** Return the id of every frame `buildCards` can make for these settings, sorted; the input of `foldedSet`. */
-export function allFrameIds(snapshot: Snapshot, settings: Settings): string[] {
-  return [...scan(snapshot, settings).frames.keys()].sort()
+/** Return the id of every frame `buildCards` can make for these settings and `tf`, sorted; the input of `foldedSet`. */
+export function allFrameIds(snapshot: Snapshot, settings: Settings, tf = false): string[] {
+  return [...scan(snapshot, settings, tf).frames.keys()].sort()
 }
 
 /** Return the frames to fold: each one whose membership in `toggled` differs from the view being condensed. */
@@ -336,7 +342,8 @@ export function foldedSet(frameIds: readonly string[], view: Settings['view'], t
  * `toggled` holds the frames the user toggled; `foldedSet` turns them into the frames drawn as boxes, from the same
  * scan of the snapshot. `order` and `colours` live as long as the page, so an element keeps its place in the input of
  * the layout and a key keeps its colour from one snapshot to the next. Only the `rows` style of a linked topic is
- * built; `pills` and `pairs` draw as `rows`.
+ * built; `pills` and `pairs` draw as `rows`. `tf`, true while the TF tab is shown, gives each writer of a hidden TF
+ * topic its row (R1266).
  */
 export function buildCards(
   snapshot: Snapshot,
@@ -344,8 +351,9 @@ export function buildCards(
   toggled: ReadonlySet<string>,
   order: OrderRegistry,
   colours: ColourRegistry,
+  tf = false,
 ): CardView {
-  const { participants, links, members, quiet, frames, chainOf, cardOfEndpoint } = scan(snapshot, settings)
+  const { participants, links, members, quiet, frames, chainOf, cardOfEndpoint } = scan(snapshot, settings, tf)
   const folded = foldedSet([...frames.keys()], settings.view, toggled)
   const memberById = new Map(members.map((m) => [m.id, m]))
 
@@ -564,15 +572,26 @@ export function buildCards(
     .filter((s): s is Swatch => s.colour !== null && used.has(s.colour))
     .sort((a, b) => a.colour - b.colour)
 
-  // The table lists every link with an end, folded or trimmed off the cards or not.
-  const titles = (ids: ReadonlySet<string>) => [...ids].sort(byRank).map((id) => memberById.get(id)!.title)
-  const topics = links
+  // The table lists every link with an end, folded or trimmed off the cards or not, and hidden by services, actions
+  // or infra or not. A card the canvas does not draw sorts after the drawn ones by id: byRank would rank it, and the
+  // rank fixes where a card lands when it shows.
+  const all = scan(snapshot, { ...settings, services: true, actions: true, infra: true })
+  const allById = new Map(all.members.map((m) => [m.id, m]))
+  const titles = (ids: ReadonlySet<string>) => {
+    const drawn = [...ids].filter((id) => memberById.has(id)).sort(byRank)
+    const hidden = [...ids].filter((id) => !memberById.has(id)).sort()
+    return [...drawn, ...hidden].map((id) => allById.get(id)!.title)
+  }
+  const topics = all.links
     .filter((link) => link.writers.size + link.readers.size > 0)
-    .map((link): TopicEntry => ({
-      id: linkId(link.kind, link.name), kind: link.kind, name: link.name, types: link.types, state: link.state,
-      tags: link.tags, writers: titles(link.writers), readers: titles(link.readers),
-      ends: [...new Set([...link.writers, ...link.readers].map((id) => repOf(memberById.get(id)!)))].sort(byRank),
-    }))
+    .map((link): TopicEntry => {
+      const drawn = [...link.writers, ...link.readers].filter((id) => memberById.has(id))
+      return {
+        id: linkId(link.kind, link.name), kind: link.kind, name: link.name, types: link.types, state: link.state,
+        tags: link.tags, writers: titles(link.writers), readers: titles(link.readers),
+        ends: [...new Set(drawn.map((id) => repOf(memberById.get(id)!)))].sort(byRank),
+      }
+    })
     .sort((a, b) => compare(a.name, b.name) || compare(a.kind, b.kind))
 
   // What stands for each card on the canvas, so a reader of the view needs no fold rule of its own.

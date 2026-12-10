@@ -1,6 +1,6 @@
 [project]
 name = "roslurk"
-version = "0.4.1"
+version = "0.4.2"
 description = "One command shows your whole ROS 2 network as a live graph in your browser: nodes, topics, services and actions. It only listens."
 # hatch_build.py sets the readme: README.md with each image path as a full URL, since PyPI loads no relative path.
 dynamic = ["readme"]
@@ -8,7 +8,7 @@ dynamic = ["readme"]
 requires-python = ">=3.12,<3.14"
 # The licence of every file in the wheel: roslurk's own code is Apache-2.0; the built page and the message database
 # hold other projects' work, which THIRD_PARTY_NOTICES.md names one by one.
-license = "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
+license = "Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "mn297", email = "mn297@users.noreply.github.com" }]
 keywords = ["ros2", "dds", "rtps", "cyclonedds", "zenoh", "robotics", "graph", "introspection", "debugging"]

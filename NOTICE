@@ -11,8 +11,12 @@ its own licence:
     of them, elkjs, is distributed under the Eclipse Public License 2.0;
   - the fonts Inter and IBM Plex Sans, which the page ships, under the SIL Open
     Font License 1.1;
-  - the definitions (.msg, .srv and .action files) of 43 ROS 2 message packages, as
-    four distributions ship them: Humble, Jazzy, Kilted and Lyrical.
+  - the definitions (.msg, .srv and .action files) of 46 ROS 2 message packages, as
+    four distributions ship them: Humble, Jazzy, Kilted and Lyrical; three of
+    them, Unitree's unitree_api, unitree_go and unitree_hg, at one commit of their
+    repository, under the BSD 3-Clause License;
+  - a Python port of the XXH3-128 hash of xxHash, in roslurk/xxh3.py, under the
+    BSD 2-Clause License.
 
 The file THIRD_PARTY_NOTICES.md names each of them with its version, its licence
 and where its source is, and holds each licence text.

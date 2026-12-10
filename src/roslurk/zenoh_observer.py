@@ -7,7 +7,8 @@ topics, services and actions with no Zenoh rule.
 
 `ZenohObserver` reads the tokens with one client session that declares one liveliness subscriber and nothing else: no
 token, publisher or queryable, so no `ros2` tool lists roslurk. Its taps add one plain subscriber per topic a caller
-names, which declares no token either. Only the calls that open a session import `zenoh`.
+names, which declares no token either. Each sample's attachment ends in its writer's gid, the XXH3-128 hash of the
+writer's token key, so a tap names the writer of each sample. Only the calls that open a session import `zenoh`.
 """
 
 import hashlib
@@ -31,8 +32,11 @@ from roslurk.address import MAX_DOMAIN, ZENOH_ROUTER
 from roslurk.calls import CallFailed, Reply
 from roslurk.model import RawEndpoint, RawGraph, RawNodeClaim, RawParticipant, Source, raw_graph
 from roslurk.names import dds_type
-from roslurk.observer import LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, TapReport, TapSpec, TapState
+from roslurk.observer import (
+    LARGE_DEPTH, LARGE_TYPES, TAP_DEPTH, TAP_SECONDS, Every, EveryBuffer, TapReport, TapSample, TapSpec, TapState,
+)
 from roslurk.rates import RateCounter
+from roslurk.xxh3 import xxh3_128
 
 if TYPE_CHECKING:
     import zenoh
@@ -121,6 +125,23 @@ def _zid_guid(zid: str) -> bytes:
     return bytes.fromhex(zid.rjust(32, "0"))
 
 
+def endpoint_guid(token: Token) -> bytes:
+    """Give the 16 bytes that stand for an endpoint token's GUID: stable while its process lives, distinct per endpoint.
+
+    Nothing reads a vendor from it.
+    """
+    return hashlib.blake2b(f"{token.zid}/{token.entity_id}".encode(), digest_size=16).digest()
+
+
+def writer_gids(keys: Iterable[str], tokens: Mapping[str, Token]) -> dict[bytes, str]:
+    """Map the gid of each publisher token among `keys` to its endpoint id, as the snapshot spells it.
+
+    rmw_zenoh makes an endpoint's gid by hashing its whole token key with XXH3-128, and attaches the gid to each sample
+    it writes.
+    """
+    return {xxh3_128(key.encode()): endpoint_guid(tokens[key]).hex() for key in keys if tokens[key].kind == "MP"}
+
+
 def token_graph(tokens: Iterable[Token], facts: Mapping[str, Mapping[str, str]]) -> RawGraph:
     """Spell the tokens of one domain as a raw graph: a participant per zid, an endpoint per token, a claim per node.
 
@@ -140,8 +161,7 @@ def token_graph(tokens: Iterable[Token], facts: Mapping[str, Mapping[str, str]])
             nodes[token.zid, token.node_id] = token
             continue
         assert token.name is not None and token.dds_type is not None  # parse_token sets both for an endpoint
-        # Stable while the process lives and distinct per endpoint; nothing reads a vendor from it.
-        endpoint = hashlib.blake2b(f"{token.zid}/{token.entity_id}".encode(), digest_size=16).digest()
+        endpoint = endpoint_guid(token)
         direction, prefix = _ENDPOINTS[token.kind]
         if prefix == "rt":
             topic, dds_type = "rt" + token.name, token.dds_type
@@ -312,6 +332,15 @@ def attachment_time(attachment) -> float | None:
     return struct.unpack_from("<q", data, 8)[0] / 1e9 if len(data) >= 16 else None
 
 
+def attachment_gid(attachment) -> bytes | None:
+    """Read the gid of the writer of a sample from its rmw_zenoh attachment: the 16 bytes after its length byte 16.
+
+    A missing attachment, or one that holds no 16-byte gid at byte 17, gives None.
+    """
+    data = b"" if attachment is None else attachment.to_bytes()
+    return data[17:33] if len(data) >= 33 and data[16] == 16 else None
+
+
 def _undeclare(taps: Iterable["_Tap"]) -> None:
     """Undeclare each tap's subscriber; one that fails stays declared until the session closes, and the rest go."""
     for tap in taps:
@@ -334,6 +363,7 @@ class _Tap:
         self.newest: tuple[int, bytes, float | None, float] | None = None  # as `TapReport.newest` holds it
         self.matched = 0
         self.hashes: tuple[str, ...] = ()
+        self.every: EveryBuffer | None = None  # each sample since the last take, while the spec asks for every one
 
 
 class ZenohObserver:
@@ -361,6 +391,8 @@ class ZenohObserver:
         # The observer thread swaps in a new index each time the token set changes; the taps thread only reads it.
         self._publishers: Mapping[tuple[str, str], tuple[str | None, ...]] = {}
         self._servers: Mapping[tuple[str, str], tuple[str | None, ...]] = {}  # the same, of the service servers
+        self._writers: Mapping[bytes, str] = {}  # the same: a publisher's gid -> its endpoint id
+        self._gids: dict[bytes, str] = {}  # a publisher's gid -> its endpoint id; the observer thread's alone
         # Guards the wanted set, the open taps, the taps' session and thread. The taps poll holds it to drain.
         self._taps_lock = threading.Lock()
         self._wanted: dict[str, TapSpec] = {}
@@ -403,6 +435,11 @@ class ZenohObserver:
                 if tap.newest is not None:
                     newest[topic] = tap.newest
             return TapReport(now, taps, newest)
+
+    def take_every(self) -> dict[str, Every]:
+        """Return and clear the samples of each open `every` tap, in take order, each named by its attachment's gid."""
+        with self._taps_lock:
+            return {topic: tap.every.take() for topic, tap in self._taps.items() if tap.every is not None}
 
     def call(self, service: str, ros_type: str, request: bytes, form: str, seconds: float) -> Reply:
         """Send one request to a service as one query on the open session and wait for the reply that names it.
@@ -501,7 +538,7 @@ class ZenohObserver:
             replies = self._stored(session, key, topic) if spec.latched else None
             with self._taps_lock:
                 self._taps[topic] = _Tap(subscriber, time.monotonic(), spec, replies)
-        publishers = self._publishers
+        publishers, writers = self._publishers, self._writers
         with self._taps_lock:
             taps = list(self._taps.items())
         for topic, tap in taps:
@@ -509,13 +546,22 @@ class ZenohObserver:
             samples = self._drain_replies(tap) + list(itertools.islice(iter(tap.subscriber.try_recv, None), TAP_DEPTH))
             hashes = publishers.get((topic, dds_type(tap.spec.ros_type)), ())
             at, seen = time.monotonic(), time.time()
+            every = wanted.get(topic, tap.spec).every
+            kept = [TapSample(s.payload.to_bytes(), attachment_time(s.attachment), seen,
+                              writers.get(attachment_gid(s.attachment))) for s in samples] if every else []
             with self._taps_lock:
                 for sample in samples:
                     tap.received += 1
-                    tap.counter.add(at, len(sample.payload))  # no copy: only the newest sample's bytes are kept
+                    tap.counter.add(at, len(sample.payload))  # no copy unless `every`: else only the newest is kept
                 if samples:
                     last = samples[-1]
                     tap.newest = (tap.received, last.payload.to_bytes(), attachment_time(last.attachment), seen)
+                if every and tap.every is None:
+                    tap.every = EveryBuffer()
+                elif not every:
+                    tap.every = None
+                for sample in kept:
+                    tap.every.add(sample)
                 tap.matched, tap.hashes = len(hashes), tuple(sorted({h for h in hashes if h}))
 
     @staticmethod
@@ -568,6 +614,7 @@ class ZenohObserver:
             self.answered = True
             # A new session hands over every token that exists now, so none of an earlier session's may stay.
             self._tokens, self._publishers, self._servers, self._facts, self._asked = {}, {}, {}, {}, set()
+            self._writers, self._gids = {}, {}
             try:
                 # History hands over the tokens that exist now; a FIFO that holds TOKENS_MAX samples takes such a burst
                 # in one tick. A FIFO of 4 handed over 5 of 36 tokens per drain and held a Zenoh thread in between.
@@ -604,6 +651,7 @@ class ZenohObserver:
                     self._learn(session)
                     self._publishers = publisher_hashes(self._tokens.values())
                     self._servers = publisher_hashes(self._tokens.values(), "SS")
+                    self._writers = dict(self._gids)
                     graph = token_graph(self._tokens.values(), self._facts)
                     if graph != last:
                         last = graph
@@ -631,7 +679,10 @@ class ZenohObserver:
         changed = False
         for key, alive in changes:
             if not alive:
-                changed |= self._tokens.pop(key, None) is not None
+                gone = self._tokens.pop(key, None)
+                if gone is not None and gone.kind == "MP":
+                    self._gids.pop(xxh3_128(key.encode()), None)
+                changed |= gone is not None
                 continue
             if key in self._tokens or (token := parse_token(key)) is None:
                 continue
@@ -641,5 +692,6 @@ class ZenohObserver:
                     self._warned = True
                 continue
             self._tokens[key] = token
+            self._gids.update(writer_gids([key], self._tokens))
             changed = True
         return changed

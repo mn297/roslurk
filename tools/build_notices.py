@@ -5,6 +5,9 @@ Run it as `pixi run notices`, after `pixi run web-install`. The page's component
 `FONTS`, whose licence texts lie beside them in `web/src/fonts`. The message
 packages are the ones whose types `src/roslurk/ros_msgs.json.gz` holds; the database also holds each package's
 version, licence names and URLs in each distribution, as `tools/build_msgdb.py` read them from its `package.xml`.
+A package it read from its repository at one commit, not from RoboStack, also holds `rights`: the copyright lines of
+the repository's `LICENSE`.
+The ported code is `src/roslurk/xxh3.py`, whose header holds the original's copyright line and licence text.
 The output is the same bytes for the same inputs. It stops on a licence text it cannot name, on a dual licence
 with no entry in `CHOSEN`, on a licence name of a `package.xml` it does not know, and on a package whose licence
 names differ between two distributions.
@@ -26,6 +29,7 @@ ROS_LICENCES = {
     "Apache 2.0": "Apache-2.0",
     "Apache-2.0": "Apache-2.0",
     "BSD-3-Clause": "BSD-3-Clause",
+    "BSD 3-Clause License": "BSD-3-Clause",  # the Unitree packages
     "MIT": "MIT",
     "BSD": None,
 }
@@ -35,6 +39,7 @@ MARKERS = (
     ("EPL-2.0", "eclipsepubliclicensev20"),
     ("Apache-2.0", "apachelicenseversion20january2004"),
     ("BSD-3-Clause", "neitherthenameof"),
+    ("BSD-2-Clause", "redistributionsofsourcecodemustretaintheabovecopyrightnotice"),
     ("ISC", "permissiontousecopymodifyandordistributethissoftwareforanypurposewithorwithoutfee"),
     ("OFL-1.1", "silopenfontlicenseversion11"),
     ("MIT", "permissionisherebygrantedfreeofchargetoanypersonobtainingacopy"),
@@ -55,6 +60,8 @@ FONTS = (
      ("https://github.com/fontsource/font-files", "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz")),
 )
 ELK_SOURCE = "https://github.com/eclipse-elk/elk"
+# The code roslurk ports from another project: its name, the version ported, its declared licence and its source.
+XXHASH = ("xxHash (XXH3-128)", "commit `8ffd354`", "BSD-2-Clause", ("https://github.com/Cyan4973/xxHash",))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -126,6 +133,15 @@ def font_components(folder: Path) -> list[Component]:
     return found
 
 
+def ported_components(module: Path) -> list[Component]:
+    """Read the ported xxHash's copyright and licence text from the comment block at the head of `xxh3.py`."""
+    lines = [line.removeprefix("#").removeprefix(" ") for line in module.read_text(encoding="utf-8").splitlines()
+             if line.startswith("#")]
+    text = "\n".join(lines[:next(i for i, line in enumerate(lines) if line.startswith("You can contact"))])
+    rights = tuple(line.strip() for line in text.splitlines() if RIGHTS.match(line))
+    return [Component(*XXHASH, rights=rights, text=text)]
+
+
 def versions_text(versions: dict[str, str]) -> str:
     """Write a package's version per distribution, oldest first, as `4.9.2 (Humble); 5.3.8 (Jazzy, Kilted)`."""
     held: dict[str, list[str]] = {}
@@ -137,7 +153,9 @@ def versions_text(versions: dict[str, str]) -> str:
 def ros_components(database: Path) -> list[Component]:
     """Read each message package of the database: its version per distribution, its licence names and its URLs.
 
-    The URLs are the newest distribution's. The licence names must be the same in every distribution.
+    The URLs are the newest distribution's. The licence names must be the same in every distribution. A package read
+    from its repository (one with `rights`) gives its licence as an SPDX id, its copyright lines, and its repository
+    URL alone: the ROS index does not list it.
     """
     data = json.loads(gzip.decompress(database.read_bytes()))
     found = []
@@ -151,10 +169,15 @@ def ros_components(database: Path) -> list[Component]:
         unknown = [d for d in declared if d not in ROS_LICENCES]
         if unknown or not declared:
             sys.exit(f"{name}: licence {unknown or 'missing'} is not in ROS_LICENCES")
-        urls = list(facts.values())[-1]["urls"]
+        newest = list(facts.values())[-1]
+        urls = newest["urls"]
         own = [urls[kind].removesuffix(".git") for kind in ("repository", "website") if kind in urls][:1]
         versions = versions_text({distro: each["version"] for distro, each in facts.items()})
-        found.append(Component(name, versions, " and ".join(declared), (*own, ROS_INDEX.format(name))))
+        rights = tuple(newest.get("rights", ()))
+        if rights:
+            found.append(Component(name, versions, " and ".join(ROS_LICENCES[d] for d in declared), tuple(own), rights))
+        else:
+            found.append(Component(name, versions, " and ".join(declared), (*own, ROS_INDEX.format(name))))
     return found
 
 
@@ -192,9 +215,9 @@ def _texts(npm: list[Component], apache_text: str) -> dict[str, tuple[str, list[
     return dict(sorted(texts.items()))
 
 
-def notices(npm: list[Component], ros: list[Component], apache_text: str) -> str:
-    """Build the notices file: the two component tables, a paragraph on each dual licence, and each text once."""
-    texts = _texts(npm, apache_text)
+def notices(npm: list[Component], ros: list[Component], apache_text: str, ported: list[Component] = ()) -> str:
+    """Build the notices file: the component tables, a paragraph on each dual licence, and each text once."""
+    texts = _texts([*npm, *ported], apache_text)
     heading_of = {member.name: heading for heading, (_, members) in texts.items() for member in members}
     out = [
         "# Third-party notices",
@@ -250,12 +273,35 @@ def notices(npm: list[Component], ros: list[Component], apache_text: str) -> str
         "and the copyright of each package is with its authors.",
         "A plain `BSD` names no one text: the package's source holds its licence file. Under Licence texts, the",
         "Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own file may word them differently.",
+    ]
+    pinned = [c.name for c in ros if c.rights]
+    if pinned:
+        out += _wrap(f"RoboStack does not package {_names(pinned)}: they come from their repository at one commit, the "
+                     "same texts in every distribution, and the Version column gives that commit. Their row gives the "
+                     "SPDX id of the licence their `package.xml` names and the copyright line of the repository's "
+                     "`LICENSE`.")
+    out += [
         "",
         "| Package | Version | Licence, as `package.xml` declares it | Copyright | Source |",
         "|---|---|---|---|---|",
     ]
     for c in ros:
-        out.append(f"| `{c.name}` | {c.version} | {_cell(c.declared)} | {NO_HOLDER} | {' ; '.join(c.sources)} |")
+        out.append(f"| `{c.name}` | {c.version} | {_cell(c.declared)} | {_cell(_rights(c))} "
+                   f"| {' ; '.join(c.sources)} |")
+    if ported:
+        out += [
+            "",
+            "## Ported code (`roslurk/xxh3.py`)",
+            "",
+            "`roslurk/xxh3.py` is a Python port of the portable XXH3-128 hash of the project below, which names the",
+            "writer of each rmw_zenoh sample. The module's header holds the original's copyright line and licence text.",
+            "",
+            "| Component | Version | Licence | Text | Copyright | Source |",
+            "|---|---|---|---|---|---|",
+        ]
+        for c in ported:
+            out.append(f"| {c.name} | {c.version} | {c.declared} | {heading_of[c.name]} | {_cell(_rights(c))} "
+                       f"| {' ; '.join(c.sources)} |")
     out += ["", "## Licence texts"]
     for heading, (text, members) in texts.items():
         spdx = heading.split(",")[0]
@@ -280,7 +326,8 @@ def main() -> None:
     npm = npm_components(root / "web")
     fonts = font_components(root / "web" / "src" / "fonts")
     ros = ros_components(root / "src" / "roslurk" / "ros_msgs.json.gz")
-    text = notices(npm + fonts, ros, (root / "LICENSE").read_text(encoding="utf-8"))
+    ported = ported_components(root / "src" / "roslurk" / "xxh3.py")
+    text = notices(npm + fonts, ros, (root / "LICENSE").read_text(encoding="utf-8"), ported)
     out = Path(sys.argv[1])
     out.write_text(text, encoding="utf-8")
     print(f"{out}: {len(npm)} npm packages, {len(fonts)} fonts, {len(ros)} message packages, "

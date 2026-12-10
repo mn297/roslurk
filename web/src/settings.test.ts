@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import { CHOICES, DEFAULTS, GROUPS, parseSettings, settingsQuery, type Settings } from './settings'
 
-test('W201 the defaults are the first value of each of the 63 fields', () => {
+test('W201 the defaults are the first value of each of the 65 fields', () => {
   expect(DEFAULTS).toEqual({
     view: 'full', frameBy: 'process', colourBy: 'process', linked: 'rows', lineName: 'each', lineShape: 'ortho',
-    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', theme: 'system', font: 'mono', focus: 'highlight', actions: true, services: false, infra: false,
+    layout: 'flow', loose: 'all', quiet: 'card', clip: 34, density: 'normal', theme: 'system', font: 'mono', focus: 'highlight', actions: true, services: true, infra: false,
     legend: true, showProcess: true, showCounts: true, showServices: false, showType: true, showQos: true, showRate: true, relNames: true,
     shortIds: false, listNodes: true, hover: true, selectColour: true, search: true, table: true,
-    tableState: true, tableType: true, tableWriters: true, tableReaders: true, tableQos: true, tableRate: true, tableSort: 'name', tableDir: 'natural',
+    tableState: true, tableType: true, tableWriters: true, tableReaders: true, tableQos: true, tableRate: true, tableSort: 'name', tableDir: 'natural', bottomTab: 'topics', tfMode: 'tree',
     minimap: true, minimapCorner: 'bottom-right', minimapSize: 'medium',
     panel: true, panelWidth: 'medium', panelProcess: true, panelQos: true, panelServices: true, panelRate: true,
     panelMessage: true, panelType: true, panelCall: true, msgView: 'tree', arrayCap: 20, panelLit: true, slowAfter: 5,

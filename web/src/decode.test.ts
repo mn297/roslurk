@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import * as common from '@foxglove/rosmsg-msgs-common'
 import { expect, test } from 'vitest'
 import { checkText, decodeSample, definitionsFromBundle, definitionsFromTexts, pickDefinition, typeHash, type Definitions } from './decode'
@@ -43,6 +44,43 @@ test('W306 the nine spike samples decode from the texts and from the bundle alik
     expect(JSON.stringify(decoded(jointBundle, `joint_states-${i}.cdr`))).toBe(JSON.stringify(value))
   }
   expect(decodeSample(fromTexts!, new Uint8Array([0, 1, 0, 0, 200, 0, 0, 0])).ok).toBe(false)
+})
+
+type Entry = { text: string; in: Record<string, string | null> }
+const DATABASE: { types: Record<string, Entry[]> } = JSON.parse(
+  gunzipSync(readFileSync(new URL('../../src/roslurk/ros_msgs.json.gz', import.meta.url))).toString('utf8'),
+)
+const PRIMITIVE = new Set(['bool', 'byte', 'char', 'float32', 'float64', 'int8', 'uint8', 'int16', 'uint16', 'int32', 'uint32', 'int64', 'uint64', 'string', 'wstring'])
+
+/** Give one distribution's built-in texts of `rosType` and of every type it nests, as `definitions.nested_types` reads them. */
+function builtinTexts(rosType: string, distro: string): Record<string, string> {
+  const texts: Record<string, string> = {}
+  const queue = [rosType]
+  while (queue.length > 0) {
+    const name = queue.shift()!
+    if (name in texts) continue
+    texts[name] = DATABASE.types[name].find((entry) => distro in entry.in)!.text
+    for (const line of texts[name].split('\n')) {
+      const words = line.split('#')[0].trim().split(/\s+/)
+      if (words.length < 2 || words.slice(1).join('').includes('=')) continue
+      const base = words[0].split('[')[0].split('<=')[0]
+      if (PRIMITIVE.has(base)) continue
+      const parts = base.split('/')
+      queue.push(parts.length === 1 ? `${name.split('/')[0]}/msg/${parts[0]}` : `${parts[0]}/msg/${parts[parts.length - 1]}`)
+    }
+  }
+  return texts
+}
+
+test('W1254 the page hashes each Unitree text of the built-in set to its stored Jazzy hash', async () => {
+  const unitree = Object.keys(DATABASE.types).filter((name) => /^unitree_(api|go|hg)\//.test(name)).sort()
+  expect(unitree.length).toBe(43)
+  const wrong: string[] = []
+  for (const name of unitree) {
+    const [entry] = DATABASE.types[name]
+    if ((await typeHash(definitionsFromTexts(name, builtinTexts(name, 'jazzy'))!)) !== entry.in.jazzy) wrong.push(name)
+  }
+  expect(wrong).toEqual([])
 })
 
 test('W307 the RIHS01 hash of every bundled type the table holds, and of the texts', async () => {

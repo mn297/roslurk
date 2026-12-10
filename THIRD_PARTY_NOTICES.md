@@ -64,7 +64,7 @@ the Java sources at https://github.com/eclipse-elk/elk .
 
 ## The message database (`roslurk/ros_msgs.json.gz`)
 
-The database holds the definitions of 43 ROS 2 message packages, as RoboStack packages them for ROS 2
+The database holds the definitions of 46 ROS 2 message packages, as RoboStack packages them for ROS 2
 Humble, Jazzy, Kilted and Lyrical: each `.msg` file whole, and each `.srv` and `.action` file cut into its parts
 at its `---` lines, with no other change. The Version column gives a package's version in each
 distribution that has it. The installs they were read from hold no licence file for them and name no
@@ -72,6 +72,9 @@ copyright holder. So the Licence column is what each `package.xml` declares, the
 and the copyright of each package is with its authors.
 A plain `BSD` names no one text: the package's source holds its licence file. Under Licence texts, the
 Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own file may word them differently.
+RoboStack does not package `unitree_api`, `unitree_go`, `unitree_hg`: they come from their repository at one
+commit, the same texts in every distribution, and the Version column gives that commit. Their row gives the
+SPDX id of the licence their `package.xml` names and the copyright line of the repository's `LICENSE`.
 
 | Package | Version | Licence, as `package.xml` declares it | Copyright | Source |
 |---|---|---|---|---|
@@ -116,8 +119,20 @@ Apache-2.0, BSD-3-Clause and MIT texts are the general ones; a package's own fil
 | `turtlesim_msgs` | 1.9.4 (Kilted); 1.10.9 (Lyrical) | BSD | copyright the package's authors | https://github.com/ros/ros_tutorials ; https://index.ros.org/p/turtlesim_msgs/ |
 | `type_description_interfaces` | 2.0.4 (Jazzy); 2.3.2 (Kilted); 2.4.5 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/type_description_interfaces/ |
 | `unique_identifier_msgs` | 2.2.1 (Humble); 2.5.1 (Jazzy); 2.7.1 (Kilted); 2.8.1 (Lyrical) | BSD | copyright the package's authors | http://ros.org/wiki/unique_identifier_msgs ; https://index.ros.org/p/unique_identifier_msgs/ |
+| `unitree_api` | 668d1ec (Humble, Jazzy, Kilted, Lyrical) | BSD-3-Clause | `Copyright (c) 2016-2024 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")` | https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88 |
+| `unitree_go` | 668d1ec (Humble, Jazzy, Kilted, Lyrical) | BSD-3-Clause | `Copyright (c) 2016-2024 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")` | https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88 |
+| `unitree_hg` | 668d1ec (Humble, Jazzy, Kilted, Lyrical) | BSD-3-Clause | `Copyright (c) 2016-2024 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")` | https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88 |
 | `vision_msgs` | 4.1.1 (Humble, Jazzy); 4.2.0 (Kilted, Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/vision_msgs/ |
 | `visualization_msgs` | 4.9.2 (Humble); 5.3.8 (Jazzy); 5.5.3 (Kilted); 5.9.3 (Lyrical) | Apache License 2.0 | copyright the package's authors | https://index.ros.org/p/visualization_msgs/ |
+
+## Ported code (`roslurk/xxh3.py`)
+
+`roslurk/xxh3.py` is a Python port of the portable XXH3-128 hash of the project below, which names the
+writer of each rmw_zenoh sample. The module's header holds the original's copyright line and licence text.
+
+| Component | Version | Licence | Text | Copyright | Source |
+|---|---|---|---|---|---|
+| xxHash (XXH3-128) | commit `8ffd354` | BSD-2-Clause | BSD-2-Clause | `Copyright (C) 2012-2023 Yann Collet` | https://github.com/Cyan4973/xxHash |
 
 ## Licence texts
 
@@ -335,11 +350,46 @@ The same text as `LICENSE`.
    limitations under the License.
 ```
 
+### BSD-2-Clause
+
+The licence file of `xxHash (XXH3-128)`, with the copyright lines left out; the table above gives them.
+
+```text
+xxHash - Extremely Fast Hash algorithm
+Header File
+
+BSD 2-Clause License (https://www.opensource.org/licenses/bsd-license.php)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+     copyright notice, this list of conditions and the following disclaimer
+     in the documentation and/or other materials provided with the
+     distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ### BSD-3-Clause
 
 The licence file of `d3-ease`, with the copyright lines left out; the table above gives them.
 
-Message packages that declare this licence: `control_msgs`, `dwb_msgs`, `nav_2d_msgs`.
+Message packages that declare this licence: `control_msgs`, `dwb_msgs`, `nav_2d_msgs`, `unitree_api`,
+`unitree_go`, `unitree_hg`.
 
 ```text
 All rights reserved.

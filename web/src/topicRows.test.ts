@@ -8,10 +8,10 @@ test('W221 tableRows orders the topic list by name, type, state, most writers or
   const before = topicIds(view)
   const names = (sort: Settings['tableSort']) => tableRows(view, sort).map((t) => t.name)
   expect(names('name')).toEqual(view.topics.map((t) => t.name))
-  expect(names('type')).toEqual(['/cmd', '/move', '/joint_states', '/ctrl/manager/activity', ...STATS, '/lowstate'])
-  expect(names('state')).toEqual(['/joint_states', '/lowstate', '/move', '/cmd', '/ctrl/manager/activity', ...STATS])
-  expect(names('writers')).toEqual(['/ctrl/manager/activity', ...STATS, '/joint_states', '/lowstate', '/move', '/cmd'])
-  expect(names('readers')).toEqual(['/joint_states', '/cmd', '/lowstate', '/move', '/ctrl/manager/activity', ...STATS])
+  expect(names('type')).toEqual(['/cmd', '/move', '/parameter_events', '/joint_states', '/ctrl/manager/activity', ...STATS, '/lowstate'])
+  expect(names('state')).toEqual(['/joint_states', '/lowstate', '/move', '/parameter_events', '/cmd', '/ctrl/manager/activity', ...STATS])
+  expect(names('writers')).toEqual(['/parameter_events', '/ctrl/manager/activity', ...STATS, '/joint_states', '/lowstate', '/move', '/cmd'])
+  expect(names('readers')).toEqual(['/parameter_events', '/joint_states', '/cmd', '/lowstate', '/move', '/ctrl/manager/activity', ...STATS])
   expect(topicIds(view)).toEqual(before) // the table sorts a copy
 })
 
@@ -86,15 +86,15 @@ test('W1060 filterRows keeps the rows that match every good term, by field, coun
   const names = (text: string) => filterRows(rows, text, facts).map((t) => t.name)
   const STRINGS = ['/ctrl/manager/activity', ...STATS]
   expect(names('type:String')).toEqual(STRINGS)
-  expect(names('-type:String')).toEqual(['/cmd', '/joint_states', '/lowstate', '/move'])
+  expect(names('-type:String')).toEqual(['/cmd', '/joint_states', '/lowstate', '/move', '/parameter_events'])
   expect(names('msg')).toEqual(rows.map((t) => t.name)) // a bare word reads the types too
   expect(names('topic:msg')).toEqual([])
-  expect(names('node:viz')).toEqual(['/joint_states', '/lowstate', '/move'])
-  expect(names('writers:viz')).toEqual(['/move'])
-  expect(names('readers:VIZ')).toEqual(['/joint_states', '/lowstate'])
-  expect(names('readers:"ctrl/manager, viz"')).toEqual(['/joint_states'])
+  expect(names('node:viz')).toEqual(['/joint_states', '/lowstate', '/move', '/parameter_events'])
+  expect(names('writers:viz')).toEqual(['/move', '/parameter_events'])
+  expect(names('readers:VIZ')).toEqual(['/joint_states', '/lowstate', '/parameter_events'])
+  expect(names('readers:"ctrl/manager, viz"')).toEqual(['/joint_states', '/parameter_events']) // its readers end with that text
   expect(names('writers:0')).toEqual(['/cmd'])
-  expect(names('readers>1')).toEqual(['/joint_states'])
+  expect(names('readers>1')).toEqual(['/joint_states', '/parameter_events'])
   expect(names('readers<1')).toEqual(STRINGS)
   expect(names('state:linked')).toEqual(['/joint_states', '/lowstate', '/move'])
   expect(names('qos:be')).toEqual(['/joint_states'])

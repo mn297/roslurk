@@ -269,11 +269,12 @@ passed. `processes` (R927, R1071) is `Processes(host, alive, read)`: `host` the 
 The server picks the topics (R311 of [SPEC-web.md](SPEC-web.md)). `TapState(hz, bytes_per_s, mean_size, received,
 matched, type_hashes, opened_at)`; `TapReport(at, taps, newest, definitions)`, `newest` a topic's (received count,
 bytes, sent, seen) (R1208). `set_taps(wanted)` takes the whole set every time. `TapSpec(ros_type, selected,
-latched)`: `latched` is true only for the status tap of a selected action (R1200 of [SPEC-web.md](SPEC-web.md)).
+latched, every)`: `latched` is true for the status tap of a selected action (R1200 of [SPEC-web.md](SPEC-web.md)) and
+for a TF tap whose writers allow it (R1257 of [SPEC-web.md](SPEC-web.md)); `every` is true only for a TF tap.
 
 Shared rules: `set_taps` stores under the taps' lock and returns; before `start` the set waits. The first non-empty
 set starts the taps thread. Every `TAP_SECONDS` = 0.02 s it opens a tap per wanted `/msg/` type, drops unwanted ones,
-reopens on a change of ROS type or of `latched`, keeps a tap whose `selected` alone changed (R608). Each poll counts at most `TAP_DEPTH`
+reopens on a change of ROS type or of `latched`, keeps a tap whose `selected` or `every` alone changed (R608, R1242). Each poll counts at most `TAP_DEPTH`
 = 1000 samples per tap (`LARGE_DEPTH` = 4 for `LARGE_TYPES`, Q12 of [SPEC-web.md](SPEC-web.md)) into `RateCounter` at
 poll time; the newest keeps its encapsulation header. `tap_report` copies under the lock. Taps never enter the raw
 graph.
@@ -325,6 +326,36 @@ wrote the sample in s since 1970, or None, and `seen`, `time.time()` at the poll
 little-endian int64, gid) / 1e9; None with no attachment or one under 16 bytes. The time survives a stored sample: a
 DDS sample read 8 s late carried a time 1 ms before the goal's end, and a Zenoh cache reply read 120 s late the time
 of the first write. Fake taps: `sent` None, `seen` the wall clock. The rate stays on the poll time.
+
+**Every sample (R1242, ADR-163).** A tap whose `every` is true also keeps each sample it takes, in take order, as
+`TapSample(data, sent, seen, writer)`; `sent` and `seen` follow the Send time rule. `take_every()` returns and clears
+them under the taps' lock, as `{topic: Every(samples, dropped)}`. Between two takes a topic keeps at most `EVERY_MAX` =
+20000 samples; past that the oldest goes and `dropped` counts it. `newest`, the counters and `tap_report` stay as
+they are, so a TF topic selected in the table still shows its newest message.
+
+**Writer (R1243, R1244, ADR-164).** `writer` is the endpoint id of the sample's writer, as the snapshot spells it
+(`guid.hex()`), or None:
+
+- DDS (R1243): `sample_info.publication_handle`, looked up once per handle and tap with
+  `reader.get_matched_publication_data(handle)`, whose `key` is the writer's GUID. A lookup that raises or returns
+  None gives None and is not retried for that handle.
+- Zenoh (R1244): the endpoint id of the publisher token whose key hashes to the gid of the sample's attachment.
+  rmw_zenoh makes an endpoint's gid as XXH3-128 (seed 0, default secret) of its whole token key, low 64 bits then
+  high 64, each little-endian, and writes it after the length byte 16 at byte 17 of every attachment (rmw_zenoh
+  0.2.11, `liveliness_utils.cpp` 489-493, `attachment_helpers.cpp` 67-74; the same at 0.1.0 to Rolling).
+  `attachment_gid` reads it; `writer_gids` maps the gid of each `MP` token, hashed once when the token comes, to
+  its endpoint id `blake2b(f"{zid}/{entity_id}", digest_size=16)` (`endpoint_guid`). `xxh3.py` is a pure-Python
+  port of xxHash's portable XXH3-128 (ADR-165). A sample with no attachment, a gid of no token (a token not yet
+  seen or already gone, a non-rmw_zenoh writer), or a short attachment names no writer.
+- Fake (R1245): `take_every` hands the samples that `received` rose by since the last take (at most `EVERY_MAX`), each
+  with `sent` None, `seen` the wall-clock time the script sends it (`(i + 1) / hz` s after the tap opened), and as
+  `writer` the pub endpoint id of node `writers[i % n]` of the topic's `taps` entry (R309 of
+  [SPEC-snapshot.md](SPEC-snapshot.md)), `i` the sample's number from 0; with no `writers`, None. A writer's sample
+  later than its `until` never comes, as from a writer that stopped.
+
+A latched `every` tap gets the stored sample of each transient-local writer of its topic (R1246): tf2's static
+broadcaster keeps one `TFMessage` holding all its static transforms, so one sample per writer is the whole static
+part of the tree.
 
 `RateCounter(window=5.0)` (R303): `state(now, opened_at)` drops samples with `at <= now - window`, then `hz` =
 `(n - 1) / (last - first)`, or `1 / (newest - previous)` when the newest is under 30 s old, else None; `bytes_per_s` =
@@ -407,7 +438,7 @@ three rmws.
 Only `dds_observer.py`, `dds_taps.py`, `dds_readers.py`, `dds_calls.py` and `xtypes_msg.py` import `cyclonedds`; only
 `zenoh_observer.py` imports `zenoh`, inside its session calls. `sources.py` imports `dds_observer`, `zenoh_observer`
 and `fake_observer` only inside `open_observer`; `scan.py` imports `zenoh_observer` only inside `router_look`.
-`dds_config.py`, `observer.py`, `fake_observer.py`, `rates.py` and `programs.py` need no vendor library. No module
+`dds_config.py`, `observer.py`, `fake_observer.py`, `rates.py`, `programs.py` and `xxh3.py` need no vendor library. No module
 imports `rclpy` or a ROS Python package.
 
 ## Testing Strategy
@@ -423,7 +454,7 @@ nothing, except C1107 under `budget_scale` (F988 of [SPEC-cli.md](SPEC-cli.md)).
 ## Boundaries
 
 - **Always:** read only but for a call a user asked for (R1140, R1141); test domains 71 to 73; stop only processes a test started; taps best effort and volatile on
-  the own participant, but for the latched status tap (R1206); on Zenoh a client session with shared memory off and every tap through a ring.
+  the own participant, but for the latched status tap (R1206) and a latched TF tap (R1246); on Zenoh a client session with shared memory off and every tap through a ring.
 - **Ask first:** a new DDS entity; the tick (ADR-010), claim keeping (ADR-011), participant index (ADR-012) or `lo`
   config (ADR-013); the `Observer` protocol.
 - **Never:** a DDS writer or reader beyond the builtin topics, `ros_discovery_info`, asked taps (R301) and the two
@@ -486,6 +517,11 @@ nothing, except C1107 under `budget_scale` (F988 of [SPEC-cli.md](SPEC-cli.md)).
 | R1206 | **Latched DDS tap.** A `latched` tap is reliable and transient local and gets the stored sample of a Fast DDS and a Cyclone DDS writer at once; a change of `latched` reopens the tap; every other tap stays best effort and volatile | F1202, S1200, S1202 |
 | R1207 | **Latched Zenoh tap.** A `latched` tap declares its subscriber, then sends one query on `<key>/@adv/**` that accepts any reply key, and reads the replies into the tap; the token set stays as before | F1203, S1201 |
 | R1208 | **Send time.** The newest sample keeps its writer's send time and roslurk's take time, by the Send time rule | F1203, F1204, S1200, S1201, S1202 |
+| R1242 | **Every sample.** An `every` tap hands each sample it takes to `take_every` in take order, keeps at most 20000 per topic between takes and counts the rest in `dropped`; a change of `every` alone keeps the tap | F1240, S1203 |
+| R1243 | **DDS writer.** Each sample of a DDS `every` tap names its writer's endpoint id: two writers on one `/tf`, a Fast DDS and a Cyclone DDS one, are both named, and no sample is named wrong | F1241, S1204 |
+| R1244 | **Zenoh writer.** A Zenoh sample names the publisher token whose key's XXH3-128 is its attachment's gid; a sample with no attachment or a gid of no token names no writer | F1242, S1206 |
+| R1245 | **Fake every.** `FakeObserver.take_every` hands the scenario's samples at its rate, each seen when the script sends it, naming the writers in turn, none past its `until` | F1243 |
+| R1246 | **Static TF.** A latched `every` tap opened after three static writers started (two `static_transform_publisher`, one `robot_state_publisher`) gets one sample of each within 1 s, each named by its writer, on Fast DDS, Cyclone DDS and rmw_zenoh writers | S1205, S1206 |
 
 Retired ids (never reuse): S303.
 

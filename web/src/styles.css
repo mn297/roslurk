@@ -183,6 +183,108 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-tbody .roslurk-trow:hover { background-image: linear-gradient(var(--group), var(--group)); }
 .roslurk-tbody .roslurk-trow.roslurk-selected { box-shadow: inset 3px 0 0 var(--accent), inset 0 -1px 0 var(--group); }
 
+/* The drawer's tab strip: Topics and TF on the left; on the TF tab, the counts and the mode switch at the right end. */
+.roslurk-drawer-strip {
+  flex: none; display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 8px; background: var(--box);
+  box-shadow: inset 0 -1px 0 var(--box-border);
+}
+.roslurk-drawer-tabs { display: flex; align-self: stretch; }
+.roslurk-drawer-tab {
+  padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted);
+  font: 12px var(--font-ui); cursor: pointer;
+}
+.roslurk-drawer-tab:hover { color: var(--text); }
+.roslurk-drawer-tab[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+.roslurk-tf-counts { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.roslurk-switch { display: flex; margin-left: auto; border: 1px solid var(--box-border); border-radius: 4px; overflow: hidden; }
+.roslurk-switch-option {
+  padding: 1px 10px; border: 0; background: none; color: var(--text-muted); font: 11px var(--font-ui); cursor: pointer;
+}
+.roslurk-switch-option + .roslurk-switch-option { border-left: 1px solid var(--box-border); }
+.roslurk-switch-option[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 16%, var(--box)); color: var(--text); }
+/* The TF table: one 26 px row per frame or transform under a sticky header and band; the Frame column stays at the
+   left on a sideways scroll. A row's ground is --ground and its 3 px bar --bar, so the sticky Frame cell, which
+   covers the row's left edge, paints both itself. */
+.roslurk-tf-line { margin: 0; padding: 12px; font-size: 12px; }
+.roslurk-tf .roslurk-thead, .roslurk-tf .roslurk-tbody { width: max-content; min-width: 100%; }
+.roslurk-tf .roslurk-trow { font: 12px var(--font-table); }
+.roslurk-tf-band > * {
+  height: 18px; font: 10px/18px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.roslurk-tf-band > :not(:first-child) { box-shadow: inset 1px 0 0 var(--box-border); }
+.roslurk-tf .roslurk-thead [data-column='frame'], .roslurk-tf-band > :first-child {
+  position: sticky; left: 0; z-index: 1; background: color-mix(in srgb, var(--text) 9%, var(--box));
+  box-shadow: 1px 0 0 var(--box-border);
+}
+.roslurk-tf .roslurk-tbody .roslurk-trow {
+  --ground: transparent; --bar: transparent;
+  height: 26px; line-height: 26px; box-shadow: none; background-color: var(--ground);
+  contain-intrinsic-size: auto 26px;
+}
+.roslurk-tf .roslurk-tbody [data-column='frame'] {
+  position: sticky; left: 0; z-index: 1; padding-left: 8px;
+  background: linear-gradient(var(--ground), var(--ground)), var(--box);
+  box-shadow: inset 3px 0 0 var(--bar), 1px 0 0 var(--box-border);
+}
+/* A unit keeps its case under the header's capitals: Hz, ms, m and deg. */
+.roslurk-tf-unit { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.roslurk-tf-guide { font-family: var(--font-mono); color: var(--edge); white-space: pre; }
+.roslurk-tf-fold {
+  width: 14px; margin: 0 2px 0 0; padding: 0; border: 0; background: none; color: var(--text-muted);
+  font: 11px var(--font-mono); cursor: pointer;
+}
+.roslurk-tf-fold:hover { color: var(--accent); }
+.roslurk-tf-name { font-weight: 600; }
+.roslurk-tf .roslurk-trow[data-root] .roslurk-tf-name { font-weight: 700; }
+.roslurk-tf .roslurk-tf-number { font-family: var(--font-mono); text-align: right; }
+.roslurk-tf .roslurk-tbody [data-column='topic'] { font-family: var(--font-mono); }
+.roslurk-tf .roslurk-tbody .roslurk-tf-dim { opacity: 0.4; }
+.roslurk-tf .roslurk-tf-stale { color: var(--doctor-warning); font-weight: 700; }
+.roslurk-tf .roslurk-tf-many { color: var(--doctor-error); }
+.roslurk-tf-dot { display: inline-block; width: 8px; height: 8px; margin: 0 5px 0 0; border-radius: 50%; vertical-align: 0; }
+.roslurk-tf-pill {
+  display: inline-block; margin: 0 4px 0 0; padding: 0 6px; border-radius: 8px; font-size: 11px; line-height: 16px;
+  color: var(--text);
+}
+.roslurk-tf-error { background: color-mix(in srgb, var(--doctor-error) 22%, transparent); box-shadow: inset 0 0 0 1px var(--doctor-error); }
+.roslurk-tf-warning { background: color-mix(in srgb, var(--doctor-warning) 22%, transparent); box-shadow: inset 0 0 0 1px var(--doctor-warning); }
+/* The detail of a TF row: the title, its lines, the chain of who is responsible, a boxed note per finding. */
+.roslurk-tf-title { margin: 4px 0 8px; font: 14px var(--font-mono); overflow-wrap: anywhere; }
+.roslurk-tf-lines { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 10px; font-size: 12px; }
+.roslurk-tf-lines > div { display: contents; }
+.roslurk-tf-lines dt { color: var(--text-muted); }
+.roslurk-tf-lines dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.roslurk-tf-who { margin: 0 0 10px; }
+.roslurk-tf-chain { margin: 6px 0 10px; font-family: var(--font-mono); white-space: pre-wrap; }
+.roslurk-tf-input { font-size: 12px; color: var(--text-muted); }
+.roslurk-tf-writer { font-weight: 700; }
+.roslurk-tf-writes, .roslurk-tf-writes .roslurk-tf-link { color: var(--accent); }
+.roslurk-tf-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.roslurk-tf-link:hover { text-decoration: underline; }
+.roslurk-tf-note { margin: 0 0 8px; padding: 6px 8px; border-radius: 4px; font-size: 12px; line-height: 1.4; }
+.roslurk-tf-note.roslurk-tf-error, .roslurk-tf-note.roslurk-tf-warning { color: var(--text); }
+.roslurk-tf-readers { font-size: 12px; line-height: 1.4; }
+.roslurk-tf-writers ul { margin: 0; padding: 0; list-style: none; }
+.roslurk-tf-writers li { margin: 0 0 6px; }
+.roslurk-tf-writes-line { padding-left: 13px; font: 11px var(--font-mono); overflow-wrap: anywhere; }
+/* A tree's heading and a writer's group: 28 px, across the table, the text held at the left on a sideways scroll. */
+.roslurk-tf-heading {
+  height: 28px; font: 12px/28px var(--font-table); background: color-mix(in srgb, var(--text) 5%, var(--box));
+}
+.roslurk-tf-heading > span { position: sticky; left: 0; display: inline-block; padding: 0 8px; }
+/* The ground: zebra, then a finding's ground and bar, then a lit row's light; a selected row's bar is the accent. */
+.roslurk-tf .roslurk-tbody .roslurk-trow:nth-child(even) { --ground: var(--group); }
+.roslurk-tf .roslurk-tbody .roslurk-trow[data-severity='warning'] {
+  --ground: color-mix(in srgb, var(--doctor-warning) 16%, transparent); --bar: var(--doctor-warning);
+}
+.roslurk-tf .roslurk-tbody .roslurk-trow[data-severity='error'] {
+  --ground: color-mix(in srgb, var(--doctor-error) 16%, transparent); --bar: var(--doctor-error);
+}
+.roslurk-tf .roslurk-tbody .roslurk-trow.roslurk-lit { --ground: var(--hl); }
+.roslurk-tf .roslurk-tbody .roslurk-trow.roslurk-selected { --bar: var(--accent); }
+.roslurk-tf .roslurk-tbody .roslurk-trow:is([data-severity], .roslurk-lit) :is(.roslurk-muted, [data-column='kind'], [data-column='topic']) { color: var(--text); }
+
 /* The side column holds the settings panel and the legend; the canvas keeps the rest of the width. */
 .roslurk-side {
   flex: none; width: 260px; overflow-y: auto; box-sizing: border-box; background: var(--box);
@@ -269,6 +371,9 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 /* A line parts each block from the next. A block that holds a tree, or opens to one, takes the panel's full width under its name. */
 .roslurk-inspect > .roslurk-fact { margin: 0; padding: 6px 0; border-top: 1px solid var(--box-border); }
 .roslurk-inspect > .roslurk-fact-wide { display: block; }
+/* The node's transforms are a wide block too, inside the wrapper that names them for the tests. */
+.roslurk-inspect > .roslurk-node-tf > .roslurk-fact { display: block; margin: 0; padding: 6px 0; border-top: 1px solid var(--box-border); }
+.roslurk-node-tf .roslurk-tf-pill { margin: 0 0 0 6px; }
 .roslurk-fact-key { color: var(--text-muted); line-height: 16px; }
 .roslurk-fact-value { min-width: 0; font-size: 12px; line-height: 16px; }
 .roslurk-fact-item { display: block; margin: 0 0 6px; }
@@ -276,11 +381,19 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 .roslurk-fact-sub { margin: 0 0 2px; }
 .roslurk-fact-item + .roslurk-fact-sub { margin-top: 8px; }
 .roslurk-message-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.roslurk-message-head .roslurk-button { margin-left: auto; }
+/* The head's buttons stay together: when the line is full, they all move to the next line. */
+.roslurk-message-tools { display: flex; gap: 4px; margin-left: auto; }
 .roslurk-message-head [data-testid='check'] { min-width: 0; overflow-wrap: anywhere; }
 .roslurk-message-body {
   margin: 6px 0 0; max-height: 420px; overflow: auto; white-space: pre; font: 11px/15px var(--font-mono);
 }
+/* The topic message sits in a grey box that scrolls; MessageBlock sets its height. */
+.roslurk-message-box {
+  box-sizing: border-box; margin-top: 6px; overflow: auto;
+  border: 1px solid var(--box-border); border-radius: 4px; background: var(--bg);
+}
+.roslurk-message-box > .roslurk-message-body { margin: 0; padding: 4px 6px; max-height: none; overflow: visible; }
+.roslurk-message[data-wrap] .roslurk-message-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* In a decoded message the field names are muted and the values keep --text: the values are what changes. */
 .roslurk-message-name { color: var(--text-muted); }
 /* A call block: the request as JSON in the message body's font, the Call button with its reason, then the result. */
@@ -333,6 +446,10 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 }
 .roslurk-card-head { display: flex; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; padding: 0 10px 0 13px; }
 .roslurk-card-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+/* A TF writer's pills keep their words; the title before them gives way first and ends in an ellipsis. */
+.roslurk-card-head:has(.roslurk-card-pills) .roslurk-card-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.roslurk-card-pills { flex: none; display: flex; align-items: center; gap: 3px; margin-right: auto; }
+.roslurk-card-pills .roslurk-tf-pill { margin: 0; padding: 0 5px; font-size: 10px; line-height: 14px; }
 .roslurk-card-sub { height: 15px; line-height: 13px; padding: 0 10px 0 13px; overflow: hidden; text-overflow: ellipsis; }
 .roslurk-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; padding: 0 15px; }
 .roslurk-row-out { justify-content: flex-end; }
@@ -423,6 +540,11 @@ body { font: 13px var(--font-ui); font-variant-numeric: tabular-nums; color: var
 }
 .roslurk-resize-bottom:hover, .roslurk-resize-bottom:focus-visible {
   background: linear-gradient(to bottom, transparent 1px, var(--accent) 1px, var(--accent) 4px, transparent 4px);
+}
+/* The message's handle lies over the box's bottom border, so the border is the line it moves. */
+.roslurk-resize-message { position: relative; width: auto; height: 10px; margin-top: -4px; cursor: row-resize; background: none; }
+.roslurk-resize-message:hover, .roslurk-resize-message:focus-visible {
+  background: linear-gradient(to bottom, transparent 2px, var(--accent) 2px, var(--accent) 5px, transparent 5px);
 }
 
 /* The systems list and the refused notice. */

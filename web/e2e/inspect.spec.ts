@@ -122,6 +122,63 @@ test('B302 a selected topic shows its live message, hash-checked, and pause hold
   expect((await hook(page))!.samples ?? 0).toBeGreaterThanOrEqual(1)
 })
 
+test('B1240 the message sits in a grey box; wrap, on at the start, breaks its lines; copy copies it; the handle on its border sets its height', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(INSPECT + '?msgView=json')
+  await cardDrawn(page)
+  await row(page, 'node:/robot/state_publisher', '/joint_states').click()
+  const block = page.getByTestId('message')
+  await expect(block).toContainText('"position"', { timeout: 5000 })
+  const box = block.locator('.roslurk-message-box')
+  const height = async () => Math.round((await box.boundingBox())!.height)
+  const whiteSpace = () => block.locator('pre').evaluate((pre) => getComputedStyle(pre).whiteSpace)
+  const wrap = page.getByTestId('wrap')
+  const reset = page.getByTestId('reset-size')
+  const handle = page.getByTestId('resize-message')
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true')
+  expect(await whiteSpace()).toBe('pre-wrap')
+  await wrap.click()
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false')
+  expect(await whiteSpace()).toBe('pre')
+  expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+
+  // The handle's middle lies on the box's bottom border, within 2 px.
+  const edge = (await box.boundingBox())!
+  const bar = (await handle.boundingBox())!
+  expect(Math.abs(bar.y + bar.height / 2 - (edge.y + edge.height))).toBeLessThanOrEqual(2)
+
+  await expect(reset).toBeDisabled()
+  const drag = async (dy: number) => {
+    const at = (await handle.boundingBox())!
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 + dy, { steps: 5 })
+    await page.mouse.up()
+  }
+  await drag(-1000)
+  await expect.poll(height).toBe(60)
+  await handle.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(height).toBe(76)
+  await reset.click()
+  await expect(reset).toBeDisabled()
+  expect(await height()).toBeLessThanOrEqual(420)
+
+  // A box shorter than its cap follows the pointer from the first pixel.
+  await row(page, 'node:/demo/talker', '/chatter').click()
+  await expect(block).toContainText('Hello World: ', { timeout: 5000 })
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true') // another topic starts wrapped
+  await page.getByTestId('pause').click()
+  await page.getByTestId('copy').click()
+  await expect(page.getByTestId('copy')).toHaveText('copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await box.textContent())
+  await expect(page.getByTestId('copy')).toHaveText('copy')
+  const short = await height()
+  expect(short).toBeLessThan(100)
+  await drag(100)
+  await expect.poll(height).toBe(short + 100)
+})
+
 test('C304 the time from a click on a row to its first decoded message', async ({ page }) => {
   await page.goto(INSPECT)
   await cardDrawn(page)
@@ -431,12 +488,24 @@ test('B991 the status bar stays one line in a narrow window, with a topic select
   expect(await counts.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true) // too narrow: the counts are cut short
 })
 
-test('B1152 with services on, a served service is a row with the tag SRV, and a click on it opens the service with its call block', async ({ page }) => {
-  await page.goto(SERVICES)
+test('B1241 the table lists services and actions the canvas hides, and a click on a service row opens its call block', async ({ page }) => {
+  await page.goto(SERVICES + '?services=false&actions=false')
   await cardDrawn(page)
-  await expect(row(page, 'node:/arm/move_group', '/stop')).toHaveCount(0) // off by default
+  await expect(row(page, 'node:/arm/move_group', '/stop')).toHaveCount(0) // the canvas hides the service
+  const tableRow = (id: string) => page.locator(`[data-testid="topic-table"] [data-link="${id}"]`)
+  await expect(tableRow('link:action:/move_action')).toHaveCount(1)
+  await tableRow('link:service:/stop').click()
+  const panel = page.getByTestId('inspect')
+  await expect(panel).toHaveAttribute('data-panel', 'service')
+  await expect(panel.locator('[data-testid="call"][data-service="/stop"]').getByTestId('call-send')).toBeEnabled()
+})
 
-  await page.goto(SERVICES + '?services=true')
+test('B1152 with services on, the default, a served service is a row with the tag SRV, and a click on it opens the service with its call block', async ({ page }) => {
+  await page.goto(SERVICES + '?services=false')
+  await cardDrawn(page)
+  await expect(row(page, 'node:/arm/move_group', '/stop')).toHaveCount(0)
+
+  await page.goto(SERVICES)
   await cardDrawn(page)
   const stop = row(page, 'node:/arm/move_group', '/stop')
   await expect(stop.locator('.roslurk-tag')).toHaveText('SRV')

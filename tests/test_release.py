@@ -21,7 +21,8 @@ from roslurk.cli import build_parser, main
 from roslurk.server import DEFAULT_WEB_DIR, default_web_dir, make_app
 from tests.helpers import ManualObserver
 from tools.build_notices import (
-    FONTS, Component, font_components, licence_of_text, notices, npm_components, ros_components, versions_text,
+    FONTS, Component, body, font_components, licence_of_text, notices, npm_components, ported_components,
+    ros_components, versions_text,
 )
 from tools.check_dist import check_dist, image_problems, problems, read_archive, read_metadata
 from tools.publish_snapshot import identity_problems, publish, tree_problems
@@ -88,7 +89,7 @@ def test_f903_the_build_hook_maps_the_page_or_refuses(tmp_path):
 def test_f905_licence_files_and_fields():
     assert hashlib.sha256((ROOT / "LICENSE").read_bytes()).hexdigest() == APACHE_SHA256
     project = PROJECT["project"]
-    assert project["license"] == "Apache-2.0 AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
+    assert project["license"] == "Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND EPL-2.0 AND ISC AND MIT AND OFL-1.1"
     assert project["license-files"] == ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
     assert all((ROOT / name).is_file() for name in project["license-files"])
     assert not [c for c in project["classifiers"] if c.startswith("License ::")]
@@ -126,7 +127,12 @@ def test_f906_notices_name_every_bundled_component():
     for section in text.split("\n## Licence texts\n", 1)[1].split("\n### ")[1:]:
         heading, rest = section.split("\n", 1)
         texts[heading] = rest.split("```text\n", 1)[1].rsplit("\n```", 1)[0]
-    assert sorted(texts) == ["Apache-2.0", "BSD-3-Clause", "EPL-2.0", "ISC", "MIT", "OFL-1.1"]
+    assert sorted(texts) == ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "EPL-2.0", "ISC", "MIT", "OFL-1.1"]
+    # The ported XXH3-128 hash: its row, and its text as the module's header holds it.
+    assert ("| xxHash (XXH3-128) | commit `8ffd354` | BSD-2-Clause | BSD-2-Clause | "
+            "`Copyright (C) 2012-2023 Yann Collet` | https://github.com/Cyan4973/xxHash |") in text
+    (xxhash,) = ported_components(ROOT / "src" / "roslurk" / "xxh3.py")
+    assert body(xxhash.text) == texts["BSD-2-Clause"] and "xxHash" in (ROOT / "NOTICE").read_text()
     # The OFL's lines that start with its term `Copyright Holder` stay in the text; they name no holder.
     assert "Copyright Holder(s) and the Author(s)" in texts["OFL-1.1"] and len(fonts[0].rights) == 1
     assert {heading: licence_of_text(body) for heading, body in texts.items()} == {h: h for h in texts}
@@ -196,6 +202,28 @@ def test_f906_the_generator_reads_a_lock_file_and_package_xml_files(tmp_path):
         notices([Component("x", "1", "Custom", (), (), "Do what you like.")], [], apache)
     with pytest.raises(SystemExit, match="x: offered under MIT OR ISC"):
         notices([Component("x", "1", "MIT OR ISC", (), (), MIT_TEXT)], [], apache)
+
+
+UNITREE_RIGHTS = 'Copyright (c) 2016-2024 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")'
+UNITREE_TREE = "https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88"
+
+
+def test_f1258_the_notices_name_the_unitree_packages_with_their_commit_and_copyright(tmp_path):
+    text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    for name in ("unitree_api", "unitree_go", "unitree_hg"):
+        assert (f"| `{name}` | 668d1ec (Humble, Jazzy, Kilted, Lyrical) | BSD-3-Clause | `{UNITREE_RIGHTS}` | "
+                f"{UNITREE_TREE} |") in text, name
+    assert "Message packages that declare this licence: " in text and "`unitree_go`" in text.split("### BSD-3-Clause")[1]
+
+    # The package.xml licence name reads as its SPDX id; a package with copyright lines gets no ROS index link.
+    facts = {"version": "668d1ec", "licences": ["BSD 3-Clause License"], "urls": {"repository": UNITREE_TREE},
+             "rights": [UNITREE_RIGHTS]}
+    database = tmp_path / "msgs.json.gz"
+    database.write_bytes(gzip.compress(json.dumps({
+        "distros": ["humble", "jazzy"], "packages": {"unitree_go": {"humble": facts, "jazzy": facts}},
+        "types": {"unitree_go/msg/BmsCmd": []}}).encode()))
+    assert ros_components(database) == [Component(
+        "unitree_go", "668d1ec (Humble, Jazzy)", "BSD-3-Clause", (UNITREE_TREE,), (UNITREE_RIGHTS,))]
 
 
 INDEX_HTML = ('<script type="module" crossorigin src="/assets/index-abc.js"></script>\n'

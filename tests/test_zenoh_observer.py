@@ -858,3 +858,77 @@ def test_f1203_a_latched_tap_declares_its_subscriber_then_queries_the_stored_sam
                                 "consolidation": zenoh.ConsolidationMode.NONE}]
     assert attachment_time(zenoh.ZBytes(attachment)) == 1796502842_258204060 / 1e9
     assert attachment_time(zenoh.ZBytes(bytes(15))) is None and attachment_time(None) is None
+
+
+TF_KEYS = (  # two writers of /tf on the bench, each with the gid its samples carried there
+    ("@ros2_lv/73/3304ed32aebfa834a604c62c1e134cb6/0/4/MP/%/%/_ros2cli_3015656/%tf/tf2_msgs::msg::dds_::TFMessage_/"
+     "RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087/::,10:,:,:,,",
+     "d46975e51bde531471b5f59dba5edff2"),
+    ("@ros2_lv/73/cd6e786d21cd3587a393595f2297c03e/0/4/MP/%/%/_ros2cli_3015657/%tf/tf2_msgs::msg::dds_::TFMessage_/"
+     "RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087/2:1:,10:,:,:,,",
+     "7fd5779339cd63cb9aeacc98dee6d3fe"),
+)
+
+
+def test_f1242_xxh3_128_gives_the_reference_digests_and_the_gids_of_bench_writers():
+    from roslurk.xxh3 import xxh3_128
+
+    # The reference `xxhash` package's `xxh3_128(data).digest()[::-1]`, one length on each side of every path.
+    expected = {
+        0: "7f498d4624c30160d8984701d306aa99", 1: "edef6d15bc08e613ba391a216bb7bb22",
+        3: "1c485b48da8d08a9a54582bf3c7631ce", 4: "20feb05491608a78b146075970791947",
+        8: "88153ad6e324d03c551517465f8abce3", 9: "9f1023f1c7b1faead7569a7a24882cc7",
+        16: "240ad4475e5cd76084f824ab47960bce", 17: "d7262a315476edee12bd2fcced27d3bf",
+        128: "53ac926c8b0080c58bc7ba96a062191b", 129: "5b384dce7ace91bd239061c468493e29",
+        240: "0be8be34f0b5e004c76b071b02c146ad", 241: "17fe74883addea8b5db4d6c392346cac",
+        1024: "b1721c641c66819b3636a3a9ac0ebc18",
+    }
+    for n, digest in expected.items():
+        assert xxh3_128(bytes((i * 7 + 3) % 256 for i in range(n))).hex() == digest, n
+    for key, gid in TF_KEYS:
+        assert xxh3_128(key.encode()).hex() == gid
+    assert zenoh_observer.attachment_gid(zenoh.ZBytes(bytes(16) + b"\x10" + bytes.fromhex(gid))) == bytes.fromhex(gid)
+    assert zenoh_observer.attachment_gid(zenoh.ZBytes(bytes(16) + b"\x08" + bytes(16))) is None
+    assert zenoh_observer.attachment_gid(zenoh.ZBytes(bytes(32))) is None and zenoh_observer.attachment_gid(None) is None
+
+
+def test_f1242_a_zenoh_every_tap_hands_each_sample_named_by_the_token_whose_key_hashes_to_its_gid(
+        stub_zenoh, monkeypatch):
+    tf = "tf2_msgs/msg/TFMessage"
+    observer, session = _tapped(stub_zenoh, monkeypatch)
+    # The same writers on domain 71: the gid is the hash of the whole key, so it differs from the bench's.
+    keys = [key.replace("@ros2_lv/73/", "@ros2_lv/71/") for key, _ in TF_KEYS]
+    from roslurk.xxh3 import xxh3_128
+
+    def attached(key):
+        gid = xxh3_128(key.encode()) if key else bytes(range(16))
+        return zenoh.ZBytes((7).to_bytes(8, "little") + (1796502842_258204060).to_bytes(8, "little") + b"\x10" + gid)
+
+    ids = [zenoh_observer.endpoint_guid(zenoh_observer.parse_token(key)).hex() for key in keys]
+    payloads = [b"\x00\x01\x00\x00" + bytes([n]) * 4 for n in range(5)]
+    try:
+        _liveliness(stub_zenoh, 0).samples.extend(_sample(key) for key in keys)
+        _wait(lambda: set(observer._writers.values()) >= set(ids))
+        observer.set_taps({"/tf": TapSpec(tf, every=True)})
+        _wait(lambda: _taps(session))
+        (subscriber,) = _taps(session)
+        subscriber.samples.extend(types.SimpleNamespace(payload=zenoh.ZBytes(p), attachment=a) for p, a in zip(
+            payloads, [attached(keys[0]), attached(keys[1]), None, attached(None), attached(keys[0])]))
+        _wait(lambda: observer.tap_report().taps["/tf"].received == 5)
+        every = observer.take_every()["/tf"]
+        assert [(s.data, s.sent, s.writer) for s in every.samples] == [
+            (payloads[0], 1796502842_258204060 / 1e9, ids[0]), (payloads[1], 1796502842_258204060 / 1e9, ids[1]),
+            (payloads[2], None, None), (payloads[3], 1796502842_258204060 / 1e9, None),
+            (payloads[4], 1796502842_258204060 / 1e9, ids[0])]
+        assert set(ids) <= {end.guid.hex() for end in observer_graph(observer).endpoints}
+        assert every.dropped == 0 and observer.take_every()["/tf"].samples == ()
+        # A change of `every` alone keeps the subscriber; with `every` off the tap keeps no sample.
+        observer.set_taps({"/tf": TapSpec(tf)})
+        _wait(lambda: observer.take_every() == {})
+        assert _taps(session) == [subscriber] and not subscriber.undeclared
+    finally:
+        observer.stop()
+
+
+def observer_graph(observer) -> "zenoh_observer.RawGraph":
+    return zenoh_observer.token_graph(observer._tokens.values(), {})

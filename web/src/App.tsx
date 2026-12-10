@@ -36,6 +36,9 @@ import { nextAddress, systemRows, type SystemRow } from './systems'
 import { pastSelection, pastText, replayText } from './timeline'
 import { TimelineStrip } from './TimelineStrip'
 import { useTimeline } from './useTimeline'
+import { DrawerTabs, TfTable } from './TfTab'
+import { TfDetail } from './TfDetail'
+import { TfWriters } from './TfWriters'
 import { TopicTable } from './TopicTable'
 import { pushQuery, readPage, replaceQuery, writePage } from './url'
 import { Stores, useGraphSession } from './useSession'
@@ -206,7 +209,7 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const stores = useMemo(
     () => ({
       rates: session.rates, samples: session.samples, definitions: session.definitions, doctor: session.doctor, timeline: session.timeline,
-      lights, define: session.define, calls: session.calls, call: session.call,
+      lights, define: session.define, calls: session.calls, call: session.call, tf: session.tf,
     }),
     [session, lights],
   )
@@ -229,6 +232,14 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
     })
   }, [])
   const onSettings = useCallback((patch: Partial<Settings>) => setSettings((old) => ({ ...old, ...patch })), [])
+  // The TF tab is shown while the drawer is open on it; meanwhile serve taps the TF topics and sends `tf`.
+  const tfShown = settings.table && settings.bottomTab === 'tf' && drawn !== null
+  // A click that names a TF row shows the TF tab and selects the row; any other id selects as before.
+  const onSelect = useCallback((id: string) => {
+    if (id.startsWith('tf:')) onSettings({ table: true, bottomTab: 'tf' })
+    setSelected(id)
+  }, [onSettings])
+  const onOpenTf = useCallback(() => onSettings({ table: true, bottomTab: 'tf' }), [onSettings])
   useEffect(() => {
     if (settings === firstSettings.current) return // The page writes the URL only after the user changes a setting.
     replaceQuery(writePage(location.search, { settings }))
@@ -247,8 +258,8 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   const viewSettings = useMemo(() => settings, [viewKey])
   const view = useMemo(() => {
     if (!drawn) return null
-    return buildCards(drawn, viewSettings, toggled, order, colours)
-  }, [drawn, viewSettings, toggled, order, colours])
+    return buildCards(drawn, viewSettings, toggled, order, colours, tfShown)
+  }, [drawn, viewSettings, toggled, order, colours, tfShown])
   const timeline = useTimeline(session, settings, view, snapshot)
   const found = useMemo(() => (view !== null && settings.search ? searchSet(view, search) : NOTHING), [view, settings.search, search])
   const legend = useMemo(() => (view !== null && settings.legend ? legendEntries(view, viewSettings) : []), [view, viewSettings, settings.legend])
@@ -273,6 +284,24 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
   // A past view shows no rate and no live message, so its panel leaves both blocks out.
   const panelSettings = useMemo(() => (past !== null ? { ...settings, panelRate: false, panelMessage: false } : settings), [past, settings])
   const onCloseInspect = useCallback(() => setSelected(null), [])
+  useEffect(() => session.setTfView(tfShown), [session, tfShown])
+  // The light store reads each `tf` message for the TF rules; the page does not draw again for one.
+  useEffect(() => {
+    const push = () => {
+      const message = session.tf.latest()
+      lights.setTf(tfShown && message !== null && drawn !== null ? { message, snapshot: drawn } : null)
+    }
+    push()
+    return session.tf.subscribe(push)
+  }, [session, lights, tfShown, drawn])
+  const tfSelected = tfShown && selected?.startsWith('tf:') ? selected : null
+  // The folded TF frames, as `TREE:FRAME` keys, kept per tree and frame while the page lives.
+  const [tfFolded, setTfFolded] = useState<ReadonlySet<string>>(() => new Set())
+  const onTfFold = useCallback((key: string) => setTfFolded((old) => {
+    const next = new Set(old)
+    if (!next.delete(key)) next.add(key)
+    return next
+  }), [])
   const asked = askedTopic(facts, settings)
   useEffect(() => session.ask(asked), [session, asked])
   // The page names the topics with a row in the canvas window while a row or the table shows rates; else none.
@@ -284,13 +313,14 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
     [view, settings.showRate],
   )
   useEffect(() => {
-    // The element left the live view; in a past view the selection waits for the return to live.
-    if (past === null && selected !== null && view !== null && selection === null) setSelected(null)
+    // The element left the live view; in a past view the selection waits for the return to live. A transform of the TF
+    // table is no element of the view.
+    if (past === null && selected !== null && !selected.startsWith('tf:') && view !== null && selection === null) setSelected(null)
   }, [past, selected, selection, view])
   // The light store reads the view before the browser paints, so no card shows the lights of the last view.
   useLayoutEffect(() => {
-    if (view !== null) lights.set({ view, selected: shown, found, focus: settings.focus, hover: settings.hover })
-  }, [lights, view, shown, found, settings.focus, settings.hover])
+    if (view !== null) lights.set({ view, selected: shown ?? tfSelected, found, focus: settings.focus, hover: settings.hover })
+  }, [lights, view, shown, tfSelected, found, settings.focus, settings.hover])
   // The doctor store also reads the view before the paint, so no row shows a mark of the last view.
   useLayoutEffect(() => doctor.setInput({ view, snapshot: drawn, filters: doctorUrl, settings }), [doctor, view, drawn, doctorUrl, settings])
   const source = drawn ? sourceLabel(drawn.source) : null
@@ -317,8 +347,10 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
     .filter(Boolean).join(' ')
 
   const doctorList = settings.doctorList && doctorShown
-  const side = facts !== null || missing !== null || doctorList || settingsOpen || legend.length > 0
-  const sideWidth = rightWidth ?? (facts !== null ? PANEL_PX[settings.panelWidth] : PANELS.right.start)
+  const tfDetail = settings.panel && tfSelected !== null
+  const tfWriters = settings.panel && tfShown
+  const side = facts !== null || tfDetail || missing !== null || doctorList || tfWriters || settingsOpen || legend.length > 0
+  const sideWidth = rightWidth ?? (facts !== null || tfDetail ? PANEL_PX[settings.panelWidth] : PANELS.right.start)
 
   let body
   if (refused !== null) {
@@ -353,8 +385,12 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
         {settings.table && (
           <>
             <ResizeHandle side="bottom" width={tableHeight} onWidth={onTableHeight} onReset={() => onTableHeight(PANELS.bottom.start)} />
-            <TopicTable view={view!} settings={settings} selected={shown} onSelect={setSelected} onSort={onSort}
-              filter={tableFilter} onFilter={onFilter} height={tableHeight} />
+            <DrawerTabs settings={settings} onSettings={onSettings} snapshot={drawn} />
+            {settings.bottomTab === 'tf'
+              ? <TfTable settings={settings} snapshot={drawn} view={view!} selected={selected} onSelect={setSelected}
+                folded={tfFolded} onFold={onTfFold} height={tableHeight} />
+              : <TopicTable view={view!} settings={settings} selected={shown} onSelect={setSelected} onSort={onSort}
+                filter={tableFilter} onFilter={onFilter} height={tableHeight} />}
           </>
         )}
       </div>
@@ -392,13 +428,17 @@ function GraphPage({ start, on, systems, onSystems, picker, rightWidth, onRightW
             )}
             {side && (
               <aside className="roslurk-side" style={{ width: sideWidth }}>
-                {facts !== null && <InspectPanel facts={facts} settings={panelSettings} onSelect={setSelected} onClose={onCloseInspect} />}
+                {facts !== null && (
+                  <InspectPanel facts={facts} settings={panelSettings} onSelect={onSelect} onClose={onCloseInspect} onOpenTf={onOpenTf} />
+                )}
+                {tfDetail && <TfDetail id={tfSelected!} snapshot={drawn!} infra={settings.infra} onSelect={onSelect} onClose={onCloseInspect} />}
                 {missing !== null && (
                   <section className="roslurk-panel roslurk-inspect" data-testid="inspect-missing" aria-label="Inspect">
                     <p className="roslurk-muted">{missing}</p>
                   </section>
                 )}
-                {doctorList && <DoctorPanel onSelect={setSelected} onIgnore={onIgnore} />}
+                {doctorList && <DoctorPanel onSelect={onSelect} onIgnore={onIgnore} />}
+                {tfWriters && <TfWriters snapshot={drawn!} view={view} onSelect={onSelect} />}
                 {settingsOpen && <SettingsPanel settings={settings} onChange={onSettings} onClose={() => setSettingsOpen(false)} />}
                 {legend.length > 0 && <Legend entries={legend} rateTopics={rateTopics} doctor={settings.doctorMarks} />}
               </aside>

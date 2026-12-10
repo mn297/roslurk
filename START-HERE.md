@@ -41,11 +41,15 @@ test-first, owner checks, then marked done in `tasks/plan.md` and here. They run
 | `zenoh` | built, owner checks open | read an rmw_zenoh system, such as `zenoh:80` |
 | `service-call` | built, owner checks open | call a service by hand from the page |
 | `goals` | built, owner checks open | click an action: its live goals, their status and duration, and each message's age |
+| `tf-tree` | built, owner checks open | a TF tab: every transform, who writes it, what feeds that writer, and its faults |
+| `unitree-msgs` | built, owner checks open | a Unitree robot's ROS 2 topics decode with no `--msgs` |
 
 ## What comes next
 
 Each item is in [tasks/todo.md](tasks/todo.md):
 - The slice `goals`: Tasks 340 to 345.
+- The slice `tf-tree`: Task 351.
+- The slice `unitree-msgs`: Task 353.
 - The owner checks on live systems: H101 to H104 (Task 1), H1 to H3 (Task 14), H301 to H304 (Tasks 64, 88, 95),
   H401 to H404 (Tasks 85, 93), H501 and H502 (Task 107), H701 and H702 (Task 152), H801 and H802 (Task 171), H1020
   to H1022 (Task 254), the `zenoh` checks (Task 311) and H1140 (Task 321). H201 and H202 have no task; SPEC-web holds them.

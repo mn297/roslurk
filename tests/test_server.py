@@ -1947,3 +1947,108 @@ def test_f1145_one_call_runs_at_a_time_and_the_loop_serves_meanwhile():
         await ws.close()
 
     run(scenario, observer=CallObserver())
+
+
+class EveryObserver(TapObserver):
+    """A tap observer whose `take_every` hands out what a test queues, one dict per call, then nothing.
+
+    Its tap report holds no tap and carries the monotonic clock's time.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.every: list[dict] = []
+
+    def take_every(self):
+        return self.every.pop(0) if self.every else {}
+
+    def tap_report(self):
+        return TapReport(time.monotonic())  # the report's time is the clock `admit` lingers by
+
+
+def tf_view(open_: bool) -> str:
+    return json.dumps({"type": "tf_view", "schema": 1, "open": open_})
+
+
+def test_f1255_a_tf_view_gets_tf_at_once_and_each_second_and_the_tree_clears_after_the_taps_go(monkeypatch):
+    from roslurk import budget
+    from roslurk.observer import Every, TapSample
+    from tests.test_tf import cdr
+
+    monkeypatch.setattr(budget, "LINGER_SECONDS", 0.3)
+    tf_type = "tf2_msgs/msg/TFMessage"
+    graph = frames({"frames": [{"at": 0, "nodes": [
+        {"name": "/ekf", "pubs": {"/tf": tf_type}, "subs": {}},
+        {"name": "/static", "pubs": {"/tf_static": {"type": tf_type, "durability": "transient_local"}}, "subs": {}}]}]})[0][1]
+    writer = next(e.guid.hex() for e in graph.endpoints if e.dds_topic == "rt/tf")
+    odom = cdr([("odom", "base", 100.0, (1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))])
+
+    async def scenario(client, observer):
+        observer.report(graph)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        started = time.monotonic()
+        await ws.send_str(tf_view(True))
+        first = await next_text(ws, "tf", timeout=0.5)
+        assert time.monotonic() - started < 0.3  # at once, not after a second
+        assert first["state"] == "waiting" and first["trees"] == []
+        assert [(t["name"], t["tree"], t["latched"]) for t in first["topics"]] == [
+            ("/tf", "/", False), ("/tf_static", "/", True)]
+        assert observer.calls[-1] == {"/tf": TapSpec(tf_type, every=True),
+                                      "/tf_static": TapSpec(tf_type, latched=True, every=True)}
+        observer.every.append({"/tf": Every((TapSample(odom, None, time.time(), writer),), 2)})
+        second = await next_text(ws, "tf", until=lambda m: m["state"] == "counting")
+        (transform,) = second["trees"][0]["transforms"]
+        assert (transform["parent"], transform["child"], transform["writers"][0]["endpoint"]) == ("odom", "base", writer)
+        assert second["dropped"] == 2
+        third = await next_text(ws, "tf")  # one each `tf_every`, the same transform a little older
+        (later,) = third["trees"][0]["transforms"]
+        assert {**later, "age": None} == {**transform, "age": None} and later["age"] > transform["age"]
+        # The view closes: no more `tf`; once the taps linger out, the tree is empty when a view opens again.
+        await ws.send_str(tf_view(False))
+        await asyncio.sleep(0.6)
+        assert "/tf" not in observer.calls[-1]
+        await ws.send_str(tf_view(True))
+        again = await next_text(ws, "tf")
+        assert again["state"] == "waiting" and again["trees"] == [] and again["dropped"] == 0
+        await ws.close()
+
+    run(scenario, observer=EveryObserver(), tf_every=0.2, fold_every=0.02)
+
+
+def test_f1255_a_hub_that_cannot_tap_or_replays_says_why_in_its_tf_message():
+    async def scenario(client, observer):
+        observer.report(ABC)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        await ws.send_str(tf_view(True))
+        assert (await next_text(ws, "tf"))["state"] == "off"
+        await ws.close()
+
+    run(scenario, observer=EveryObserver(), subscribe=False)
+
+    async def no_topic(client, observer):
+        observer.report(ABC)
+        await wait_seq(client, 1)
+        ws = await client.ws_connect("/ws")
+        await ws.send_str(tf_view(True))
+        message = await next_text(ws, "tf")
+        assert (message["state"], message["topics"]) == ("no_topic", [])
+        await ws.close()
+
+    run(no_topic, observer=EveryObserver())
+
+    from roslurk.messages import recording_json
+
+    head = recording_json(FAKE_SOURCE, "dds:71", 1795456410.0)
+    frame = (1795456411.5, assemble(SMALL[0][1], FAKE_SOURCE, 1))
+
+    async def replay():
+        app = make_app(None, Path("/nonexistent"), **INTERVALS, replay=(head, [frame]))
+        async with TestClient(TestServer(app)) as client:
+            ws = await client.ws_connect("/ws")
+            await ws.send_str(tf_view(True))
+            assert (await next_text(ws, "tf"))["state"] == "replay"
+            await ws.close()
+
+    asyncio.run(replay())

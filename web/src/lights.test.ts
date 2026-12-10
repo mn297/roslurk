@@ -141,5 +141,6 @@ test('W222 the canvas lights the link ids of the topics it lights, and the statu
   expect(cardSelectionText(view, snapshot, 'link:action:/move')).toEqual({ label: '/move', detail: 'nav2_msgs/action/NavigateToPose' })
   expect(cardSelectionText(view, snapshot, 'link:topic:/joint_states')).toEqual({ label: '/joint_states', detail: 'sensor_msgs/msg/JointState' })
   expect(cardSelectionText(view, snapshot, 'link:topic:/nope')).toBeNull()
-  expect(cardSelectionText(view, snapshot, 'link:topic:/parameter_events')).toBeNull() // infra is off
+  // With infra off the table still lists an infrastructure topic, so the status bar names it.
+  expect(cardSelectionText(view, snapshot, 'link:topic:/parameter_events')).toEqual({ label: '/parameter_events', detail: 'rcl_interfaces/msg/ParameterEvent' })
 })

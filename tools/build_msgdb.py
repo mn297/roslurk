@@ -11,15 +11,30 @@ stops when a type uses a nested type that the install does not hold.
 file that `roslurk.definitions` reads. A type has one entry per distinct text, and each entry names
 the distributions that hold that text with the hash each gives it. The output is the same bytes for
 the same packages: sorted keys and a zero gzip time.
+
+`fetch` clones the pinned commit of Unitree's `unitree_ros2` into `build/unitree_ros2/`, which RoboStack does not
+package. Each `part` then adds the `.msg` types of `UNITREE_PACKAGES`, hashed with the running install's own
+`rosidl_generator_type_description`, or with no hash where the install's own types have none (Humble). It stops
+unless the checkout's HEAD is the pinned commit.
 """
 
+import contextlib
 import gzip
+import io
 import json
 import re
+import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+UNITREE_REPOSITORY = "https://github.com/unitreerobotics/unitree_ros2"
+UNITREE_COMMIT = "668d1ec5a05d1c38d3306bdca7d59f2ba3581a88"  # 2026-07-02; `roslurk.definitions.PINNED` names it too
+UNITREE_CHECKOUT = ROOT / "build" / "unitree_ros2"
+UNITREE_FOLDER = "cyclonedds_ws/src/unitree"  # the packages' folder in the repository
+UNITREE_PACKAGES = ("unitree_api", "unitree_go", "unitree_hg")
 HASH = re.compile(r"RIHS01_[0-9a-f]{64}")
 PRIMITIVES = frozenset({
     "bool", "byte", "char", "float32", "float64", "int8", "uint8", "int16", "uint16",
@@ -77,10 +92,10 @@ def part_entries(path: Path, kind: str) -> dict[str, dict]:
     return entries
 
 
-def part(prefix: Path, distro: str) -> dict:
-    """Collect each type's text and hash under `prefix`, with the facts of each package."""
+def share_types(share: Path) -> dict[str, dict]:
+    """Read each type's text and hash in a `share/` folder: each `.msg`, and each part of each `.srv` and `.action`."""
     types = {}
-    for msg in sorted((prefix / "share").glob("*/msg/*.msg")):
+    for msg in sorted(share.glob("*/msg/*.msg")):
         name = f"{msg.parent.parent.name}/msg/{msg.stem}"
         text = msg.read_text(encoding="utf-8")
         described = msg.with_suffix(".json")
@@ -96,15 +111,109 @@ def part(prefix: Path, distro: str) -> dict:
             sys.exit(f"{msg}: hash {hashes[name]!r} is not RIHS01_<64 hex>")
         types[name] = {"hash": hashes[name], "text": text}
     for kind in PARTS:
-        for path in sorted((prefix / "share").glob(f"*/{kind}/*.{kind}")):
+        for path in sorted(share.glob(f"*/{kind}/*.{kind}")):
             types.update(part_entries(path, kind))
+    return types
+
+
+def part(prefix: Path, distro: str, checkout: Path = UNITREE_CHECKOUT) -> dict:
+    """Collect each type's text and hash under `prefix` and of the Unitree packages, with the facts of each package."""
+    share = prefix / "share"
+    types = share_types(share)
+    pinned = share_types(unitree_share(checkout, share, ROOT / "build" / "msgdb" / f"unitree-{distro}"))
+    if clash := sorted(set(types) & set(pinned)):
+        sys.exit(f"the install already holds {', '.join(clash[:3])}: take the Unitree packages out of UNITREE_PACKAGES")
+    types.update(pinned)
     for name, entry in types.items():
         missing = [t for t in nested_types(name, entry["text"]) if t not in types]
         if missing:
             sys.exit(f"{name} uses {', '.join(missing)}, which the install does not hold")
-    packages = {name: package_facts(prefix / "share" / name / "package.xml")
-                for name in sorted({ros_type.split("/")[0] for ros_type in types})}
+    packages = {name: unitree_facts(checkout, name) if name in UNITREE_PACKAGES else package_facts(
+        share / name / "package.xml") for name in sorted({ros_type.split("/")[0] for ros_type in types})}
     return {"distro": distro, "packages": packages, "types": types}
+
+
+def git(checkout: Path, *args: str) -> str:
+    """Run one git command in `checkout` and give its output, stopping on a failure."""
+    done = subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit(f"git {' '.join(args)} in {checkout}: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def fetch(checkout: Path) -> None:
+    """Clone the pinned Unitree commit into `checkout` when it is missing, then check the checkout's HEAD."""
+    if not checkout.exists():
+        checkout.mkdir(parents=True)
+        git(checkout, "init", "--quiet")
+        git(checkout, "fetch", "--quiet", "--depth", "1", UNITREE_REPOSITORY, UNITREE_COMMIT)
+        git(checkout, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+    pinned_head(checkout)
+
+
+def pinned_head(checkout: Path) -> None:
+    """Stop unless `checkout` exists and its HEAD is the pinned Unitree commit."""
+    if not checkout.is_dir():
+        sys.exit(f"{checkout} is missing: run `pixi run msgdb`, whose first step fetches it")
+    head = git(checkout, "rev-parse", "HEAD")
+    if head != UNITREE_COMMIT:
+        sys.exit(f"{checkout} is at {head}, not the pinned {UNITREE_COMMIT}: delete it and run `pixi run msgdb`")
+
+
+def unitree_share(checkout: Path, share: Path, out: Path) -> Path:
+    """Write the Unitree packages into `out/share` as an install would hold them, and give that folder.
+
+    Each `.msg` is a byte copy. When the install's own `std_msgs` types carry a `.json` hash file, each Unitree type
+    gets one too, from the install's `rosidl_adapter` and `rosidl_generator_type_description`, as colcon writes it.
+    A package goes after the Unitree packages it uses, so its hashes can read theirs.
+    """
+    pinned_head(checkout)
+    shutil.rmtree(out, ignore_errors=True)
+    mirror = out / "share"
+    for name in UNITREE_PACKAGES:
+        (mirror / name / "msg").mkdir(parents=True)
+        for msg in sorted((checkout / UNITREE_FOLDER / name / "msg").glob("*.msg")):
+            shutil.copyfile(msg, mirror / name / "msg" / msg.name)
+    if not any(share.glob("std_msgs/msg/*.json")):
+        return mirror  # the install's own types have no hash, as on Humble
+    from rosidl_adapter import convert_to_idl
+    from rosidl_generator_type_description import generate_type_hash
+
+    uses = {name: {t.split("/")[0] for msg in (mirror / name / "msg").glob("*.msg")
+                   for t in nested_types(f"{name}/msg/{msg.stem}", msg.read_text(encoding="utf-8"))} - {name}
+            for name in UNITREE_PACKAGES}
+    includes = [f"{p.name}:{p}" for p in sorted(share.iterdir()) if (p / "msg").is_dir()]
+    includes += [f"{name}:{mirror / name}" for name in UNITREE_PACKAGES]
+    done: list[str] = []
+    while len(done) < len(UNITREE_PACKAGES):
+        ready = [n for n in UNITREE_PACKAGES if n not in done and uses[n] & set(UNITREE_PACKAGES) <= set(done)]
+        if not ready:
+            sys.exit(f"the Unitree packages use each other in a cycle: {uses}")
+        name = ready[0]
+        idl = out / "idl" / name
+        with contextlib.redirect_stdout(io.StringIO()):  # the adapter prints two lines per file
+            made = [convert_to_idl(checkout / UNITREE_FOLDER / name, name, Path("msg") / msg.name, idl)
+                    for msg in sorted((mirror / name / "msg").glob("*.msg"))]
+        tuples = [f"{idl}:{path.relative_to(idl)}" for path in made]
+        arguments = out / f"{name}.json"
+        arguments.write_text(json.dumps({"package_name": name, "output_dir": str(mirror / name),
+                                         "idl_tuples": tuples, "include_paths": includes}), encoding="utf-8")
+        generate_type_hash(str(arguments))
+        done.append(name)
+    return mirror
+
+
+def unitree_facts(checkout: Path, name: str) -> dict:
+    """Give a Unitree package's facts: its `package.xml` licence, the commit as its version, and its source.
+
+    Its `package.xml` says version `0.0.0` and names no URL, so the version is the commit's first 7 digits and the
+    URL is the repository at the commit. `rights` holds the copyright lines of the repository's `LICENSE`.
+    """
+    facts = package_facts(checkout / UNITREE_FOLDER / name / "package.xml")
+    licence = (checkout / "LICENSE").read_text(encoding="utf-8")
+    rights = [line.strip() for line in licence.splitlines() if line.strip().startswith("Copyright")]
+    source = f"{UNITREE_REPOSITORY}/tree/{UNITREE_COMMIT}"
+    return {**facts, "version": UNITREE_COMMIT[:7], "urls": {"repository": source}, "rights": rights}
 
 
 def merge(parts: list[dict]) -> dict:
@@ -128,8 +237,12 @@ def merge(parts: list[dict]) -> dict:
 
 
 def main() -> None:
-    usage = "usage: build_msgdb.py part DISTRO OUT.json | build_msgdb.py merge OUT.json.gz PART.json..."
-    if len(sys.argv) == 4 and sys.argv[1] == "part":
+    usage = ("usage: build_msgdb.py fetch | build_msgdb.py part DISTRO OUT.json | "
+             "build_msgdb.py merge OUT.json.gz PART.json...")
+    if sys.argv[1:] == ["fetch"]:
+        fetch(UNITREE_CHECKOUT)
+        print(f"{UNITREE_CHECKOUT}: {UNITREE_COMMIT}")
+    elif len(sys.argv) == 4 and sys.argv[1] == "part":
         out = Path(sys.argv[3])
         found = part(Path(sys.prefix), sys.argv[2])
         out.parent.mkdir(parents=True, exist_ok=True)

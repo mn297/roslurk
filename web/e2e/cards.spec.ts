@@ -175,7 +175,7 @@ test('C205 a hover on a row of the 300-card page lights its topic, and the layou
 
 const tableRow = (page: Page, id: string) => page.locator(`[data-testid="topic-table"] [data-link="${id}"]`)
 
-test('B208 the topic table lists the visible topics under the canvas; its columns and its order follow the settings', async ({ page }) => {
+test('B208 the topic table lists every topic under the canvas; its columns and its order follow the settings', async ({ page }) => {
   await page.goto(SMALL + '?table=false') // the table is on by default (R1045)
   await cardOrBoxDrawn(page)
   await expect(page.getByTestId('topic-table')).toHaveCount(0)
@@ -187,7 +187,7 @@ test('B208 the topic table lists the visible topics under the canvas; its column
   await expect(page).not.toHaveURL(/[?&]table=/) // on is the default, so the URL drops the key
   await expect(table.getByRole('columnheader')).toHaveCount(7) // state, topic, type, writers, readers, QoS and rate
   await expect(tableRow(page, 'link:topic:/chatter').locator('[data-column="writers"]')).toHaveText('demo/talker')
-  await expect(tableRow(page, 'link:topic:/rosout')).toHaveCount(0) // infrastructure stays hidden
+  await expect(tableRow(page, 'link:topic:/rosout')).toHaveCount(1) // the table lists infrastructure the canvas hides (R1241)
   const canvas = (await page.locator('.react-flow').boundingBox())!
   const strip = (await table.boundingBox())!
   expect(canvas.y + canvas.height).toBeLessThanOrEqual(strip.y + 1) // the table sits under the canvas
@@ -425,7 +425,7 @@ test('B1047 the table height follows a drag on its top edge and the arrow keys, 
   await cardOrBoxDrawn(page)
   const table = page.getByTestId('topic-table')
   const height = async () => (await table.boundingBox())!.height
-  await expect.poll(height).toBe(240)
+  await expect.poll(height).toBe(360)
   const handle = page.getByTestId('resize-bottom')
   await expect(handle).toHaveAttribute('role', 'separator')
   await expect(handle).toHaveAttribute('aria-orientation', 'horizontal')
@@ -435,10 +435,10 @@ test('B1047 the table height follows a drag on its top edge and the arrow keys, 
   await page.mouse.down()
   await page.mouse.move(x, y - 100, { steps: 5 })
   await page.mouse.up()
-  await expect.poll(height).toBe(340)
+  await expect.poll(height).toBe(460)
   await handle.focus()
   await page.keyboard.press('ArrowDown')
-  await expect.poll(height).toBe(324)
+  await expect.poll(height).toBe(444)
   const canvas = (await page.locator('.react-flow').boundingBox())!
   expect(canvas.y + canvas.height).toBeLessThanOrEqual((await handle.boundingBox())!.y + 1) // the canvas ends above the handle
 
@@ -447,9 +447,9 @@ test('B1047 the table height follows a drag on its top edge and the arrow keys, 
   await tableSetting.uncheck()
   await expect(table).toHaveCount(0)
   await tableSetting.check()
-  await expect.poll(height).toBe(324)
+  await expect.poll(height).toBe(444)
   await page.getByTestId('resize-bottom').dblclick()
-  await expect.poll(height).toBe(240)
+  await expect.poll(height).toBe(360)
 })
 
 const THEME_BG = { light: 'rgb(245, 245, 244)', dark: 'rgb(13, 16, 17)', sepia: 'rgb(232, 220, 198)', sequoia: 'rgb(25, 20, 17)' } // --bg of each theme

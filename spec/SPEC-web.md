@@ -99,7 +99,8 @@ per `SERVERS` row, stopped with SIGINT); `index.html` and `src/main.tsx`, the pa
 
 - `wire.ts`: message types, guards, `READS`, the facts copied from Python. R22, R603. `connection.ts`: R33.
 - `session.ts`: `GraphSession`, owner of the socket and the stores. `requests.ts`, `samples.ts`, `rates.ts`,
-  `definitionStore.ts`, `timelineStore.ts`, `emitter.ts`: stores and asks. R320, R325, R326.
+  `definitionStore.ts`, `timelineStore.ts`, `tfStore.ts`, `emitter.ts`: stores and asks. R320, R325, R326, R1257.
+- `tf.ts` (pure): the TF table's rows, cells and counts. R1258 to R1260, R1268.
 - `settings.ts` (pure): `DEFAULTS`, `CHOICES`, `GROUPS`, `parseSettings`, `settingsQuery`. R201, R217, R225, R329.
 - `url.ts`: `readPage`, `writePage` and the `with*` writers. R605.
 - `cards.ts` (pure): `buildCards`, `foldedSet`, `ColourRegistry`, `VIEW_FIELDS`. R202 to R210. `ids.ts`: id
@@ -184,7 +185,7 @@ after its last socket (R413). `refused` (`text` cut to 400 characters) closes th
   `host.processes_of(observer)`) for its feed's `local` section (R921 of SPEC-snapshot.md, R924 to R927 of
   SPEC-observer.md) and its `StaleLook`. A replay reads no `/proc`.
 - New socket order: snapshot, doctor, `history`, `stale`, `recording`.
-- **Outbox (R955, ADR-108).** One sending task per socket. A waiting `snapshot`, `doctor`, `rates`, `stale` or
+- **Outbox (R955, ADR-108).** One sending task per socket. A waiting `snapshot`, `doctor`, `rates`, `stale`, `tf` or
   `definitions` (per type) is replaced in place. `history`, `changes` and `recording` are never dropped; past
   `CHANGES_BACKLOG` = 100 `changes` the socket closes with 1013 `slow reader`. One sample in flight (R314).
 
@@ -293,6 +294,23 @@ kept per type and hashes.
   `pixi run msgdb` (`tools/build_msgdb.py part DISTRO` per distribution, then `merge`), never edited. It reads files
   whole (a `#` can sit in a string constant) and writes sorted gzip with time 0: the same packages give the same
   bytes. `pixi.toml` adds turtlesim's packages (R1079).
+- **Unitree packages (R1269, R1270; notices R1271 in SPEC-cli; ADR-166).** The built-in set also holds `unitree_api`,
+  `unitree_go` and `unitree_hg` (8, 24 and 11 types) from `https://github.com/unitreerobotics/unitree_ros2`, folder
+  `cyclonedds_ws/src/unitree/`, at the pinned commit `668d1ec5a05d1c38d3306bdca7d59f2ba3581a88` (2026-07-02). RoboStack
+  does not package them, so `pixi run msgdb` first fetches that commit into `build/unitree_ros2/` and stops unless `git
+  rev-parse HEAD` gives the pinned hash (`msgdb-fetch`). Each distribution's `part` then adds the three packages' `.msg`
+  texts, hashed with that distribution's own `rosidl_adapter` and `rosidl_generator_type_description` (RoboStack's
+  `ros2-rosidl-adapter` and `ros2-rosidl-generator-type-description`, pinned in its msgdb feature), as colcon hashes
+  them; Humble has no hash, as for every other type. In `packages`, each of the three gives the commit's first 7
+  digits as its version (its `package.xml` says `0.0.0`), its `package.xml` licence name `BSD 3-Clause License`, the
+  repository URL at the commit, and `rights`, the copyright line of the repository's `LICENSE`. A type of these
+  packages names its origin in `source`, `roslurk's built-in set (unitree_ros2 668d1ec)`, in place of the
+  distributions (`definitions.PINNED`). The robot-only types a Unitree B2 carries
+  (`unitree_go/msg/SymState`, `unitree_api/msg/RequestSlam`, `unitree_interfaces/msg/*` and others) have no public
+  source and stay out. A Unitree SDK program is a plain DDS writer and is decoded from the type it announces (R340),
+  never from these texts. A Humble writer announces no hash, so a node built from another version decodes with
+  upstream's text unchecked: the `SportModeState` of one B2's on-board workspace adds a `PathPoint path_point` field
+  that upstream lacks.
 - **Candidates (R983, ADR-117).** `find_definitions(ros_type, msgs, environ, hashes=())`, with the tap's
   `type_hashes`. With a hash: one candidate per source holding the type, in order `--msgs` folders, the built-in set
   (when `builtin_match` gives a distribution with the hash), `AMENT_PREFIX_PATH` folders. A folder's candidate takes
@@ -404,7 +422,7 @@ passes them on, as it passes a topic's samples (ADR-053). Messages: `call` and `
 | ID | Rule | Tests |
 |---|---|---|
 | R1145 | The hub answers each `call` with one `reply`: the bytes of the observer's reply, or each refusal's text; the loop serves other pages meanwhile | F1145, S1142 |
-| R1152 | **Service lines.** With `services` on (off by default), `buildCards` gives each service that the infrastructure rule shows a link of kind `service` from its clients' cards to its servers', with rows, a table entry and the tag `SRV`; its line is dotted; a click on it opens the service's name, types, servers and clients. With `services` off the view is the same as before | W1152, B1152 |
+| R1152 | **Service lines.** With `services` on (on by default), `buildCards` gives each service that the infrastructure rule shows a link of kind `service` from its clients' cards to its servers', with rows, a table entry and the tag `SRV`; its line is dotted; a click on it opens the service's name, types, servers and clients. With `services` off the view is the same as before | W1152, B1152 |
 | R1153 | **Service count.** With `showServices` on (off by default), a card's `counts` ends with `N srv`, the services its node serves that the infrastructure rule shows, when N is 1 or more, joined by ` · ` after the in and out counts; a folded box's `foot` gains `N services`, the sum over its nodes | W1153 |
 | R1146 | `encodeMessage` writes what `decodeSample` reads back, for every field kind, and throws by field path | W1146 |
 | R1147 | `prototype` gives defaults, and every prototype encodes | W1147 |
@@ -498,10 +516,138 @@ taps: R1206 to R1208 of [SPEC-observer.md](SPEC-observer.md); the header: R1209 
 | R1204 | A row over `slowAfter` is slow; each slow running goal is one `slow` finding while it runs | W1205, B1201 |
 | R1205 | `ageText` gives the four texts above | W1206, S1202 |
 
+### TF tab (R1256 to R1268, ADR-162 to ADR-164)
+
+The TF tab shows every transform of the system as a tree table. Each row says which node writes the transform, how
+often and how fresh it is, what feeds that node, and the transform's value. Faults go to the doctor list. The server
+builds the tree (R1247 to R1250 of [SPEC-snapshot.md](SPEC-snapshot.md)); the taps are R1242 to R1246 of
+[SPEC-observer.md](SPEC-observer.md); the checks are R1251 to R1255 of [SPEC-doctor.md](SPEC-doctor.md). `tf.ts` is
+pure; `TfTab.tsx`, `TfDetail.tsx` and `TfWriters.tsx` draw.
+
+- **Tab (R1256).** While `table` is on, the drawer under the canvas starts with a 30 px tab strip (`role="tablist"`):
+  `Topics` and `TF`, setting `bottomTab` (`topics`, `tf`). `Topics` shows the topic table as before. `TF` shows the
+  TF table (`data-testid="tf"`). The strip shows, on the TF tab, `12 frames · 11 transforms · 4 writers` in
+  `--text-muted` and, at its right end, the `Tree` | `By writer` switch (R1260). The `resize-bottom` handle (R1047)
+  sizes the drawer for both tabs. Before the first `tf` message, and when `state` is not `counting`, the TF tab shows
+  one line: `waiting for /tf`, `no TF topic in this system`, `off: serve runs with --no-subscribe` or `no taps in a
+  replay`.
+- **Taps (R1257, ADR-162).** While the TF tab is shown, the page sends `tf_view` `open: true`, and `open: false` when
+  the tab is hidden, the drawer closes or the page goes. In `budget.admit` a socket with `tf_view` open adds, after its
+  selected topic, each topic of type `tf2_msgs/msg/TFMessage` in `tap_topics` with a publisher. Such a topic is tapped
+  outside the rate caps, as a selected topic is, with `every` true. Its tap is `latched` when every publisher of the
+  topic is reliable and one is transient local. A TF topic with no publisher reads `no_writer`. Under `--no-subscribe`
+  it reads `off`. Each hub folds `take_every` into its `FrameTree` every 0.1 s and sends `tf` to each socket with
+  `tf_view` open: at once on the open, then every `TF_SECONDS` = 1 s. A waiting `tf` is replaced in place (R955).
+  When no socket of the hub has `tf_view` open, the taps linger 5 s, close, and the hub calls `clear()`.
+- **Table (R1258).** One row per frame in tree order. Roots come in `roots` order, children by name. Each frame row
+  shows the transform that has it as its child; a root's row reads `root` in Kind and leaves the other cells empty. A
+  frame with two parents gets a row under each. Columns, left to right, under a band of group names:
+
+  | Group | Column | Unit | Cell |
+  |---|---|---|---|
+  | | Frame | | Tree guide (`├─`, `└─`, `│ `, monospace, `--edge`), a fold toggle (`▸`/`▾`) when the frame has children, the name in 600 weight; a root in 700. Width fits the longest guide and name, at most 360 px; a longer name ends in `…` with the full name as title |
+  | Transform | Kind | | `static` or `dynamic`, muted |
+  | | Topic | | The topic, monospace, muted |
+  | Timing | Rate | Hz | Each writer's `hz` joined by ` + `: one decimal under 10 Hz, whole numbers above; `—` for a static transform or a null `hz` |
+  | | Age | ms | `age` in whole ms with `,` thousands; `latched` (muted) for a static transform; a `tf-stale` transform's age in `--doctor-warning`, 700 weight |
+  | | Delay | ms | `delay` in whole ms; `—` when null; `clocks differ` (muted) when over `CLOCK_SKEW_S` = 5 s either way, as under sim time |
+  | Who | Writer | | Each writer's node name, after an 8 px dot in its process colour (`--k0` to `--k9`, R1048); a writer whose node left the snapshot reads `gone`, muted; a null endpoint reads the topic's publishers as `one of N` with their names as title. Two writers or more are in `--doctor-error` |
+  | | Fed by | | The writer nodes' subscribed topics, by name, joined by `, `; infrastructure topics only with `infra`; `—` when none |
+  | Value | x, y, z | m | `xyz`, 3 decimals |
+  | | roll, pitch, yaw | deg | `rpyOf(q)`, 1 decimal |
+  | | Findings | | One pill per TF finding on the row: `2 writers` and `2 parents` in `--doctor-error`, `stale 12.4 s` and `second root` in `--doctor-warning` |
+
+  Numbers are monospace, right-aligned, with `−` (U+2212) for a minus. `rpyOf(q)` gives roll, pitch and yaw in
+  degrees by the ZYX rule tf2's `getRPY` uses, the sine of pitch clamped to −1 to 1. A click on the fold toggle
+  folds or opens the frame's subtree; the folded set is kept per tree and frame while the page lives. A tree other
+  than `/` starts with a 28 px row `tree /robot1 · N frames`.
+- **Look (R1259).** Rows 26 px, header 22 px plus the 18 px group band. The header shows each column's name and, after
+  it in `--text-muted`, its unit. Every second row takes `--group`. A Kind, Topic, Writer or Fed by cell that equals
+  the cell above in the same tree or group drops to 40% opacity. The Frame column and the header stay put on scroll
+  (`position: sticky`), the Frame column with a 1 px `--box-border` shadow on its right. A row's ground follows the
+  topic table (R1055): selected; lit `--hl`; a TF finding's `--doctor-error` or `--doctor-warning` at 16% with a 3 px
+  bar; zebra. No line between rows.
+- **By writer (R1260).** `tfMode` (`tree`, `writer`), set by the switch. `writer` lists one 28 px group row per writer
+  node, sorted by name: the dot, the node name, then muted `process P · writes N`; under it each transform it writes,
+  sorted, its Frame cell `parent → child` with no guide. A transform with two writers is listed under each.
+  Transforms with no named writer come last, under `writer unknown`.
+- **Detail (R1261).** A click on a row selects the transform (id `tf:TREE:PARENT>CHILD`; a root row `tf:TREE:FRAME`).
+  While `panel` is on, the inspect panel (R317) shows it (`data-testid="tf-detail"`, `TfDetail.tsx`):
+  - the title `PARENT → CHILD`, monospace, 14 px;
+  - lines: Topic; Writer (`/ekf_filter_node at 50 Hz, /diff_drive_controller at 30 Hz`); Age; Delay; xyz (`1.200 0.400
+    0.000 m`); rpy (`0.0 0.0 45.0 deg`); q (`0 0 0.382683 0.92388`);
+  - `Who is responsible`: per writer, its subscribed topics as `/odometry/wheel  from /diff_drive_controller` (12 px,
+    muted), then `↓ /ekf_filter_node  (process ekf_node)` in 700 weight, then `↓ odom → base_footprint on /tf` in
+    `--accent`. Each name is a button that selects its card or link (R331);
+  - one note per TF finding on the transform, boxed in its severity's colour: `tf-two-writers` reads `A and B both
+    write this transform, so tf2 keeps whichever sample came last and the pose jumps between the two.`; `tf-stale`
+    reads `No sample for 12.4 s, after 50 Hz. A lookup through PARENT fails with an extrapolation error. Look first at
+    what feeds WRITER: TOPICS.`; `tf-two-parents` reads `CHILD is the child of A and of B; tf2 keeps the newest, so
+    CHILD jumps between two trees.`; `tf-roots` reads `ROOT has no parent, so no lookup joins its N frames to FIRST.`;
+  - the readers line, 12 px muted: `/tf and /tf_static are read by N nodes here. Every tf2 listener reads the whole
+    tree, so which frames a node looks up is not on the wire: roslurk shows who writes each transform, never who uses
+    it.` N counts the distinct subscriber nodes of the tree's TF topics.
+- **Findings (R1262).** Each `tf` message hands its `findings` to `DoctorStore.setTf`; a hidden TF tab hands none.
+  `checksOn(ran, filters, tf)` (R520) adds the four `tf-` checks, after `silent` and `slow`, while `tf` says the TF tab
+  is shown. `subjectKind` of a `tf-` check is `transform`. A click on one shows the TF tab and selects its row: the transform, the child frame's first row
+  (`tf-two-parents`) or the root's row (`tf-roots`). Marks (R523) apply to the TF rows on the writers' cards (R1266).
+- **Node block (R1263).** The node panel of a node that publishes a TF topic shows `Transforms it writes · N` after
+  `publishes` (`data-testid="node-tf"`). With TF data, one button per transform it writes: `parent → child`, then
+  muted `static` or `50 Hz`, then its finding pills. A click shows the TF tab and selects the transform. With no TF
+  data, one muted button, `open the TF tab to read them`, shows the tab.
+- **Writers panel (R1264).** While the TF tab is shown and `panel` is on, the side column shows `Who writes what`
+  (`data-testid="tf-writers"`) under the doctor list: per writer node, sorted by name, a button with the dot and the
+  name, which selects the card, then a muted monospace line of its transforms, `odom → base_footprint, map → odom`.
+  `writer unknown` comes last when some transform names no writer.
+- **Lighting (R1265).** Lighting gains two rules, by `tfLit`, which `lightState` adds to `litSet` for the selection
+  and the hover while the TF tab is shown. A selected transform lights its writers' cards and boxes, and the rows of
+  the other transforms those writers write. A selected card lights the rows of the transforms its node writes.
+  `hover` lights the same sets. With `focus=fade`, the TF rows do not fade.
+- **Card rows (R1266).** While the TF tab is shown, the card of a node that publishes a TF topic shows that topic's
+  row on its out side, even with `infra` off. The row draws no line, as every tf2 listener reads it, and selects the
+  topic as any row does: `buildCards` takes `tf`, true while the tab is shown, and makes such a topic a `bus` link of
+  its writers only. A TF topic with no infrastructure name, such as `/cell/tf`, keeps its rows and lines either way.
+- **Card badge (R1267).** While the TF tab is shown, a writer's card head shows one pill per `tf-` check that names
+  one of its endpoints: `2 writers`, `2 parents`, `stale` (error pills before warnings). The node name ends in `…`
+  before a pill is cut.
+- **Pure parts (R1268).** `tf.ts`: `rpyOf`, `tfRows(message, mode, folded, {snapshot, infra})` (rows in order, with
+  guide, kind and cells; the snapshot names the writers and what feeds them), `dimRepeats(rows)`, `tfCounts`,
+  `tfStateLine(message)`, `tfDetail(message, id, {snapshot, infra})` (the detail's title, lines, chains, notes and
+  readers line), `tfLit(selected, message, snapshot, view)` (the cards, or the boxes that stand for them, and the rows
+  a selection lights), `tfBadges(message, snapshot)` (each writer card's pills), `writersOf(message, snapshot)` and
+  `fedBy(node, snapshot, infra)`. The session keeps the newest `tf` message in its `TfStore` while the tab is shown, and forgets it when the
+  tab closes; `PageRequests` sends `tf_view` again after a reconnect while the tab is shown.
+
+| Case | Effect |
+|---|---|
+| A Zenoh system (R1244) | A sample names its writer by the gid of its attachment. A sample from a writer whose token roslurk has not seen yet names none; on a topic with one publisher it takes that one |
+| A static writer whose publisher is volatile | Its transforms show only when it sends again |
+| A static writer that sent several messages | Its writer keeps one (depth 1), so roslurk sees its last, as a late tf2 listener does |
+| Sim time | Delay reads `clocks differ`; Age and `tf-stale` use roslurk's clock and still hold; a paused simulation makes every dynamic transform stale |
+| `/tf` faster than the taps poll | Each poll takes up to 1000 samples per tap, every 20 ms: 50000 samples/s. Past `EVERY_MAX` between two folds, `dropped` counts |
+| Which frames a node reads | Not on the wire; the readers line says so |
+| A replay (`--from`) | A recording holds no samples; the tab reads `no taps in a replay` |
+
+| ID | Rule | Tests |
+|---|---|---|
+| R1256 | The drawer has `Topics` and `TF` tabs by `bottomTab`; the TF tab shows the counts, the switch, or one line for each state that is not `counting` | B1242, W1242 |
+| R1257 | `tf_view` open taps every TF topic with a publisher outside the caps, `every`, latched by the publishers' QoS; the hub sends `tf` at once and each second; 5 s after the last close the taps go and the tree clears | F1254, F1255, S1207 |
+| R1258 | `tfRows` lists frames in tree order with guides, roots, two-parent rows, folds and the cell texts of the column table | W1243, W1244, B1242 |
+| R1259 | The TF table has the band, units, zebra, dimmed repeats, a sticky Frame column and header, and finding grounds | W1245, B1243 |
+| R1260 | `tfMode` `writer` groups the transforms by writer node, a transform under each of its writers, `writer unknown` last | W1246, B1244 |
+| R1261 | A selected transform's detail shows its lines, who is responsible, a note per finding and the readers line | W1247, B1245, H1239 |
+| R1262 | `tf-` findings join the doctor list while the TF tab is shown; a click selects their row | W1248, B1246 |
+| R1263 | The node panel lists the transforms the node writes, or offers to open the TF tab | B1247 |
+| R1264 | `Who writes what` lists each writer node and its transforms while the TF tab is shown | W1249, B1247 |
+| R1265 | A transform lights its writers' cards and their other transforms; a card lights its transforms | W1250, B1248 |
+| R1266 | While the TF tab is shown, a TF writer's card shows its TF topic rows with no line, `infra` off | W1251, B1249 |
+| R1267 | A TF writer's card shows a pill per `tf-` finding naming it | W1252, B1249, H1240 |
+| R1268 | `rpyOf` gives ZYX degrees, clamped at ±90° pitch | W1253 |
+
 ### Topic table
 
 - **On (R1045).** `table` (R201) defaults to `true`; promo scenes open with `table=false`.
-- **Height (R1047).** Handle `resize-bottom` (as R428) on the top edge: start 240 px, bounds 120 to 900 px, arrow
+- **Height (R1047).** Handle `resize-bottom` (as R428) on the top edge: start 360 px, bounds 120 to 900 px, arrow
   keys 16 px, double click resets. Not in the URL.
 - **Sort (R1057, ADR-136).** `tableDir` (`natural`, `reverse`) follows `tableSort`, group `Topic table`, outside
   `VIEW_FIELDS`. `tableRows(view, sort, dir)` reverses R221's order, ties included. Clicking the current header flips
@@ -537,7 +683,7 @@ taps: R1206 to R1208 of [SPEC-observer.md](SPEC-observer.md); the header: R1209 
 |---|---|---|
 | R1045 | No `table` shows the table; `table=false` hides it | W201, B1045 |
 | R1046 | The filter shows only kept rows with the count; Escape empties it; it lights nothing | W1046, B1046 |
-| R1047 | The handle sets the height within 120 to 900 px, 16 px per key, 240 px on a double click | W1047, B1047 |
+| R1047 | The handle sets the height within 120 to 900 px, 16 px per key, 360 px on a double click | W1047, B1047 |
 | R1055 | 17 px rows, grounds by the order above, hover on every row | B1055 |
 | R1057 | The current header reverses; another sorts naturally; `aria-sort` shows it. Supersedes Q10's "no reverse order" | W1057, B1057 |
 | R1058 | Arrow keys, Home and End select and scroll; Left and Right step the timeline | W1058, B1058 |
@@ -709,10 +855,11 @@ ADR-044).
 |---|---|
 | View | `view` (`full`, `condensed`), `frameBy` (`process`, `namespace`, `none`), `colourBy` (`process`, `namespace`, `package`, `none`), `linked` (`rows`, `pills`, `pairs`; the last two are parked, ADR-051, and draw as `rows`), `lineName` (`each`, `once`, `fit`, `none`), `lineShape` (`ortho`, `curved`), `layout` (`flow`, `tiles`; ADR-049), `loose` (`all`, `cap3`, `count`, `hide`), `quiet` (`card`, `merge`, `hide`), `clip` (34, 48, 0 = never), `density` (`normal`, `compact`), `theme` (`system`, `light`, `dark`, `sepia`, `sequoia`; R1048), `font` (`mono`, `inter`, `plex`, `system`; R1051) |
 | Cards | `focus` (`highlight`, `fade`); `actions`, `legend`, `showProcess`, `showCounts`, `showType`, `showQos`, `showRate`, `relNames`, `listNodes`, `hover`, `selectColour`, `search` (`true` first); `infra`, `services`, `showServices`, `shortIds` (`false` first) |
-| Table | `table` (R1045), `tableState`, `tableType`, `tableWriters`, `tableReaders`, `tableQos`, `tableRate` (`true` first); `tableSort` (`name`, `type`, `state`, `writers`, `readers`); `tableDir` (`natural`, `reverse`; R1057) |
+| Table | `table` (R1045), `tableState`, `tableType`, `tableWriters`, `tableReaders`, `tableQos`, `tableRate` (`true` first); `tableSort` (`name`, `type`, `state`, `writers`, `readers`); `tableDir` (`natural`, `reverse`; R1057); `bottomTab` (`topics`, `tf`; R1256) |
 | Mini-map | `minimap`; `minimapCorner` (`bottom-right`, `bottom-left`, `top-right`, `top-left`); `minimapSize` (`medium`, `small`, `large`: 200 × 150, 140 × 105, 300 × 225 px) |
 | Inspect (R329) | `panel`, `panelProcess`, `panelQos`, `panelServices`, `panelRate`, `panelMessage`, `panelType`, `panelCall` (R1148), `panelLit` (`true` first); `panelWidth` (`medium`, `narrow`, `wide`: 380, 300, 520 px); `msgView` (`tree`, `json`); `arrayCap` (20, 100, 0 = all); `slowAfter` (5, 10, 30, 60, 0 = never; s; R1204) |
 | Doctor (R526) | `doctorMarks`, `doctorList`, `doctorBar`; `doctorMin` (`info`, `warning`, `error`) |
+| TF (R1260) | `tfMode` (`tree`, `writer`) |
 | Timeline (R821) | `timeline`, `pastTint`, `pastNext`, `staleMarks`; `timelineSide` (`bottom`, `top`) |
 
 - `parseSettings(query)` takes a field when the query holds one of its values and ignores the rest. With no `view`,
@@ -882,13 +1029,18 @@ word shown (R326). With `doctorMarks`: one entry per severity marked (R526).
 
 ### Topic table
 
-While `table` is on, `data-testid="topic-table"` sits under the canvas, 240 px high at the start, resized by a drag on
+While `table` is on, `data-testid="topic-table"` sits under the canvas, 360 px high at the start, resized by a drag on
 its top edge (R221, R1047). `tableRows(view, sort)` (`topicRows.ts`) orders by name; type, then name; state (`linked`,
 `bus`, `loose`), then name; or most writers or readers first. Rows carry `data-link`, role `row` and `data-state`
 (R1055). Columns (`data-column`), each while its setting is on: `state`, `topic` (always), `type`, `writers`, `readers`
 (`-` when none), `qos`, `rate` (R327). A header click sets `tableSort` (not `qos`, `rate`); the current header has
 `aria-sort` (`ascending`, or `descending` for writers and readers). A cut cell holds its text in `title`. A row click
 selects its link id; a new selection scrolls the first lit row into view, a hover or search never does (R222).
+`view.topics` lists every topic, action and service with a writer or a reader, whatever `services`, `actions` and
+`infra` hide on the canvas: `buildCards` builds it from a second `scan` with all three on (R1241). An entry's `ends`
+hold only the cards and boxes the canvas draws, so a row of a hidden link lights the drawn cards at its ends, and a
+click opens its panel. A writer or reader with no card sorts after the drawn ones, by id, so the table ranks no
+hidden card and the layout order stays the same.
 
 ### Inspect panel
 
@@ -931,6 +1083,15 @@ action's or a service's the name, types, servers and clients; a pair line one bu
   goes on). `msgView=tree` gives `messageLines`: `name: value` 2 spaces deeper per level, strings quoted, 64-bit
   integers in decimal, arrays `name [n]` capped by `arrayCap` with `+<n - cap> more`, a `uint8`/`int8` array over 16 as
   `<n> bytes` and 16 hex bytes. `json` gives `JSON.stringify(value, null, 2)`. No definition: size and 256 hex bytes.
+- **Wrap and height (R1240).** The message text sits in a box with a `--box-border` border on `--bg`, light grey in
+  `light`. The box is as tall as its text up to 420 px, then scrolls. The head holds `wrap` (`aria-pressed`, on at the
+  start; on, a long line breaks instead of scrolling sideways), `copy`, `reset size` and `pause`, kept together on one
+  line. `copy` writes the box's text, as shown, to the clipboard and reads `copied` for 1 s; with no clipboard API (a
+  page served over plain http from another host) it selects that text instead. A row-resize handle
+  (`resize-message`, `ResizeHandle` with `PANELS.message`) lies over the box's bottom border and sets the box's height
+  in 60 to 2000 px; a drag starts from the height the box shows. `reset size`, disabled until a resize, and a double
+  click on the handle return the box to fit its text. Both hold for one topic: another topic starts wrapped and
+  fitted. Not in the URL. No other panel block resizes.
 - **Rates on rows (R326).** With `showRate`, every topic row keeps a `RATE_SLOT` = 8 character slot after its type,
   known or not, so cards never resize. `rateText` (`rates.ts`): `counting` as `9.9 Hz`, `50 Hz`, `1.2k Hz`, `12k Hz`;
   `silent` `0 Hz`; `waiting` `…`; `over_budget` `budget`; `large` `large`; `unmatched` `no match`; `no_writer`, `off`
@@ -1037,10 +1198,10 @@ The page reads `serve`'s doctor message (R518, ADR-071; checks in SPEC-doctor.md
 
 **Shown (R520, R604).** `check`, `skip` and `ignore` are comma lists in the URL, kept known or not (ADR-073,
 ADR-080). `shownFindings(message, silent, filters, settings, held)` keeps a finding when its check is on
-(`checksOn`: the server's checks, `silent`, `slow`, other `check` names, `dead-end` only when named, minus `skip`); no
+(`checksOn`: the server's checks, `silent`, `slow`, the four `tf-` checks while the TF tab is shown (R1262), other `check` names, `dead-end` only when named, minus `skip`); no
 `ignore` pattern matches its subject or related names (`nameMatches`, ADR-030); it is an error or warning, its subject
 is not infrastructure, or `infra` is on; its severity reaches `doctorMin`; and it is not held. Order: severity, check,
-subject. `subjectKind`: `duplicate` is `node`, `no-server` and `slow` (R1204) are null (the subject is a service or an action), other
+subject. `subjectKind`: `duplicate` is `node`, `no-server` and `slow` (R1204) are null (the subject is a service or an action), a `tf-` check is `transform` (R1262), other
 known checks `topic`, an unknown check by the name it matches. A click on a `no-server` selects the card of its first
 client (`findingTarget`, R1151 of [SPEC-doctor.md](SPEC-doctor.md)).
 
@@ -1165,6 +1326,7 @@ Other tests: B4, B5, B6, B7 (fold, focus, `infra`, status bar on the card page),
 | R219 | **Status bar.** The status bar keeps R41's row with the counts of `visibleCounts(snapshot, settings.infra)`, and names a selected row, line, card or box as Design says (`cardSelectionText`) | W217, B205 |
 | R220 | **Topic list.** `buildCards` returns one topic entry per visible topic and action with a writer or reader card, with Design's fields (Topic list). The fold and `loose`, `quiet`, `clip`, `relNames`, `showType` and `showQos` do not change which entries it holds | W220 |
 | R221 | **Topic table.** While `table` is on, one row per topic entry shows under the canvas, in `tableRows` order for `tableSort`, with the columns whose settings are on. A click on a sortable header sets `tableSort` to its order; on the current order's header it reverses it (R1057) | W221, B208, B212, C206 |
+| R1241 | **Table lists all.** `view.topics`, and so the table, holds every topic, action and service with an end, whatever `services`, `actions` and `infra` say; `ends` holds drawn cards and boxes only; the canvas, the watched topics and the layout order stay as the three settings make them | W1241, B1241 |
 | R222 | **Table lighting.** A click on a table row selects its link id and lights its topic and ends, as a click on one of its rows does. A table row takes `roslurk-lit` while its topic is lit anywhere, and `faded` under `fade` while not. The status bar names a selected table row by its name and types | W222, B209, C208 |
 | R223 | **Mini-map.** While `minimap` is on, the canvas shows a mini-map at the corner and size the settings give: one rectangle per frame, card, box and quiet list, lit and faded as the canvas. A click on it centres the canvas on that point and keeps the zoom | B210, B212, C208 |
 | R224 | **No layout from the table and the mini-map.** Opening, closing or changing the table or the mini-map, and a click or hover on a table row, keep `cardLayoutKey`, so no layout runs. A settings change outside `VIEW_FIELDS` keeps the card view | W223, W224, B211 |
@@ -1189,6 +1351,7 @@ Other tests: B4, B5, B6, B7 (fold, focus, `infra`, status bar on the card page),
 | R323 | **Type hash.** `typeHash` returns the REP 2011 RIHS01 hash of a parsed type and its nested types | W307, S305 |
 | R324 | **Which definition.** `pickDefinition` uses the first candidate whose hash equals the announced hash; with no hash announced, the first marked `unchecked`; else none. One pick per type, hash and texts serves both blocks | W308, W609, B306 |
 | R325 | **Message view.** The message block shows the selected topic's newest sample per `msgView` and `arrayCap`, with the count and the check word, holds it while paused, and shows hex when no definition is used. The store keeps the asked topic only and wakes one topic's listeners | W309, W611, W612, B302, B303, B306, B307 |
+| R1240 | **Message wrap and height.** The message text sits in a grey box; `wrap`, on at the start, breaks its long lines; `copy` puts its text on the clipboard; the handle on its bottom border sets its height in 60 to 2000 px from the height it shows, 16 px per key; `reset size` and a double click fit it to its text again, up to 420 px | W1240, B1240 |
 | R326 | **Rates on rows.** While `showRate` is on, each topic row keeps an 8-character slot with `rateText` of its topic's latest entry, the state in `data-rate` | W310, W312, W213, B304, B307, H302 |
 | R327 | **Rates in the table.** While `table` and `tableRate` are on, the table shows a `rate` column after `qos` | B305 |
 | R328 | **Subscribed notice.** While the latest `rates` says roslurk holds one or more taps, the status bar says `subscribed to N topics`; with `subscribing` false, `not subscribing` | B304, H302 |
@@ -1256,6 +1419,8 @@ Other tests: B4, B5, B6, B7 (fold, focus, `infra`, status bar on the card page),
 | R821 | **Settings.** The settings hold Design's five fields in the group `Timeline`; no timeline setting or message changes a card's size or the layout | W821, H801; W14 and C204 under 10% |
 | R822 | **Lost history.** If a past snapshot answers 404 or the socket closes, the page returns to the live view and says so once | W822, B803 |
 | R1006 | **Four distributions.** The package carries `src/roslurk/ros_msgs.json.gz`, written by `pixi run msgdb` from the pinned RoboStack packages of Humble, Jazzy, Kilted and Lyrical, the same bytes each run, in Design's layout. `find_definitions` takes a built-in text by the hashes the topic's writers announce (`builtin_choice`, Design), takes every nested type from the same distribution, and names the chosen distributions in `source`. The server passes the tap's hashes and resends the definitions when they change (ADR-113) | F1003, F1004, F1005, F320, F321, S308, S1010, S1011 |
+| R1269 | **Unitree types.** `ros_msgs.json.gz` holds every `.msg` type of `unitree_api`, `unitree_go` and `unitree_hg` at the pinned commit (Design), each with a RIHS01 hash in Jazzy, Kilted and Lyrical and none in Humble; `pixi run msgdb` stops when the fetched commit is not the pinned one. The page's RIHS01 code gives each Unitree text its stored Jazzy hash | F1256, W1254 |
+| R1270 | **Unitree source.** When no folder holds a Unitree type, `find_definitions` takes it from the built-in set, with `source` `roslurk's built-in set (unitree_ros2 668d1ec)`; with an announced hash, the built-in candidate is the text with that hash. A hash no Unitree text has gets no built-in candidate beside a folder's; with no folder, the built-in text is the last resort, as for every type (R983), and the page refuses it by its hash. A `--msgs` folder that holds the type still comes first (ADR-166) | F1257, H1241 |
 | R1044 | **Move to activity.** A fresh page whose view stays empty moves in place to the busiest system of the scan it has not shown, by Design's rules; it stays after a click or a key press, or once its view is not empty | W1044, B1044 |
 
 Retired ids (never reuse): H4, R23, R24, R25, R26, R27, R28, R29, R32, R36, R39, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W15, W18, W19, W20, W22, W23, W214.
@@ -1266,17 +1431,17 @@ card view, 2000 ms, ADR-046's condition), C207 (C3 and C4 with the table open), 
 `frameBy=namespace` take 1877 to 2005 ms, at the bound. C301 (CPU of `serve` with a page watching 50 topics at 100 Hz;
 ADR-055; no threshold). H1 (SPEC-cli; checks R45). H402, H403 (optional owner checks of SPEC-scan R401, R403, R404).
 
-Open owner checks: H2, H3, H201, H202, H301, H302, H303 (optional), H304, H401, H402, H403, H502, H801, H802, H1200.
+Open owner checks: H2, H3, H201, H202, H301, H302, H303 (optional), H304, H401, H402, H403, H502, H801, H802, H1200, H1241.
 
 ## Testing strategy
 
 | Level | Ids | Runs with |
 |---|---|---|
-| Fast Python | F15 to F21, F308 to F314, F317 to F322, F410 to F417, F518, F603, F807 to F809, F823, F1030 to F1035, F1121, F1145, F1200, F1201 | `pixi run test` |
-| Web unit | W1, W13, W14, W16, W17, W21; W201 to W229, C203, C204, C209, C210; W301 to W314; W401 to W407; W501 to W508; W601 to W615; W813 to W823; W1020 to W1023; W1122, W1123, W1130; W1146 to W1149; W1200 to W1206; W1230, W1231 | `pixi run web-test` |
+| Fast Python | F15 to F21, F308 to F314, F317 to F322, F410 to F417, F518, F603, F807 to F809, F823, F1030 to F1035, F1121, F1145, F1200, F1201, F1256, F1257 | `pixi run test` |
+| Web unit | W1, W13, W14, W16, W17, W21; W201 to W229, C203, C204, C209, C210; W301 to W314; W401 to W407; W501 to W508; W601 to W615; W813 to W823; W1020 to W1023; W1122, W1123, W1130; W1146 to W1149; W1200 to W1206; W1230, W1231; W1254 | `pixi run web-test` |
 | Browser | B1 to B9, C3, C4; B201 to B214, C201, C202, C205 to C208, C211; B301 to B308, C304, C305; B401 to B411; B501 to B504; B801 to B804; B951, B952; B1020, B1021; B1123, B1124; B1148; B1200, B1201; B1230, B1235 | `pixi run e2e` |
 | Slow, bench domain 71 | S7; S304, S305, S308, S309, C301, C303; S403 (port 8795), C401, C402; S502; S802, C802; S1121 (Zenoh bench); S1142; S1202 (domain 73) | `pixi run -e bench test-slow` |
-| Owner, open | H2, H3, H201, H202; H301, H302, H303 (optional); H401, H402, H403 (optional); H502; H1102, H1113, H1114, H1121, H1140, H1200 | by hand; the builder never marks one passed |
+| Owner, open | H2, H3, H201, H202; H301, H302, H303 (optional); H401, H402, H403 (optional); H502; H1102, H1113, H1114, H1121, H1140, H1200, H1241 | by hand; the builder never marks one passed |
 
 Ids in other specs: S2, S3, S4, R303, F301 to F307, S301 to S303, C302 (SPEC-observer); F9, F11, F22, R408, R409,
 F409 (SPEC-snapshot); H1, R424, R601, R602, F601, F602 (SPEC-cli); F404 (SPEC-scan); R501 to R517, F501 to F517,
@@ -1360,7 +1525,9 @@ Guards:
 - Parameter values read by roslurk itself (a user reads them by a call of `get_parameters`, R1148); the calls of
   other nodes; an action's feedback and result (its goals come from its status topic, R1200); rates on lines, a message history, field plots, topic recording.
 - Duplicate nodes told apart in the drawing, which merges them (ADR-009).
-- Parked: process CPU and memory, a per-host agent, bag replay, a TF tree, saved layouts, dragged
+- TF: the tree in a recording or replay; which frames a node reads (not on the wire); the frames drawn in 3D; TF
+  checks in `roslurk doctor`.
+- Parked: process CPU and memory, a per-host agent, bag replay, saved layouts, dragged
   boxes, delta messages (ADR-008), and styles B and C of `linked` (`pills`, `pairs`, ADR-051), which the panel lists
   disabled and which draw as `rows`.
 

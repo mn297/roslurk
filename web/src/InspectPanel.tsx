@@ -15,17 +15,20 @@ import { Block } from './PanelBlock'
 import { bytesText, rateText } from './rates'
 import type { Settings } from './settings'
 import { plural } from './text'
+import { nodeTransforms } from './tf'
 import { PartBlocks, TypeBlock } from './TypeBlock'
 import { useStores } from './useSession'
 
 /** px, the width of the side column while the panel shows, by `panelWidth`. */
 export const PANEL_PX: Record<Settings['panelWidth'], number> = { medium: 380, narrow: 300, wide: 520 }
 
-type PanelProps = { facts: PanelFacts; settings: Settings; onSelect: (id: string) => void; onClose: () => void }
+type PanelProps = { facts: PanelFacts; settings: Settings; onSelect: (id: string) => void; onClose: () => void; onOpenTf: () => void }
 
 const qosText = (qos: Qos) => `${qos.reliability} · ${qos.durability}`
 
-const EntryActions = createContext<{ lit: boolean; onSelect: (id: string) => void }>({ lit: false, onSelect: () => {} })
+const EntryActions = createContext<{ lit: boolean; onSelect: (id: string) => void; onOpenTf: () => void }>(
+  { lit: false, onSelect: () => {}, onOpenTf: () => {} },
+)
 
 const LINE_WORDS: Partial<Record<string, string>> = { no_writer: 'no writer', off: 'not subscribing: serve --no-subscribe' }
 
@@ -64,6 +67,33 @@ function Entry({ target, children }: { target: string | null; children: ReactNod
     >
       {children}
     </button>
+  )
+}
+
+/**
+ * List the transforms a node writes after its topics, while it publishes a TF topic: one entry per transform from the
+ * TF tab's message, or, with none, a button that opens the TF tab (R1263).
+ */
+function Transforms({ node, topics }: { node: string; topics: string[] }) {
+  const { tf } = useStores()
+  const { onOpenTf } = useContext(EntryActions)
+  const message = useSyncExternalStore(tf.subscribe, tf.latest)
+  if (topics.length === 0) return null
+  const snapshot = tf.names()
+  const list = message === null || snapshot === null || message.state !== 'counting' ? null : nodeTransforms(message, snapshot, node)
+  return (
+    <div className="roslurk-node-tf" data-testid="node-tf">
+      <Block name={list === null ? 'Transforms it writes' : `Transforms it writes · ${list.length}`} wide>
+        {list === null ? (
+          <button type="button" className="roslurk-fact-item roslurk-entry roslurk-muted" onClick={onOpenTf}>open the TF tab to read them</button>
+        ) : list.map((item) => (
+          <Entry key={item.id} target={item.id}>
+            <code>{item.text}</code> <span className="roslurk-muted">{item.rate}</span>
+            {item.pills.map((pill) => <span key={pill.text} className={`roslurk-tf-pill roslurk-tf-${pill.severity}`}>{pill.text}</span>)}
+          </Entry>
+        ))}
+      </Block>
+    </div>
   )
 }
 
@@ -204,6 +234,7 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
           <Block name="namespace"><code>{facts.namespace}</code></Block>
           <Processes block={facts.process} />
           <Topics name="publishes" items={facts.publishes} />
+          <Transforms node={facts.id} topics={facts.tf} />
           <Topics name="subscribes" items={facts.subscribes} />
           {facts.services !== null && (
             <>
@@ -297,7 +328,7 @@ function Body({ facts, settings }: { facts: PanelFacts; settings: Settings }) {
  * Show the facts of the selected element, with a close button that clears the selection; a topic also shows its rate,
  * its live message and its type, and an action its parts, from the page's stores, while their settings are on.
  */
-export function InspectPanel({ facts, settings, onSelect, onClose }: PanelProps) {
+export function InspectPanel({ facts, settings, onSelect, onClose, onOpenTf }: PanelProps) {
   const lit = settings.panelLit
   return (
     <section className="roslurk-panel roslurk-inspect" data-testid="inspect" data-panel={facts.kind} aria-label="Inspect">
@@ -305,7 +336,7 @@ export function InspectPanel({ facts, settings, onSelect, onClose }: PanelProps)
         <strong>Inspect</strong>
         <button type="button" className="roslurk-button" data-testid="close-inspect" onClick={onClose}>close</button>
       </header>
-      <EntryActions.Provider value={{ lit, onSelect }}>
+      <EntryActions.Provider value={{ lit, onSelect, onOpenTf }}>
         <Body facts={facts} settings={settings} />
       </EntryActions.Provider>
     </section>
